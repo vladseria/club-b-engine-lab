@@ -131,8 +131,9 @@ function checkSlots(s:unknown):number[]{
 }
 
 /** Is the switch due at this stoppage? (Its note is still waiting; the caller checks that.) `always` holds from its second on. */
-/** `clock`: the time the match shows (half-time: the second half from 7:30 at its kickoff), what notBefore reads. */
-export function switchDue(order:TacticsSwitch,time:number,duration:number,score:readonly [number,number],players:readonly PracticePlayer[],clock=time):boolean{
+/** `clock`: the time the match shows (half-time: the second half from 7:30 at its kickoff), what notBefore reads.
+ * (A card's trigger, practice-cards.ts, is read here too: only side, trigger and notBefore are read.) */
+export function switchDue(order:Pick<TacticsSwitch,'side'|'trigger'|'notBefore'>,time:number,duration:number,score:readonly [number,number],players:readonly PracticePlayer[],clock=time):boolean{
  return (order.notBefore??0)<=clock&&(order.trigger.kind==='always'||triggerHolds(order.trigger,order.side,time,duration,score,players));
 }
 /** The reason inside the engine's line, in the substitutions' words; `always` has no score to name: it was arranged. */
