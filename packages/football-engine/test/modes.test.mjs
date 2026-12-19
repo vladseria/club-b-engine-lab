@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {withBench} from './constructed-scenes.mjs';
 import {runMatch,createSimulationRequest} from '../dist/index.js';
 import {JAR_WALLS,WALLS,raiseWalls,lowerWalls,offTheGlass,wallAt,backOffWall} from '../dist/practice-walls.js';
-import {Departures,coverEmptyBack} from '../dist/practice-departures.js';
+import {Departures,coverEmptyBack,creditedScorer} from '../dist/practice-departures.js';
 import {slotsPlaceable,applyTacticsSwitch} from '../dist/practice-switch.js';
 import {forwardRank} from '../dist/practice-headcount.js';
 import {shapes} from '../dist/model.js';
@@ -70,6 +70,25 @@ test('Survival book: keepers stay, the last outfielder stays, a man already off 
  // the side is now at its floor: its last outfielder never goes
  d.ask('0:a',0,'scored',60);d.settle(61,()=>men,()=>assert.fail('the last outfielder went off'));
  assert.equal(d.records.at(-1).why,'floor');
+ // a scorer who stays is said too (the `stays` callback): the keeper and the last outfielder
+ const said=[],d2=new Departures(1);d2.ask('0:gk',0,'scored',70);d2.ask('0:a',0,'scored',71);
+ d2.settle(72,()=>men,()=>assert.fail('nobody goes'),(p,r)=>said.push([p.id,r.why]));
+ assert.deepEqual(said,[['0:gk','keeper'],['0:a','floor']]);
+});
+
+test('Survival credits the goal as every screen does: the shooter of a shot on target, not the last touch',()=>{
+ // If this fails: the man who leaves is not the man the goal card names (lib/ballers/incidents.ts creditGoal).
+ const side=id=>id.startsWith('0:')?0:1;
+ const shot=(t,actor,y=0)=>({time:t,kind:'shot',side:side(actor),actor,shot:{aim:{y}}}),goal=t=>({time:t,kind:'goal',side:0});
+ const at=(evs,last)=>creditedScorer(evs,evs.length-1,0,last,side);
+ assert.equal(at([shot(10,'0:st'),{time:10.4,kind:'save',side:1,actor:'1:gk'},goal(10.9)],'1:gk'),'0:st','a parry spilled in belongs to the shooter');
+ assert.equal(at([shot(10,'0:st',2.49),{time:10.2,kind:'block',side:1,actor:'1:cb'},goal(10.5)],'1:cb'),'0:st','a block deflected in belongs to the shooter');
+ assert.equal(at([shot(10,'0:st'),goal(10.6)],'0:w'),'0:w','a team-mate who turns it in scores it');
+ assert.equal(at([shot(10,'0:st',3.2),goal(10.8)],'1:cb'),null,'a shot going wide turned in by a defender is an own goal: nobody leaves');
+ assert.equal(at([shot(10,'0:st'),{time:11,kind:'receive',side:1,actor:'1:cb'},goal(12)],'1:cb'),null,'a new phase ends the shot');
+ assert.equal(at([shot(10,'0:st'),goal(15.2)],'1:gk'),null,'more than 5 s: the shot no longer owns it');
+ assert.equal(at([goal(3)],'0:st'),'0:st','no shot: the last touch');
+ assert.equal(at([shot(10,'1:st'),goal(10.5)],'1:st'),null,'a shot by the other side owns nothing');
 });
 
 test('Survival and the change of plan: a side of four, three or two outfielders still switches, a lost back is covered',()=>{
@@ -109,7 +128,11 @@ test('Survival, a short match: every scorer who may go has gone, for good, and t
  const r=play('survival',2026);
  assert.equal(r.mode.kind,'survival');
  const goals=r.events.filter(e=>e.kind==='goal'),leaves=r.events.filter(e=>e.kind==='headcount'&&e.headcount.forGood);
- assert.equal(r.mode.departures.length,goals.filter(e=>r.players.find(p=>p.id===e.lastTouch)?.side===e.side).length);
+ // one leave asked per goal that is not an own goal, for the man the screens credit (creditedScorer), on the scoring side
+ const sideOf=id=>r.players.find(p=>p.id===id)?.side;
+ const credited=goals.map(g=>creditedScorer(r.events,r.events.indexOf(g),g.side,g.lastTouch,sideOf)).filter(Boolean);
+ assert.deepEqual(r.mode.departures.map(d=>d.player),credited);
+ assert(r.mode.departures.every(d=>sideOf(d.player)===d.side));
  for(const d of r.mode.departures.filter(d=>d.status==='gone')){
   const k=r.players.findIndex(p=>p.id===d.player);
   assert(leaves.some(e=>e.actor===d.player&&e.time===d.at));

@@ -24,8 +24,39 @@ export type DepartureReason='scored';
 /** One leave as it went. `goal`: the match second of the goal that asked it; `at`: the stoppage he went off at;
  * `status`: waiting for the stoppage, gone, or kept on (`why`: a keeper, the side's last outfielder, already off). */
 export interface DepartureRecord {player:string;side:Side;reason:DepartureReason;goal:number;status:'waiting'|'gone'|'kept';at?:number;why?:'keeper'|'floor'|'off'}
-/** What the `headcount` event of a leave for good carries (practice-headcount.ts HeadcountMark, plus `forGood`). */
-export interface DepartureMark {id:string;change:'leave';on:false;forGood:true;reason:DepartureReason}
+/** What the `headcount` event of a leave for good carries (practice-headcount.ts HeadcountMark, plus `forGood`). `on`
+ * false: he went off. `on` true with `stays`: the rule asked, and he stays on (a keeper, or his side's last outfielder),
+ * said at the same stoppage so a screen can tell why a scorer is still there. */
+export interface DepartureMark {id:string;change:'leave';on:boolean;forGood:true;reason:DepartureReason;stays?:'keeper'|'floor'}
+
+/** The events that start a new phase of play: after one, a shot no longer owns a goal (lib/ballers/incidents.ts
+ * NEW_PHASE, the same list). A save or a block does not end a shot: a parry or a deflection that still goes in is the
+ * shooter's. */
+export const NEW_PHASE:ReadonlySet<string>=new Set(['pass','receive','clearance','turnover','tackle','restart','out','shot','foul','offside','goal','feint','beat']);
+interface GoalEvent {time:number;kind:string;side?:Side;actor?:string;shot?:{aim:{y:number}}}
+/** Who scored the goal at `events[goalAt]`, by the rule every screen names him by (lib/ballers/incidents.ts creditGoal;
+ * football's rule, DECISIONS Q4.5), read from the engine's own events exactly as the app reads the replay's: walking back
+ * from the goal, no further than 5 s and never past a new phase, the scoring side's last shot ON TARGET (its aim within
+ * the goal's half-width, in whole centimetres as the replay keeps it) owns the goal: its shooter, or a team-mate of his
+ * who turned it in last. With no such shot, a last touch by the conceding side is an own goal (null: nobody on the
+ * scoring side scored it), otherwise the last touch scored. `side` the scoring side, `last` the last touch's id. */
+export function creditedScorer(events:readonly GoalEvent[],goalAt:number,side:Side,last:string|undefined,sideOf:(id:string)=>Side|undefined):string|null{
+ const ms=(t:number)=>Math.round(t*1000),goal=ms(events[goalAt].time);
+ for(let i=goalAt-1;i>=0;i--){
+  const e=events[i];
+  if(goal-ms(e.time)>5000)break;
+  if(e.kind==='shot'){
+   if(e.side===side&&e.actor!==undefined&&(!e.shot||Math.abs(Math.round(e.shot.aim.y*100))<=250)){
+    if(last!==undefined&&last!==e.actor&&sideOf(last)===side)return last;
+    return e.actor;
+   }
+   break;
+  }
+  if(NEW_PHASE.has(e.kind))break;
+ }
+ if(last===undefined)return null;
+ return sideOf(last)===side?last:null;
+}
 
 /** After a change of plan moved a side that is a man or more short: if its new shape has a centre-back slot that
  * nobody took and nobody on the side is a centre-back, its forward-most outfielder takes that slot (role, lane and
@@ -51,13 +82,13 @@ export class Departures {
  ask(player:string,side:Side,reason:DepartureReason,time:number):void{this.records.push({player,side,reason,goal:time,status:'waiting'});}
  /** At a stoppage: every waiting leave, in the order asked, decided against the men on the pitch now. `leave` takes him
   * off (the caller's own removal); it is called only for those who go. */
- settle<P extends {id:string;side:Side;role:string}>(time:number,onPitch:()=>readonly P[],leave:(p:P,r:DepartureRecord)=>void):DepartureRecord[]{
+ settle<P extends {id:string;side:Side;role:string}>(time:number,onPitch:()=>readonly P[],leave:(p:P,r:DepartureRecord)=>void,stays?:(p:P,r:DepartureRecord)=>void):DepartureRecord[]{
   const due=this.records.filter(r=>r.status==='waiting');
   for(const r of due){
    const men=onPitch(),p=men.find(q=>q.id===r.player);
    if(!p){Object.assign(r,{status:'kept',why:'off'});continue;}
-   if(p.role==='GK'){Object.assign(r,{status:'kept',why:'keeper'});continue;}
-   if(men.filter(q=>q.side===r.side&&q.role!=='GK').length<=this.floor){Object.assign(r,{status:'kept',why:'floor'});continue;}
+   if(p.role==='GK'){Object.assign(r,{status:'kept',why:'keeper'});stays?.(p,r);continue;}
+   if(men.filter(q=>q.side===r.side&&q.role!=='GK').length<=this.floor){Object.assign(r,{status:'kept',why:'floor'});stays?.(p,r);continue;}
    Object.assign(r,{status:'gone',at:time});leave(p,r);
   }
   return due;

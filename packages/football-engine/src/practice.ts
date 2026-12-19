@@ -48,7 +48,7 @@ import type {CardInput,CardMark,CardRecord} from './practice-cards.js';
 import {Headcount,validateHeadcount,pickJoiners,pickLeavers,extraSlot,coverFor,forwardRank} from './practice-headcount.js';
 import type {HeadcountInput,HeadcountMark,HeadcountRecord,HeadcountWindow} from './practice-headcount.js';
 import {JAR_WALLS,WALLS,raiseWalls,lowerWalls,wallAt,backOffWall} from './practice-walls.js';
-import {Departures,SURVIVAL_FLOOR,coverEmptyBack} from './practice-departures.js';
+import {Departures,SURVIVAL_FLOOR,coverEmptyBack,creditedScorer} from './practice-departures.js';
 import type {DepartureMark} from './practice-departures.js';
 import {validateMode} from './practice-modes.js';
 import type {MatchMode,ModeRecord} from './practice-modes.js';
@@ -157,7 +157,7 @@ export type Duty='hold'|'support'|'run'|'show'|'width'|'press'|'jockey'|'challen
 export const dutyNames:Record<Duty,string>={hold:'Protejează spațiul',support:'Oferă o pasă',run:'Atacă spațiul',show:'Vine la picior',width:'Ține lățimea',press:'Închide purtătorul',jockey:'Îl ține în față',challenge:'Încearcă deposedarea',block:'Acoperă șutul',track:'Urmărește o cursă',cover:'Acoperă un coleg',intercept:'Atacă mingea',recover:'Revine în apărare',carry:'Conduce mingea',prepare:'Pregătește lovitura',receive:'Iese la primire',feint:'Încearcă o fentă',wrongfoot:'Își reface echilibrul',keeper:'Închide unghiul',dive:'Plonjează după minge',sweep:'Iese din poartă',restart:'Pregătește reluarea',down:'E la pământ'};
 export interface PracticePlayer extends MovingPlayer {role:Role;skills:Skills;traits:Traits;energy:number;archetype:string;temperament:string;lane:number;basePace:number;duty:Duty;/** (player match-states, practice-states.ts) how his body works while a state holds; absent = as he is. */form?:Form;/** (contest: pressure on the shooter) when he last rode a tackle and kept the ball (s): a moment off balance (practice-shot-contest DUEL_FADE). */duelAt?:number}
 export interface Pose {x:number;y:number;vx:number;vy:number;angle:number;energy:number;duty:Duty}
-export type Incident='start'|'pass'|'clearance'|'receive'|'turnover'|'tackle'|'feint'|'beat'|'shot'|'save'|'block'|'goal'|'out'|'offside'|'foul'|'restart'|'half'|'substitution'|'switch'|'injury'|'stoppage'|'treatment'|'state'|'card'|'headcount'|'end';
+export type Incident='start'|'pass'|'clearance'|'receive'|'turnover'|'tackle'|'feint'|'beat'|'shot'|'save'|'block'|'goal'|'out'|'offside'|'foul'|'restart'|'half'|'substitution'|'switch'|'injury'|'stoppage'|'treatment'|'state'|'card'|'headcount'|'glass'|'end';
 /** Goal side is the beneficiary; actor/lastTouch identifies the final contact,
  * not an adjudication of scorer versus own goal. Shot assessment is a utility
  * heuristic, not xG; it is present only for ordinary foot strikes. */
@@ -433,7 +433,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  const mode=options.mode===undefined?null:validateMode(options.mode);
  if(mode&&(headcount||cardBook||options.coaching||options.playbook||options.playbooks?.length))throw Error('A match mode plays alone for now.');
  if(mode==='jar'&&WALLS===null)throw Error('Inside the Jar needs its glass up.');
- const walls=mode==='jar'?WALLS:null,departures=mode==='survival'?new Departures(SURVIVAL_FLOOR):null,glassAt:number[]=[];let rebounds=0;
+ const walls=mode==='jar'?WALLS:null,departures=mode==='survival'?new Departures(SURVIVAL_FLOOR):null,glassAt:number[]=[],glassSaid:number[]=[];let rebounds=0;
  // Player match-states (practice-states.ts): begun by the injury path (a hurt man who plays on) and by a card's window,
  // so the book exists only with injuries or cards on. Without it no state ever begins and nobody's skills, habits or
  // legs are touched.
@@ -854,6 +854,10 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    lineup=players.map(q=>rosterIndex.get(q.id)!);cut=true;
    say('headcount',`${name}: ${p.name} a marcat și iese de pe teren. ${name} rămâne cu ${sidePlayers(team).length}.`,p);
    events.at(-1)!.headcount={id:`survival-${departures!.records.indexOf(r)}`,change:'leave',on:false,forGood:true,reason:r.reason};
+  },(p,r)=>{
+   // the rule asked and he stays (a keeper, or the side's last outfielder): said, so a screen can tell why
+   say('headcount',`${f.teams[p.side].name}: ${p.name} a marcat, dar rămâne pe teren (${r.why==='keeper'?'portarii nu ies':'e ultimul jucător de câmp'}).`,p);
+   events.at(-1)!.headcount={id:`survival-${departures!.records.indexOf(r)}`,change:'leave',on:true,forGood:true,reason:r.reason,stays:r.why as 'keeper'|'floor'};
   });
  };
  const openHeadcount=()=>{
@@ -953,8 +957,11 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   // (showcase injuries) a man treated at this stoppage holds the restart INJURY_TREATMENT s; the men who came on for
   // them never take a dropped ball while anyone else can.
   let injured:{fresh:Set<string>;treated:number}|null=null;
+  // (Survival) the scorers go off first: a scorer hurt as he scored is never replaced by the forced change (it finds
+  // him gone), since nobody replaces a scorer
+  if(departures&&!lastAttack&&!halfAttack)applyDepartures();
   if(inj){if(!lastAttack&&!halfAttack)injured=applyInjuries(interval);else announceInjuries();}
-  if(!lastAttack&&!halfAttack){if(departures)applyDepartures();if(headcount)closeHeadcount();applySubstitutions();applyOrders();applySwitches();if(cardBook)applyCards();if(headcount)openHeadcount();}
+  if(!lastAttack&&!halfAttack){if(headcount)closeHeadcount();applySubstitutions();applyOrders();applySwitches();if(cardBook)applyCards();if(headcount)openHeadcount();}
   awareness.clear();coordination=null;
   feintMemory.clear();
   challenge=null;firstTouch=null;recovering.clear();blocks.clear();wrongfoot.clear();dives.clear();controls.clear();noHandsSide=null;noHandsKeeper='';
@@ -977,8 +984,9 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  // (walls, practice-walls.ts; Inside the Jar) The ball came back off the glass: nobody's pass or shot any more, a loose
  // ball everyone reads afresh, drawn exactly where it turned (a frame). A carrier who ran it into the glass has lost
  // it, as when a touch runs away from him (the carry's own !retained). Only with walls up.
+ const sayGlass=()=>{for(const t of glassSaid)events.push({time:t,kind:'glass',text:'Mingea lovește sticla și revine în joc.'});glassSaid.length=0;};
  const offGlass=()=>{
-  rebounds++;needsFrame=true;if(glassAt.at(-1)!==time)glassAt.push(time);
+  rebounds++;needsFrame=true;if(glassAt.at(-1)!==time){glassAt.push(time);glassSaid.push(time);}
   if(ball.owner){const p=get(ball.owner);ball.owner=null;prepared=null;firstTouch=null;feint=null;carryPlan=null;flags=[];releaseBy=p.id;releaseAt=time;intents.clear();dispossessed={id:p.id,at:time};}
   ball.mode='loose';intended='';assignmentAt=0;
  };
@@ -992,10 +1000,13 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    say('goal',`GOOOL pentru ${f.teams[scorer].name}! Pe margine se sare de pe scaune.`,last);Object.assign(events.at(-1)!,{side:scorer,lastTouch:last.id});
    // (Survival, practice-departures.ts) whoever scores leaves, at the kick-off this goal starts (or the next stoppage
    // that makes changes); an own goal asks nobody: nobody on the scoring side scored it
-   if(departures&&last.side===scorer)departures.ask(last.id,scorer,'scored',time);
+   // (the man every screen names: the scoring side's shot on target owns the goal, practice-departures.ts creditedScorer)
+   if(departures){const who=creditedScorer(events,events.length-1,scorer,last.id,id=>byId.get(id)?.side);if(who)departures.ask(who,scorer,'scored',time);}
    startRestart('kickoff',other(scorer),{x:(L/2),y:0});
   }else if(exit.endLine){
-   const defending:Side=exit.x<(L/2)?0:1,corner=last.side===defending;
+   // (walls) the net stopped a ball that could not score (an indirect free kick, a throw, a dropped ball, untouched): a
+   // goal kick, never a corner, in the Jar
+   const defending:Side=exit.x<(L/2)?0:1,corner=last.side===defending&&!walls;
    say('out',corner?'Mingea iese dintr-un apărător. Corner.':'Mingea trece de linia porții. Repunere pentru portar.');
    startRestart(corner?'corner':'goalKick',corner?other(defending):defending,{x:exit.x<(L/2)?corner?1:GEOMETRY_PRACTICE_GOAL_KICK_SPOT:corner?(L-1):(L-GEOMETRY_PRACTICE_GOAL_KICK_SPOT),y:corner?(crossY<0?-(W/2-.5):(W/2-.5)):0});
   }else {say('out','Mingea iese în lateral. Se pregătește repunerea.');startRestart('throw',other(last.side),{x:clamp(exit.x,1,(L-1)),y:crossY<0?-(W/2-.5):(W/2-.5)});}
@@ -1216,6 +1227,9 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    if(tick>regular+1&&lastAttackOver(lastView(),lastAttack.side,lastAttack.shot)||tick>regular+Math.round(LAST_ATTACK_MAX/STEP))break;
   }
   time=tick*STEP;
+  // (walls) last tick's balls off the glass, each a `glass` event at its own second, before anything this tick says (so no
+  // events.at(-1) read in the main code is ever handed one of them)
+  if(glassSaid.length)sayGlass();
   // (showcase injuries) last tick's injuries, announced before anything this tick says (the half-time whistle included)
   if(inj)announceInjuries();
   if(cardBook)cardEvents();
@@ -1961,7 +1975,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     const p=hit.p;Object.assign(ball,before);advanceFlight(ball,STEP*hit.t);
     const secondTouch=p.id===restartKicker;if(!secondTouch){restartKicker='';restrictedGoal=false;}
     if(secondTouch){say('foul',`${p.name} atinge din nou mingea înaintea altui jucător. Lovitură indirectă.`,p);startRestart('indirect',other(p.side),p);}
-    else if(flags.includes(p.id)){stats[p.side].offsides++;say('offside',`${p.name} ajunge la minge, dar fanionul e sus. Plecase prea devreme.`,p);startRestart('indirect',other(p.side),p);}
+    // (friendly modes) play stops only for goals, fouls, injuries and half-time (offside is dormant in five-a-side anyway)
+    else if(!mode&&flags.includes(p.id)){stats[p.side].offsides++;say('offside',`${p.name} ajunge la minge, dar fanionul e sus. Plecase prea devreme.`,p);startRestart('indirect',other(p.side),p);}
     else if((ball.mode==='shot'||goalThreats.has(p.id))&&p.side!==side){
      const previous=old.get(p.id)!,dive=dives.get(p.id);
      const handling=hit.hands?keeperHandling({...p,x:previous.x+(p.x-previous.x)*hit.t,y:previous.y+(p.y-previous.y)*hit.t},ball,{gap:hit.gap,reach:keeperReach(p,time-releaseAt,edgeOf(p)),edge:edgeOf(p),shotAge:time-releaseAt,diving:!!dive&&time<dive.until,recovering:!!dive&&time>=dive.until&&time<dive.recoverUntil},sidePlayers(other(p.side))):null;
@@ -2200,6 +2215,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   if(tick%frameStride===0||needsFrame)frame();if(tick%1800===0)progress?.(time);
  }
  for(const b of playbooks)b.end(time,'end');
+ if(glassSaid.length)sayGlass();
  if(inj)announceInjuries();
  say('end',`Fluier final. ${span(duration)}, destule povești pentru marginea terenului.`);frame();
  return {version:PRACTICE_VERSION,seed:f.seed,duration,...(lastAttack||kickTick!==null?{played:time}:{}),teams:[f.teams[0].name,f.teams[1].name],players:roster,frames,events,choices,stats,score,controlContacts:record?controlContacts:undefined,...(record?{receptionDuels}:{}),...(record&&aerialDuels.length?{aerialDuels}:{}),...(record&&airChallenges.length?{aerialChallenges:airChallenges}:{}),...(playbooks.length?{playbookSelections:playbooks.flatMap(b=>b.selections.map(sel=>({...sel,side:b.config.side}))),...(playbooks.some(b=>b.standing.notes.length)?{standingNotes:playbooks.flatMap(b=>b.standing.notes)}:{})}:{}),...(coaching?{coachingNotes:coaching.notes}:{}),...(orders.length?{substitutionNotes:orderNotes}:{}),...(switches.length?{switchNotes}:{}),...(surges.length?{surges}:{}),...(inj?{injuries:inj.records}:{}),...(states?.records.length?{states:states.records}:{}),...(cardBook?{cards:cardBook.records}:{}),...(headcount?{headcount:headcount.records}:{}),...(mode?{mode:mode==='jar'?{kind:'jar' as const,rebounds,at:glassAt}:{kind:'survival' as const,departures:departures!.records}}:{})};

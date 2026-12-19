@@ -25,7 +25,7 @@
 import {onPitch, type ReplayEvent, type ReplayFrame, type ReplayHeader} from './replay';
 import {matchClock, shownClock} from './match-clock';
 
-export type IncidentKind='kickoff'|'goal'|'own_goal'|'save'|'wide'|'blocked'|'chance'|'beat'|'key_pass'|'tackle'|'turnover'|'foul'|'half'|'second_half'|'end'|'quiet'|'idea'|'substitution'|'switch'|'one_touch'|'surge'|'leave';
+export type IncidentKind='kickoff'|'goal'|'own_goal'|'save'|'wide'|'blocked'|'chance'|'beat'|'key_pass'|'tackle'|'turnover'|'foul'|'half'|'second_half'|'end'|'quiet'|'idea'|'substitution'|'switch'|'one_touch'|'surge'|'leave'|'stays'|'glass';
 export type GoalState='opens'|'equalises'|'leads'|'extends'|'pulls_back';
 export interface Incident {
  /** Stable across viewers and horizons: `${kind}@${t}` (+ `#n` on a clash). */ id:string;
@@ -46,10 +46,12 @@ export interface Incident {
   /** (styles as identities, slice 2; lib/ballers/style-moments.ts) a Short side's one-touch move: completed first-time
    * passes in it, and whether it ended in a shot; a Counter side's surge: what came of it; a goal that ended a surge:
    * seconds from the regain. */ passes?:number;shot?:boolean;outcome?:'shot'|'lost';surge?:number;
-  /** (Survival, a friendly mode) a scorer who left for good: how many men his side has on the pitch now, keeper included. */ left?:number};
+  /** (Survival, a friendly mode) a scorer who left for good: how many men his side has on the pitch now, keeper included. */ left?:number;
+  /** (Survival) a scorer who stays, and why: a keeper never leaves, nor a side's last outfielder. */ why?:'keeper'|'floor';
+  /** (Inside the Jar) the shot ended in the glass (a near miss or a wide shot that came back into play). */ glass?:boolean};
 }
 export const MUST_WEIGHT=90;
-const W:Record<IncidentKind,number>={kickoff:95,goal:100,own_goal:100,end:95,key_pass:62,save:48,chance:56,idea:55,substitution:92,switch:92,half:50,second_half:94,blocked:42,wide:34,beat:36,turnover:28,foul:32,tackle:26,quiet:12,one_touch:46,surge:52,leave:92};
+const W:Record<IncidentKind,number>={kickoff:95,goal:100,own_goal:100,end:95,key_pass:62,save:48,chance:56,idea:55,substitution:92,switch:92,half:50,second_half:94,blocked:42,wide:34,beat:36,turnover:28,foul:32,tackle:26,quiet:12,one_touch:46,surge:52,leave:92,stays:91,glass:20};
 export const weightOf=(k:IncidentKind)=>W[k];
 
 /** When a late goal counts as late (s from the end). */
@@ -155,10 +157,11 @@ export function buildIncidents(input:IncidentInput):Incident[]{
     break;
    }
    case 'shot':break; // told when its outcome arrives (below)
-   case 'save':case 'block':case 'out':{
+   // (Inside the Jar) a ball off the glass ends a shot as a ball out of play would; otherwise it is a quiet line
+   case 'save':case 'block':case 'out':case 'glass':{
     // The outcome of the latest untold shot within SHOT_WINDOW, if any.
     let j=i-1;for(;j>=0&&e.t-events[j].t<=SHOT_WINDOW;j--){if(events[j].k==='shot'||events[j].k==='goal'||events[j].k==='save'||events[j].k==='block')break;}
-    if(j<0||events[j].k!=='shot'||e.t-events[j].t>SHOT_WINDOW||resolved.has(j))break;
+    if(j<0||events[j].k!=='shot'||e.t-events[j].t>SHOT_WINDOW||resolved.has(j)){if(e.k==='glass')add({t:e.t,kind:'glass',side:null,actors:[],engine:e.x,facts:{}});break;}
     if(e.k==='out'&&!e.x.includes('linia porții')&&!e.x.includes('Corner'))break; // a throw-in is not how a shot ends
     const shot=events[j],s=(shot.s??0) as 0|1;resolved.add(j);
     const dist=shot.sh?Math.round(goalDistance(s,shot.sh.o)*10)/10:undefined;
@@ -166,7 +169,7 @@ export function buildIncidents(input:IncidentInput):Incident[]{
      add({t:e.t,kind:'save',side:(1-s) as 0|1,actors:e.a!==undefined&&shot.a!==undefined?[e.a,shot.a]:e.a!==undefined?[e.a]:[],weight:big?W.save+16:W.save,engine:e.x,facts:{dist,big,shooter:shot.a}});}
     else if(e.k==='block')add({t:e.t,kind:'blocked',side:(1-s) as 0|1,actors:e.a!==undefined&&shot.a!==undefined?[e.a,shot.a]:[],engine:e.x,facts:{dist,shooter:shot.a}});
     else{const close=dist!==undefined&&dist<=7;
-     add({t:e.t,kind:close?'chance':'wide',side:s,actors:shot.a!==undefined?[shot.a]:[],engine:shot.x,facts:{dist,shooter:shot.a}});}
+     add({t:e.t,kind:close?'chance':'wide',side:s,actors:shot.a!==undefined?[shot.a]:[],engine:shot.x,facts:{dist,shooter:shot.a,...(e.k==='glass'?{glass:true}:{})}});}
     break;
    }
    case 'substitution':{
@@ -177,9 +180,11 @@ export function buildIncidents(input:IncidentInput):Incident[]{
     break;
    }
    case 'headcount':{
-    // (Survival, a friendly mode) a scorer leaves the pitch for good (hc.g): who, and how many his side keeps. A leave
-    // that is not for good (a headcount window) says nothing here yet. No other replay holds a `headcount` event.
+    // (Survival, a friendly mode) a scorer leaves the pitch for good (hc.g): who, and how many his side keeps; or, the rule
+    // having asked, he stays (hc.on with st: a keeper, or the side's last outfielder). A leave that is not for good (a
+    // headcount window) says nothing here yet. No other replay holds a `headcount` event.
     if(e.a===undefined||!e.hc?.g||e.s===undefined)break;
+    if(e.hc.on){if(e.hc.st)add({t:e.t,kind:'stays',side:e.s,actors:[e.a],engine:e.x,facts:{why:e.hc.st==='k'?'keeper':'floor'}});break;}
     const after=frames[Math.max(0,frameIndex(frames,e.t))],left=after?onPitch(after.l).filter(k=>header.players[k]?.side===e.s).length:undefined;
     add({t:e.t,kind:'leave',side:e.s,actors:[e.a],engine:e.x,facts:{left}});
     break;
