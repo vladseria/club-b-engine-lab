@@ -21,13 +21,13 @@ const dist=(a:{x:number;y:number},b:{x:number;y:number})=>Math.hypot(a.x-b.x,a.y
 const depth=(side:number,x:number)=>side===0?x:L-x;
 
 type Acc=Record<string,number>;
-interface Lone {T:number;ball:number;space:number;goalSide:number;conceded:number;lean:number;e:number;fr:number;d:number;st:number;r:number}
+interface Lone {T:number;ball:number;space:number;goalSide:number;cpress:number;behind:number;behindBall:number;behindSpace:number;conceded:number;lean:number;e:number;fr:number;d:number;st:number;r:number}
 /** A copy of practice-departures.ts loneLean (the read only): -1 a calculating man, +1 one who chases. */
 export function loneLean(t:any,s:any):number{
  const c=(v:number)=>Math.max(-1,Math.min(1,v));
  return c((c((t.engagement-.5)/.2)+.6*(t.frustration??0)+.5*c((s.stamina-6)/3)-c((t.discipline-.85)/.15)-c((s.reading-7)/3))/2);
 }
-const loneOf=(p:any):Lone=>({T:0,ball:0,space:0,goalSide:0,conceded:0,lean:Math.round(loneLean(p.traits,p.skills)*100)/100,e:p.traits.engagement,fr:p.traits.frustration??0,d:p.traits.discipline,st:p.skills.stamina,r:p.skills.reading});
+const loneOf=(p:any):Lone=>({T:0,ball:0,space:0,goalSide:0,cpress:0,behind:0,behindBall:0,behindSpace:0,conceded:0,lean:Math.round(loneLean(p.traits,p.skills)*100)/100,e:p.traits.engagement,fr:p.traits.frustration??0,d:p.traits.discipline,st:p.skills.stamina,r:p.skills.reading});
 const add=(o:Acc,k:string,v:number)=>{o[k]=(o[k]??0)+v;};
 
 export function measure(r:any){
@@ -92,6 +92,10 @@ export function measure(r:any){
    if(dout.length===1){
     const m=dout[0],id=P[m.i].id,job=jobAt(m.i,f.time),o=lone[id]??=loneOf(P[m.i]);
     o.T+=dt;if(job&&BALL.has(job))o.ball+=dt;if(job&&SPACE.has(job))o.space+=dt;if(screens)o.goalSide+=dt;
+    // (run 4) where his make decides: the ball past him (further from his goal than the ball, less 1 m); and the counter-press
+    // goer's time (a job the team's "On losing it" sends, not his own choice)
+    if(job==='counter-press')o.cpress+=dt;
+    const g={x:def===0?0:L,y:0};if(dist(m,g)>dist(f.ball,g)-1){o.behind+=dt;if(job&&BALL.has(job))o.behindBall+=dt;if(job&&SPACE.has(job))o.behindSpace+=dt;}
    }
   }
  }
@@ -172,7 +176,7 @@ export function measure(r:any){
  }
  const r3=(v:number)=>Math.round(v*1000)/1000;
  for(const k of Object.keys(out))for(const q of Object.keys(out[k]))out[k][q]=r3(out[k][q]);
- for(const o of Object.values(lone))for(const k of ['T','ball','space','goalSide'] as const)o[k]=r3(o[k]);
+ for(const o of Object.values(lone))for(const k of ['T','ball','space','goalSide','cpress','behind','behindBall','behindSpace'] as const)o[k]=r3(o[k]);
  return Object.keys(lone).length?{...out,lone}:out;
 }
 

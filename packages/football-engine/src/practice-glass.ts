@@ -52,7 +52,7 @@ export function bankSpeed(from:Vec,via:Vec,to:Vec,arrive:number,walls:Readonly<W
 }
 type Lane=(from:Vec,to:Vec,defenders:PracticePlayer[],speed?:number)=>number;
 
-const RUN_SHARE=WORLD.motion.arrival.runShare.v,GROUND_MAX=WORLD.ball.pass.groundMax.v,MIN_ARRIVAL=WORLD.ball.pass.minArrival.v,WEIGHT_BAND=WORLD.ball.pass.weightBand.v,SOFT_MIN=WORLD.ball.pass.softMin.v,SOFT_BELOW=WORLD.ball.pass.softBelow.v;
+const GROUND_MAX=WORLD.ball.pass.groundMax.v,MIN_ARRIVAL=WORLD.ball.pass.minArrival.v,WEIGHT_BAND=WORLD.ball.pass.weightBand.v,SOFT_MIN=WORLD.ball.pass.softMin.v,SOFT_BELOW=WORLD.ball.pass.softBelow.v;
 const bound=(v:Vec):Vec=>({x:clamp(v.x,.8,L-.8),y:clamp(v.y,-(W/2-1),W/2-1)});
 /** How reliably a man sees an angle off the glass: vision as a scale, not a cliff (the owner, 20 Dec). Never at reading 4
  * or less, then evenly up to every look at 10: reading 5 one look in six, 6 one in three, 7 one in two, 8 two in three,
@@ -71,18 +71,23 @@ export function seesGlass(p:PracticePlayer,key:string,time:number):boolean{
 export const pricingToward=(base:PassPricing,p:PracticePlayer,toward:Vec):PassPricing=>({...base,read:{...base.read,lead:readKickHorizon(p,toward,'pass')}});
 /** A ball off the glass, read as he reads any lane (groundPassRisk, his read of each opponent's reach): the worse of its
  * two legs. The first to the glass. The second from it, with the time the ball took to get there spent: every opponent
- * has watched it struck and run at the way it will come back (towards the nearest point of the second leg, at his racing
- * speed; the second leg's own read then charges his reaction once, as for any pass), and its man has gone on as he was
- * going. A ball off the glass gives them that time (run 2, 20 Dec: priced without it, glass passes read as safe as the
- * straight ones and their side kept 75% of them, against 91% of ground passes). With no man (q null) the second
+ * has watched it struck and run at the way it will come back (towards the nearest point of the second leg, as far as he
+ * gets from how he was moving, by the lane read's own reach; the second leg's own read then charges his reaction once, as
+ * for any pass), and its man has gone on as he was going. A ball off the glass gives them that time (run 2, 20 Dec: priced without it, glass passes read as safe as the
+ * straight ones and their side kept 75% of them, against 91% of ground passes; run 3: with every opponent at full speed
+ * from the strike, the second leg read 0.79 risky on average against the straight pass's 0.29, and no self-pass was ever
+ * worth it). With no man (q null) the second
  * leg has no receiver's end (a self-pass, met where the forecast says, behind the ball). */
 function glassRisk(p:PracticePlayer,via:Vec,to:Vec,q:PracticePlayer|null,opponents:PracticePlayer[],ball:{speed:number;glass:number;after:number},pricing:PassPricing):number{
  const read=pricing.read,first=groundPassRisk(p,via,opponents,ball.speed,undefined,read);
  const on=(read.lead??0)+ball.glass,dx=to.x-via.x,dy=to.y-via.y,len2=dx*dx+dy*dy||1;
  const chasing=<T extends PracticePlayer>(m:T):T=>{
-  const u=clamp(((m.x-via.x)*dx+(m.y-via.y)*dy)/len2,0,1),c={x:via.x+dx*u,y:via.y+dy*u},d=dist(m,c),speed=m.pace*RUN_SHARE;
+  const u=clamp(((m.x-via.x)*dx+(m.y-via.y)*dy)/len2,0,1),c={x:via.x+dx*u,y:via.y+dy*u},d=dist(m,c);
   if(d<1e-6)return m;
-  const run=Math.min(d,speed*on),ux=(c.x-m.x)/d,uy=(c.y-m.y)/d;
+  // as far as he gets in that time from how he is moving, by the lane read's own reach (groundPassRisk: what he carries
+  // that way, then accelerating to his pace); going on at the speed he has reached
+  const ux=(c.x-m.x)/d,uy=(c.y-m.y)/d,towards=clamp(m.vx*ux+m.vy*uy,-m.pace,m.pace),speeding=Math.min(on,(m.pace-towards)/m.acceleration);
+  const reach=Math.max(0,towards*speeding+.5*m.acceleration*speeding*speeding+m.pace*(on-speeding)),run=Math.min(d,reach),speed=Math.max(0,Math.min(m.pace,towards+m.acceleration*on));
   return {...m,x:m.x+ux*run,y:m.y+uy*run,vx:ux*speed,vy:uy*speed};
  };
  const moved=<T extends PracticePlayer>(m:T):T=>({...m,x:m.x+m.vx*on,y:m.y+m.vy*on});

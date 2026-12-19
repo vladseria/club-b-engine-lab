@@ -50,8 +50,9 @@ test('the glass pass is priced as the straight pass is: offered wherever a ball 
    // the long way round gives the man in the lane time to get across to where it comes back: no safer here
    assert(far.pass.risk>=straight.pass.risk,'a slow ball off the glass past the man in the lane is no safer');
   }
-  // near the glass, the man between them, nobody near the glass: round him off the glass is the safer ball
-  const p=man('0:p',0,14,8),q=man('0:q',0,24,8.5),d=man('1:d',1,19,8.2,{role:'CB'}),e=man('1:e',1,30,0,{role:'W'}),k=man('1:k',1,47,0,{role:'GK'});
+  // the man right in front of him, in the straight lane, and nobody near the ball's way round: off the glass is the safer
+  // and the better ball
+  const p=man('0:p',0,14,4),q=man('0:q',0,22,5),d=man('1:d',1,16,4,{role:'CB'}),e=man('1:e',1,36,-6,{role:'W'}),k=man('1:k',1,47,0,{role:'GK'});
   const players=[p,q,d,e,k],straight=groundOptions(p,q,players,false,undefined,p,laneRisk)[0];
   const o=glassPass(p,q,players,straight.pass,JAR_WALLS,laneRisk,passPricing(p,q,players,false,p));
   assert(o,'offered');assert.equal(o.target,q.id);assert(o.bank&&Math.abs(o.aim.y)>W/2,'struck beyond the glass');
