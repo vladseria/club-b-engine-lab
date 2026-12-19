@@ -139,10 +139,15 @@ export function switchDue(order:Pick<TacticsSwitch,'side'|'trigger'|'notBefore'>
 /** The reason inside the engine's line, in the substitutions' words; `always` has no score to name: it was arranged. */
 export const switchTriggerText=(trigger:SwitchTrigger):string=>trigger.kind==='always'?'așa cum era stabilit':triggerText(trigger);
 
-/** Can a switch with slots place this side's men? Every man must hold one of the five lineup slots (1..5). */
-export function slotsPlaceable(order:TacticsSwitch,players:readonly PracticePlayer[]):boolean{
+/** Can a switch with slots place this side's men? Every man must hold one of the five lineup slots (1..5).
+ * `fewer` (friendly modes: Survival, where scorers leave for good): a side down to its keeper and one to four
+ * outfielders is placeable too. The map is per man (`slots[his slot now]`), so each man still on takes his own new
+ * slot and the new shape's slots whose men left stay empty (practice.ts then covers a lost centre-back). Without
+ * `fewer` (every other match) this reads exactly as before. */
+export function slotsPlaceable(order:TacticsSwitch,players:readonly PracticePlayer[],fewer=false):boolean{
  if(!order.slots)return true;
  const mine=players.filter(p=>p.side===order.side);
+ if(fewer&&mine.length<5)return mine.length>=2&&mine.some(p=>p.number===1)&&new Set(mine.map(p=>p.number)).size===mine.length&&mine.every(p=>p.number>=1&&p.number<=5);
  return mine.length===5&&new Set(mine.map(p=>p.number)).size===5&&mine.every(p=>p.number>=1&&p.number<=5);
 }
 /** Carry out a due switch: the side's base tactics replaced whole, then (a formation switch) each man's slot,

@@ -45,8 +45,13 @@ import {PlayerStates,STATE_EFFECTS} from './practice-states.js';
 import type {Form,StateMark,StateRecord} from './practice-states.js';
 import {Cards,validateCards} from './practice-cards.js';
 import type {CardInput,CardMark,CardRecord} from './practice-cards.js';
-import {Headcount,validateHeadcount,pickJoiners,pickLeavers,extraSlot,coverFor} from './practice-headcount.js';
+import {Headcount,validateHeadcount,pickJoiners,pickLeavers,extraSlot,coverFor,forwardRank} from './practice-headcount.js';
 import type {HeadcountInput,HeadcountMark,HeadcountRecord,HeadcountWindow} from './practice-headcount.js';
+import {JAR_WALLS,WALLS,raiseWalls,lowerWalls,wallAt,backOffWall} from './practice-walls.js';
+import {Departures,SURVIVAL_FLOOR,coverEmptyBack} from './practice-departures.js';
+import type {DepartureMark} from './practice-departures.js';
+import {validateMode} from './practice-modes.js';
+import type {MatchMode,ModeRecord} from './practice-modes.js';
 import {assignSupport,complementarySupportAim,SupportPlan,SupportContext} from './practice-support.js';
 import {teamShape,TeamShape} from './practice-shape.js';
 import {groundPass,groundOptions,strikeGroundPass,activePassRun,readDelivery,DeliveryRead,PassRun,GroundPass} from './practice-passing.js';
@@ -158,7 +163,7 @@ export type Incident='start'|'pass'|'clearance'|'receive'|'turnover'|'tackle'|'f
  * heuristic, not xG; it is present only for ordinary foot strikes. */
 /** One Counter surge: the side, the second it won the ball (its transition) and the first tick it played the surge. */
 export interface SurgeRecord {side:Side;regain:number;start:number}
-export interface PracticeEvent {substitution?:SubstitutionRecord;switch?:SwitchRecord;/** (headcount windows, opt-in) a `headcount` event: a man comes on or goes off for a window (practice-headcount.ts). */headcount?:HeadcountMark;/** (cards, opt-in) a `card` event: a card fires and its window opens, or its window closes (practice-cards.ts). */card?:CardMark;/** (player match-states, opt-in) a `state` event: which state begins or ends for its actor (practice-states.ts). */state?:StateMark;/** (showcase injuries, opt-in) an `injury` event, its `treatment`, or a forced change's `substitution` event (practice-injuries.ts). */injury?:InjuryMark;lastTouch?:string;shot?:{aim:Vec;origin:Vec&{z:number};velocity:{vx:number;vy:number;vz:number};assessment?:ShotAssessment;/** (contest) what the defence did to it at the strike (practice-shot-contest). */contest?:Pick<ShotContest,'rush'|'shadow'|'balance'|'poise'|'hurry'|'closer'>};technique?:AerialTechnique;firstTime?:boolean;time:number;kind:Incident;text:string;actor?:string;target?:string;side?:Side;challengeContact?:ChallengeContact;restartKind?:RestartKind;restartSpot?:Vec;restartPlayers?:{id:string;x:number;y:number;vx:number;vy:number}[];incoming?:string;outgoing?:string;pass?:{meetingTime?:number;weight:GroundPass['weight'];aim:Vec;intendedSpeed:number;actualSpeed:number;arrivalSpeed:number};freeKick?:DirectFreeKickPlan;aerial?:{meetingTime?:number;kind:LoftPass['kind'];aim:Vec;intendedSpeed:number;actualSpeed:number;intendedVz:number;actualVz:number;flight:number;apex:number;risk:number}}
+export interface PracticeEvent {substitution?:SubstitutionRecord;switch?:SwitchRecord;/** (headcount windows, opt-in) a `headcount` event: a man comes on or goes off for a window (practice-headcount.ts); (friendly modes) or leaves for good (practice-departures.ts DepartureMark). */headcount?:HeadcountMark|DepartureMark;/** (cards, opt-in) a `card` event: a card fires and its window opens, or its window closes (practice-cards.ts). */card?:CardMark;/** (player match-states, opt-in) a `state` event: which state begins or ends for its actor (practice-states.ts). */state?:StateMark;/** (showcase injuries, opt-in) an `injury` event, its `treatment`, or a forced change's `substitution` event (practice-injuries.ts). */injury?:InjuryMark;lastTouch?:string;shot?:{aim:Vec;origin:Vec&{z:number};velocity:{vx:number;vy:number;vz:number};assessment?:ShotAssessment;/** (contest) what the defence did to it at the strike (practice-shot-contest). */contest?:Pick<ShotContest,'rush'|'shadow'|'balance'|'poise'|'hurry'|'closer'>};technique?:AerialTechnique;firstTime?:boolean;time:number;kind:Incident;text:string;actor?:string;target?:string;side?:Side;challengeContact?:ChallengeContact;restartKind?:RestartKind;restartSpot?:Vec;restartPlayers?:{id:string;x:number;y:number;vx:number;vy:number}[];incoming?:string;outgoing?:string;pass?:{meetingTime?:number;weight:GroundPass['weight'];aim:Vec;intendedSpeed:number;actualSpeed:number;arrivalSpeed:number};freeKick?:DirectFreeKickPlan;aerial?:{meetingTime?:number;kind:LoftPass['kind'];aim:Vec;intendedSpeed:number;actualSpeed:number;intendedVz:number;actualVz:number;flight:number;apex:number;risk:number}}
 /** (contest round) one reception duel, recorded with `record`: who, where, the reads and the outcome. */
 export interface ReceptionDuelRecord {time:number;receiver:string;defender:string;outcome:DuelResult['outcome'];commit:boolean;layoff:boolean;access:number;screen:number;front:number;goalTight:number;closing:number;nick:number;seenNick:number;flight:number;from?:Vec;at:Vec;defenderAt:Vec}
 export interface Choice {assignment?:Pick<FootballJob,'purpose'|'since'|'until'|'target'> & {aim:Vec};time:number;player:number;kind:Duty;reason:string;action?:Action;carry?:CarryAssessment&{aim:Vec;continuing:boolean;committedUntil:number};challenge?:ChallengeRead&{opponent:string;resolvesAt:number}}
@@ -178,7 +183,9 @@ export interface PracticeResult {version:string;seed:number;duration:number;play
  /** (cards, practice-cards.ts) present exactly when the input carried cards: each as it went (fired or still waiting). */
  cards?:CardRecord[];
  /** (headcount windows, practice-headcount.ts) present exactly when the input carried windows: each as it went. */
- headcount?:HeadcountRecord[]}
+ headcount?:HeadcountRecord[];
+ /** (friendly modes, practice-modes.ts) present exactly when the input carried a mode: which, and what it did. */
+ mode?:ModeRecord}
 type Action='pass'|'through'|'loft'|'carry'|'shoot'|'feint'|'clear';
 export interface Option {/** What the receiver can do next, already in `score` (receiverProspects). */next?:number;/** A delivery's pass-only pressure credits (relief, retreat, pressure x space), already in `score`: what the purpose clock decays (R3). */relief?:number;/** A shot: the shooter's own read of his chance (R2), already in `score`. */quality?:number;/** Interception risk of a planned throw (throw-ins only). */throwRisk?:number;/** A throw that leads a run: where the receiver meets it. */throwLead?:Vec;kind:Action;clearance?:ClearanceIntent;target?:string;aim:Vec;score:number;reason:string;carry?:CarryAssessment;continuing?:boolean;delivery?:DeliveryRead;run?:PassRun;pass?:GroundPass;loft?:LoftPass;freeKick?:DirectFreeKickPlan;teachingStep?:string;teachingPlan?:string;teachingFit?:number;teachingSpace?:boolean;receivingSpace?:ReceivingSpace;/** (decide round) played hurried by a pressed man: half the preparation, struck worse (practice-possession priceCaught). */hurried?:boolean;/** (take-on price) a take-on whose loss is already priced where he is (practice-feints): the possession urgency charge is not laid on it again. */lossPriced?:boolean}
 interface Intent {kind:Duty;aim:Vec;speed:number;until:number;since:number;reason:string;teamSide:Side;shapeOffset?:Vec;
@@ -393,7 +400,17 @@ export function throwIntoMan(p:Vec,aim:Vec,men:readonly (Vec&{vx?:number;vy?:num
 }
 export function foulRestartFor(attacking:Side,spot:Vec):'penalty'|'freeKick'{const x=depth(attacking,spot.x);return x>=(L-BOX_DEPTH)&&x<=L&&Math.abs(spot.y)<=BOX_HALF?'penalty':'freeKick';}
 
-export function simulatePractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(seconds:number)=>void,record=true,options:{policy?:'classic'|'coordinated';substitutions?:'none'|'planned';initialRestart?:{kind:RestartKind;side:Side;spot:Vec};playbook?:PlaybookConfig;playbooks?:PlaybookConfig[];trainingSetup?:TrainingSetup;coaching?:CoachingIntent;substitutionOrders?:SubstitutionOrder[];tacticsSwitches?:TacticsSwitch[];lastAttack?:boolean;injuries?:InjuryInput;cards?:CardInput[];headcount?:HeadcountInput[]}={}):PracticeResult{
+/** (friendly modes, practice-modes.ts) A match in the Jar is played with the glass up for exactly its own length: raised
+ * here, lowered in `finally` whatever happens, never across an `await` (the whole match is this one synchronous call).
+ * Every other match goes straight through with nothing set. */
+export function simulatePractice(...args:Parameters<typeof playPractice>):PracticeResult{
+ const mode=args[4]?.mode;
+ if(mode===undefined)return playPractice(...args);
+ if(validateMode(mode)!=='jar')return playPractice(...args);
+ raiseWalls(JAR_WALLS);
+ try{return playPractice(...args);}finally{lowerWalls();}
+}
+function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(seconds:number)=>void,record=true,options:{policy?:'classic'|'coordinated';substitutions?:'none'|'planned';initialRestart?:{kind:RestartKind;side:Side;spot:Vec};playbook?:PlaybookConfig;playbooks?:PlaybookConfig[];trainingSetup?:TrainingSetup;coaching?:CoachingIntent;substitutionOrders?:SubstitutionOrder[];tacticsSwitches?:TacticsSwitch[];lastAttack?:boolean;injuries?:InjuryInput;cards?:CardInput[];headcount?:HeadcountInput[];/** (friendly modes) one optional key; absent, a plain match. */mode?:MatchMode}={}):PracticeResult{
  if(!Number.isInteger(fixture.seed)||fixture.seed<0||fixture.seed>0xffffffff||!Number.isFinite(duration)||duration<10||duration>5400||options.substitutions!==undefined&&!['none','planned'].includes(options.substitutions))throw Error('Invalid practice duration or seed');
  if(options.initialRestart&&(!['kickoff','penalty','freeKick','indirect','throw','corner','goalKick'].includes(options.initialRestart.kind)||![0,1].includes(options.initialRestart.side)||!Number.isFinite(options.initialRestart.spot.x)||!Number.isFinite(options.initialRestart.spot.y)))throw Error('Invalid opening scenario');
  if(options.policy!==undefined&&!['classic','coordinated'].includes(options.policy))throw Error('Invalid practice policy');
@@ -411,6 +428,12 @@ export function simulatePractice(fixture:Fixture=practiceFixture(),duration=300,
  const cardBook=options.cards?.length?new Cards(validateCards(options.cards)):null;
  // Opt-in headcount windows (practice-headcount.ts, the 16 Dec trial). Absent or empty, none of their code runs.
  const headcount=options.headcount?.length?new Headcount(validateHeadcount(options.headcount,f)):null;
+ // (friendly modes, practice-modes.ts) Absent, none of their code runs. The Jar's glass is up for this whole call
+ // (simulatePractice raised it); Survival's leaves are a book of their own.
+ const mode=options.mode===undefined?null:validateMode(options.mode);
+ if(mode&&(headcount||cardBook||options.coaching||options.playbook||options.playbooks?.length))throw Error('A match mode plays alone for now.');
+ if(mode==='jar'&&WALLS===null)throw Error('Inside the Jar needs its glass up.');
+ const walls=mode==='jar'?WALLS:null,departures=mode==='survival'?new Departures(SURVIVAL_FLOOR):null,glassAt:number[]=[];let rebounds=0;
  // Player match-states (practice-states.ts): begun by the injury path (a hurt man who plays on) and by a card's window,
  // so the book exists only with injuries or cards on. Without it no state ever begins and nobody's skills, habits or
  // legs are touched.
@@ -767,8 +790,11 @@ export function simulatePractice(fixture:Fixture=practiceFixture(),duration=300,
   switches.forEach((order,i)=>{
    const note=switchNotes[i],team=order.side;
    if(note.status!=='waiting'||headcount?.busy(team)||!switchDue(order,time,duration,score,players,shownTime()))return;
-   if(!slotsPlaceable(order,players)){Object.assign(note,{status:'skipped',time,detail:'Echipa nu își are cei cinci pe posturile din formație.'});return;}
-   const shapeBefore=f.teams[team].tactics.formation,moved=applyTacticsSwitch(order,f,players);
+   // (Survival) a side short of men switches too: each man still on takes his own new slot
+   if(!slotsPlaceable(order,players,!!departures)){Object.assign(note,{status:'skipped',time,detail:'Echipa nu își are cei cinci pe posturile din formație.'});return;}
+   const shapeBefore=f.teams[team].tactics.formation;let moved=applyTacticsSwitch(order,f,players);
+   // (Survival) the new shape's centre-back slot left empty by a man who scored and went: the forward-most covers it
+   if(departures&&moved&&coverEmptyBack(sidePlayers(team),shapes[order.tactics.formation],forwardRank))moved=sidePlayers(team).map(p=>({id:p.id,role:p.role,lane:p.lane,number:p.number}));
    say('switch',`${f.teams[team].name} își schimbă planul de joc (${switchTriggerText(order.trigger)}).`);
    Object.assign(events.at(-1)!,{side:team,switch:{order:order.id,trigger:structuredClone(order.trigger),score:[score[team],score[other(team)]],
     ...(moved?{...(order.tactics.formation!==shapeBefore?{formation:order.tactics.formation}:{}),players:moved}:{})}});
@@ -814,6 +840,21 @@ export function simulatePractice(fixture:Fixture=practiceFixture(),duration=300,
    for(const [k,{man,index}] of [...o.off].reverse().entries()){const p=man as PracticePlayer;fromBench(p,k);players.splice(Math.min(index,players.length),0,p);hcSay(o,p,true,`${name}: ${p.name} revine pe teren.`);}
    lineup=players.map(p=>rosterIndex.get(p.id)!);cut=true;
   }
+ };
+ // (Survival, practice-departures.ts) At a stoppage that makes changes, after injuries' forced changes and before the
+ // orders: each scorer waiting goes off for good (never a keeper, never his side's last outfielder). His side plays on
+ // a man short; left without a centre-back, its forward-most outfielder covers (coverFor, as in a headcount leave). He
+ // is `gone`, so no order or injury brings him back. A cut frame with the lineup, and a `headcount` event (forGood).
+ const applyDepartures=()=>{
+  departures!.settle(time,()=>players,(p,r)=>{
+   const team=p.side,name=f.teams[team].name;
+   offPitch(p);gone.add(p.id);
+   // for good, so the cover takes the leaver's slot too (a later change of plan then moves him as the centre-back)
+   const c=coverFor(sidePlayers(team),[p]);if(c){c.man.role=c.as.role;c.man.lane=c.as.lane;c.man.number=c.as.number;}
+   lineup=players.map(q=>rosterIndex.get(q.id)!);cut=true;
+   say('headcount',`${name}: ${p.name} a marcat și iese de pe teren. ${name} rămâne cu ${sidePlayers(team).length}.`,p);
+   events.at(-1)!.headcount={id:`survival-${departures!.records.indexOf(r)}`,change:'leave',on:false,forGood:true,reason:r.reason};
+  });
  };
  const openHeadcount=()=>{
   if(time<=0)return;
@@ -913,7 +954,7 @@ export function simulatePractice(fixture:Fixture=practiceFixture(),duration=300,
   // them never take a dropped ball while anyone else can.
   let injured:{fresh:Set<string>;treated:number}|null=null;
   if(inj){if(!lastAttack&&!halfAttack)injured=applyInjuries(interval);else announceInjuries();}
-  if(!lastAttack&&!halfAttack){if(headcount)closeHeadcount();applySubstitutions();applyOrders();applySwitches();if(cardBook)applyCards();if(headcount)openHeadcount();}
+  if(!lastAttack&&!halfAttack){if(departures)applyDepartures();if(headcount)closeHeadcount();applySubstitutions();applyOrders();applySwitches();if(cardBook)applyCards();if(headcount)openHeadcount();}
   awareness.clear();coordination=null;
   feintMemory.clear();
   challenge=null;firstTouch=null;recovering.clear();blocks.clear();wrongfoot.clear();dives.clear();controls.clear();noHandsSide=null;noHandsKeeper='';
@@ -933,12 +974,26 @@ export function simulatePractice(fixture:Fixture=practiceFixture(),duration=300,
   if(authored&&restart.routine){restart.routine=authoredRoutine(restart.routine,authored.slots);for(const [id,s] of Object.entries(authored.slots))restart.positions[id]={...s.aim};restart.authored=book!.routineId;}
   resetClock();restartAssignAt=0;side=team;ball={...ball,...spot,vx:0,vy:0,z:0,vz:0,owner:null,mode:'loose'};prepared=null;feint=null;flags=[];intents.clear();presser='';coverer='';assignmentAt=0;restartKicker='';lapses.clear();
  };
+ // (walls, practice-walls.ts; Inside the Jar) The ball came back off the glass: nobody's pass or shot any more, a loose
+ // ball everyone reads afresh, drawn exactly where it turned (a frame). A carrier who ran it into the glass has lost
+ // it, as when a touch runs away from him (the carry's own !retained). Only with walls up.
+ const offGlass=()=>{
+  rebounds++;needsFrame=true;if(glassAt.at(-1)!==time)glassAt.push(time);
+  if(ball.owner){const p=get(ball.owner);ball.owner=null;prepared=null;firstTouch=null;feint=null;carryPlan=null;flags=[];releaseBy=p.id;releaseAt=time;intents.clear();dispossessed={id:p.id,at:time};}
+  ball.mode='loose';intended='';assignmentAt=0;
+ };
  const resolveExit=(before:Vec&{z?:number}):boolean=>{
   const exit=pitchExit(before,ball);if(!exit)return false;
+  // (walls) over a line with glass on it: the ball comes back and play goes on (no throw-in, corner or goal kick)
+  if(walls&&wallAt(walls,exit,ball.z)){backOffWall(ball,exit,walls);offGlass();return false;}
   const last=get(lastTouch||releaseBy),crossY=exit.y;
   if(exit.endLine&&!restrictedGoal&&Math.abs(crossY)<GH&&(exit.z??ball.z)<HEIGHT){
    const scorer:Side=exit.x>(L/2)?0:1;score[scorer]++;stats[scorer].goals++;
-   say('goal',`GOOOL pentru ${f.teams[scorer].name}! Pe margine se sare de pe scaune.`,last);Object.assign(events.at(-1)!,{side:scorer,lastTouch:last.id});startRestart('kickoff',other(scorer),{x:(L/2),y:0});
+   say('goal',`GOOOL pentru ${f.teams[scorer].name}! Pe margine se sare de pe scaune.`,last);Object.assign(events.at(-1)!,{side:scorer,lastTouch:last.id});
+   // (Survival, practice-departures.ts) whoever scores leaves, at the kick-off this goal starts (or the next stoppage
+   // that makes changes); an own goal asks nobody: nobody on the scoring side scored it
+   if(departures&&last.side===scorer)departures.ask(last.id,scorer,'scored',time);
+   startRestart('kickoff',other(scorer),{x:(L/2),y:0});
   }else if(exit.endLine){
    const defending:Side=exit.x<(L/2)?0:1,corner=last.side===defending;
    say('out',corner?'Mingea iese dintr-un apărător. Corner.':'Mingea trece de linia porții. Repunere pentru portar.');
@@ -1861,6 +1916,8 @@ export function simulatePractice(fixture:Fixture=practiceFixture(),duration=300,
   }else{
    const goalThreats=new Set(players.filter(p=>p.role==='GK'&&p.side!==side&&goalBoundFlight(p,ball)).map(p=>p.id));
    const before={...ball};advanceFlight(ball);
+   // (walls) the step brought it back off the glass (only glass turns a free ball round: the drag never does)
+   if(walls&&(ball.vx*before.vx<0||ball.vy*before.vy<0))offGlass();
    const exit=pitchExit(before,ball),boundary=exit?.fraction??Infinity;
    const hits=players.flatMap(p=>{
     const intercepting=ball.mode==='pass'&&p.role!=='GK'&&!!releaseBy&&get(releaseBy).side!==p.side;
@@ -2145,7 +2202,7 @@ export function simulatePractice(fixture:Fixture=practiceFixture(),duration=300,
  for(const b of playbooks)b.end(time,'end');
  if(inj)announceInjuries();
  say('end',`Fluier final. ${span(duration)}, destule povești pentru marginea terenului.`);frame();
- return {version:PRACTICE_VERSION,seed:f.seed,duration,...(lastAttack||kickTick!==null?{played:time}:{}),teams:[f.teams[0].name,f.teams[1].name],players:roster,frames,events,choices,stats,score,controlContacts:record?controlContacts:undefined,...(record?{receptionDuels}:{}),...(record&&aerialDuels.length?{aerialDuels}:{}),...(record&&airChallenges.length?{aerialChallenges:airChallenges}:{}),...(playbooks.length?{playbookSelections:playbooks.flatMap(b=>b.selections.map(sel=>({...sel,side:b.config.side}))),...(playbooks.some(b=>b.standing.notes.length)?{standingNotes:playbooks.flatMap(b=>b.standing.notes)}:{})}:{}),...(coaching?{coachingNotes:coaching.notes}:{}),...(orders.length?{substitutionNotes:orderNotes}:{}),...(switches.length?{switchNotes}:{}),...(surges.length?{surges}:{}),...(inj?{injuries:inj.records}:{}),...(states?.records.length?{states:states.records}:{}),...(cardBook?{cards:cardBook.records}:{}),...(headcount?{headcount:headcount.records}:{})};
+ return {version:PRACTICE_VERSION,seed:f.seed,duration,...(lastAttack||kickTick!==null?{played:time}:{}),teams:[f.teams[0].name,f.teams[1].name],players:roster,frames,events,choices,stats,score,controlContacts:record?controlContacts:undefined,...(record?{receptionDuels}:{}),...(record&&aerialDuels.length?{aerialDuels}:{}),...(record&&airChallenges.length?{aerialChallenges:airChallenges}:{}),...(playbooks.length?{playbookSelections:playbooks.flatMap(b=>b.selections.map(sel=>({...sel,side:b.config.side}))),...(playbooks.some(b=>b.standing.notes.length)?{standingNotes:playbooks.flatMap(b=>b.standing.notes)}:{})}:{}),...(coaching?{coachingNotes:coaching.notes}:{}),...(orders.length?{substitutionNotes:orderNotes}:{}),...(switches.length?{switchNotes}:{}),...(surges.length?{surges}:{}),...(inj?{injuries:inj.records}:{}),...(states?.records.length?{states:states.records}:{}),...(cardBook?{cards:cardBook.records}:{}),...(headcount?{headcount:headcount.records}:{}),...(mode?{mode:mode==='jar'?{kind:'jar' as const,rebounds,at:glassAt}:{kind:'survival' as const,departures:departures!.records}}:{})};
 }
 export function samplePractice(r:PracticeResult,t:number):PracticeFrame{
  const time=clamp(t,0,r.played??r.duration);let lo=0,hi=r.frames.length-1;

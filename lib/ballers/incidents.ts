@@ -22,10 +22,10 @@
 // a keeper's spill or a defender's deflection, unless a team-mate touched it
 // in last (then it is his); a conceding player redirecting anything else in
 // (back-pass, clearance, cross, a shot going wide) = autogol.
-import type {ReplayEvent, ReplayFrame, ReplayHeader} from './replay';
+import {onPitch, type ReplayEvent, type ReplayFrame, type ReplayHeader} from './replay';
 import {matchClock, shownClock} from './match-clock';
 
-export type IncidentKind='kickoff'|'goal'|'own_goal'|'save'|'wide'|'blocked'|'chance'|'beat'|'key_pass'|'tackle'|'turnover'|'foul'|'half'|'second_half'|'end'|'quiet'|'idea'|'substitution'|'switch'|'one_touch'|'surge';
+export type IncidentKind='kickoff'|'goal'|'own_goal'|'save'|'wide'|'blocked'|'chance'|'beat'|'key_pass'|'tackle'|'turnover'|'foul'|'half'|'second_half'|'end'|'quiet'|'idea'|'substitution'|'switch'|'one_touch'|'surge'|'leave';
 export type GoalState='opens'|'equalises'|'leads'|'extends'|'pulls_back';
 export interface Incident {
  /** Stable across viewers and horizons: `${kind}@${t}` (+ `#n` on a clash). */ id:string;
@@ -45,10 +45,11 @@ export interface Incident {
   /** (half) the real whistle at half-time (the engine's `half` event), not the clock's midpoint of a match without one. */ whistle?:boolean;
   /** (styles as identities, slice 2; lib/ballers/style-moments.ts) a Short side's one-touch move: completed first-time
    * passes in it, and whether it ended in a shot; a Counter side's surge: what came of it; a goal that ended a surge:
-   * seconds from the regain. */ passes?:number;shot?:boolean;outcome?:'shot'|'lost';surge?:number};
+   * seconds from the regain. */ passes?:number;shot?:boolean;outcome?:'shot'|'lost';surge?:number;
+  /** (Survival, a friendly mode) a scorer who left for good: how many men his side has on the pitch now, keeper included. */ left?:number};
 }
 export const MUST_WEIGHT=90;
-const W:Record<IncidentKind,number>={kickoff:95,goal:100,own_goal:100,end:95,key_pass:62,save:48,chance:56,idea:55,substitution:92,switch:92,half:50,second_half:94,blocked:42,wide:34,beat:36,turnover:28,foul:32,tackle:26,quiet:12,one_touch:46,surge:52};
+const W:Record<IncidentKind,number>={kickoff:95,goal:100,own_goal:100,end:95,key_pass:62,save:48,chance:56,idea:55,substitution:92,switch:92,half:50,second_half:94,blocked:42,wide:34,beat:36,turnover:28,foul:32,tackle:26,quiet:12,one_touch:46,surge:52,leave:92};
 export const weightOf=(k:IncidentKind)=>W[k];
 
 /** When a late goal counts as late (s from the end). */
@@ -173,6 +174,14 @@ export function buildIncidents(input:IncidentInput):Incident[]{
     if(e.a===undefined)break;
     const k=e.sb?.k,sub=k==='score'?e.sb?.st:k==='margin'?e.sb?.d:k;
     add({t:e.t,kind:'substitution',side:(e.s??side(e.a)??0) as 0|1,actors:e.g!==undefined?[e.a,e.g]:[e.a],engine:e.x,facts:{sub}});
+    break;
+   }
+   case 'headcount':{
+    // (Survival, a friendly mode) a scorer leaves the pitch for good (hc.g): who, and how many his side keeps. A leave
+    // that is not for good (a headcount window) says nothing here yet. No other replay holds a `headcount` event.
+    if(e.a===undefined||!e.hc?.g||e.s===undefined)break;
+    const after=frames[Math.max(0,frameIndex(frames,e.t))],left=after?onPitch(after.l).filter(k=>header.players[k]?.side===e.s).length:undefined;
+    add({t:e.t,kind:'leave',side:e.s,actors:[e.a],engine:e.x,facts:{left}});
     break;
    }
    case 'switch':{
