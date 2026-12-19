@@ -1,0 +1,156 @@
+// Friendly modes, "are the men still smart?" (19 Dec 2026, measurement only): what the men do, read from one raw engine
+// result (runMatch with record: frames, events, choices). Plays nothing, changes nothing.
+//
+// measure(r) returns sums keyed by the situation of the side on the ball, `${A}v${D}` (men on the pitch, keepers
+// counted: A for the side with the ball, D for the side without it), so rows from many matches pool by adding.
+// Frames are weighted by the time to the next frame (capped at 0.25 s); only live frames with a man on the ball count.
+// jar(r) reads what became of every ball that met the glass (the Jar's result record `mode.at`).
+const L=48;
+const RUNS=new Set(['break','depth','give-and-go','overlap','near-post','far-post','cutback']);
+const MARK=new Set(['mark','counter-screen','trap-screen']);
+const BALL=new Set(['press','counter-press','trap']);
+const SPACE=new Set(['cover','balance','screen','counter-cover','spot','edge','back-post','zone']);
+const DROP=new Set(['drop']);
+const COLLECT=new Set(['collect','second-ball']);
+const sideOf=(id?:string)=>id?Number(id.split(':')[0]):-1;
+const dist=(a:{x:number;y:number},b:{x:number;y:number})=>Math.hypot(a.x-b.x,a.y-b.y);
+const depth=(side:number,x:number)=>side===0?x:L-x;
+
+type Acc=Record<string,number>;
+const add=(o:Acc,k:string,v:number)=>{o[k]=(o[k]??0)+v;};
+
+export function measure(r:any){
+ const P=r.players as any[],idOf=new Map<string,number>(P.map((p:any,i:number)=>[p.id,i]));
+ const gk=(i:number)=>P[i].role==='GK';
+ // each man's coordination job over time (the latest recorded decision: its assignment's purpose, or none)
+ const jobs:Array<{t:number[];p:(string|undefined)[]}>=P.map(()=>({t:[],p:[]}));
+ for(const c of r.choices){const j=jobs[c.player];if(!j)continue;j.t.push(c.time);j.p.push(c.assignment?.purpose);}
+ const cursor=P.map(()=>0);
+ const jobAt=(i:number,t:number)=>{const j=jobs[i];let k=cursor[i];while(k+1<j.t.length&&j.t[k+1]<=t+1e-9)k++;cursor[i]=k;return j.t.length&&j.t[k]<=t+1e-9?j.p[k]:undefined;};
+ const out:Record<string,Acc>={};
+ const acc=(key:string)=>out[key]??=({});
+ const frames=r.frames as any[];
+ const onPitch=(f:any):number[]=>f.lineup??P.slice(0,f.players.length).map((_:any,i:number)=>i);
+ const keyOf=(f:any,att:number)=>{const on=onPitch(f);const n=[0,0];for(const i of on)n[P[i].side]++;return `${n[att]}v${n[1-att]}`;};
+ // the frame index at or before a time (events are attributed to the situation then)
+ const fIdx=(t:number)=>{let lo=0,hi=frames.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(frames[m].time<=t+1e-9)lo=m;else hi=m-1;}return lo;};
+ for(let k=0;k<frames.length;k++){
+  const f=frames[k],dt=Math.min(.25,Math.max(0,(frames[k+1]?.time??f.time)-f.time));
+  if(!dt||f.restart||!f.ball.owner)continue;
+  const owner=idOf.get(f.ball.owner)!,att=P[owner].side,def=1-att,key=keyOf(f,att),a=acc(key);
+  const on=onPitch(f),pos=(slot:number)=>f.players[slot];
+  const men=on.map((i,slot)=>({i,slot,side:P[i].side,gk:gk(i),...pos(slot)}));
+  const ao=men.filter(m=>m.side===att&&!m.gk),dm=men.filter(m=>m.side===def),dout=dm.filter(m=>!m.gk);
+  add(a,'T',dt);
+  if(ao.length>=2){add(a,'wW',dt);add(a,'width',dt*(Math.max(...ao.map(m=>m.y))-Math.min(...ao.map(m=>m.y))));add(a,'length',dt*(Math.max(...ao.map(m=>depth(att,m.x)))-Math.min(...ao.map(m=>depth(att,m.x)))));}
+  add(a,'height',dt*ao.reduce((s,m)=>s+depth(att,m.x),0)/Math.max(1,ao.length));
+  add(a,'top',dt*Math.max(...ao.map(m=>depth(att,m.x))));
+  const ballD=depth(att,f.ball.x),lastD=Math.max(...dout.map(m=>depth(att,m.x)));// their last outfielder, on our attacking axis
+  const off=ao.filter(m=>m.i!==owner);let anyFree=0;
+  for(const m of off){
+   const gap=Math.min(...dm.map(d=>dist(m,d)));
+   add(a,'manT',dt);add(a,'gap',dt*gap);if(gap>=5){add(a,'free5',dt);anyFree=1;}
+   const job=jobAt(m.i,f.time);
+   if(job&&RUNS.has(job))add(a,'run',dt);
+   if(depth(att,m.x)>ballD+2)add(a,'ahead',dt);
+   if(depth(att,m.x)>lastD)add(a,'beyond',dt);
+   if(depth(att,m.x)<ballD-4)add(a,'rest',dt);// kept back: 4 m or more behind the ball (rest defence)
+  }
+  if(off.length){add(a,'offT',dt);add(a,'anyFree',dt*anyFree);}
+  // their outfielders left up the pitch (behind our ball, nearer our goal than it): what our rest defence is for
+  add(a,'oppUp',dt*dout.filter(m=>depth(att,m.x)<ballD-2).length);
+  // the side without the ball
+  if(dout.length){
+   add(a,'dheight',dt*dout.reduce((s,m)=>s+depth(def,m.x),0)/dout.length);
+   add(a,'dline',dt*Math.min(...dout.map(m=>depth(def,m.x))));
+   if(dout.length>=2){add(a,'dW',dt);add(a,'dwidth',dt*(Math.max(...dout.map(m=>m.y))-Math.min(...dout.map(m=>m.y))));}
+   add(a,'press',dt*Math.min(...dout.map(m=>dist(m,f.ball))));
+   const behindBall=dout.filter(m=>depth(def,m.x)<depth(def,f.ball.x)-1).length;add(a,'dbehind',dt*behindBall/dout.length);
+   for(const m of dout){
+    const job=jobAt(m.i,f.time);add(a,'dmanT',dt);
+    add(a,job&&MARK.has(job)?'dmark':job&&BALL.has(job)?'dball':job&&SPACE.has(job)?'dspace':job&&DROP.has(job)?'ddrop':job&&COLLECT.has(job)?'dcollect':'dother',dt);
+    // (run 2) the man on the ball's man, how he goes at him: holds him up (jockey) or goes in (press, challenge, block)
+    if(job&&BALL.has(job)){const duty=f.players[m.slot].duty;add(a,duty==='jockey'?'dJockey':duty==='press'||duty==='challenge'||duty==='block'?'dIn':'dBallOther',dt);}
+   }
+   // (run 2) a team-mate goal-side of the ball and within 6 m of the line from the ball to our goal's centre: the goal protected
+   const gx=def===0?0:L,toGoal={x:gx-f.ball.x,y:-f.ball.y},len=Math.hypot(toGoal.x,toGoal.y)||1;
+   const screens=dout.filter(m=>{const t=((m.x-f.ball.x)*toGoal.x+(m.y-f.ball.y)*toGoal.y)/len;if(t<1||t>len)return false;const off=Math.abs((m.x-f.ball.x)*toGoal.y-(m.y-f.ball.y)*toGoal.x)/len;return off<6;}).length;
+   if(screens)add(a,'dGoalSide',dt);
+  }
+ }
+ // events: passes, shots, take-ons, run starts, by the situation at the time
+ const ev=r.events as any[];
+ for(let e=0;e<ev.length;e++){
+  const x=ev[e];
+  if(x.kind==='pass'&&x.actor){
+   const f=frames[fIdx(x.time)];if(f.restart)continue;// restarts' first passes are set plays
+   const att=sideOf(x.actor),key=keyOf(f,att),a=acc(key);
+   add(a,'passes',1);
+   const on=onPitch(f),slotOf=new Map(on.map((i,s)=>[i,s]));
+   const ri=x.target?idOf.get(x.target):undefined,pi=idOf.get(x.actor)!;
+   const aim=x.pass?.aim??x.aerial?.aim;
+   if(x.aerial)add(a,'lofts',1);
+   if(ri!==undefined&&slotOf.has(ri)&&slotOf.has(pi)){
+    const rp=f.players[slotOf.get(ri)!],pp=f.players[slotOf.get(pi)!];
+    if(aim&&dist(aim,rp)>=4)add(a,'intoSpace',1);
+    if(aim&&depth(att,aim.x)-depth(att,pp.x)>=4)add(a,'forward',1);
+    if(gk(ri))add(a,'toKeeper',1);
+    // the freest outfield team-mate (gap to the nearest opponent) when the pass left
+    const mates=on.filter(i=>P[i].side===att&&!gk(i)&&i!==pi),opp=on.filter(i=>P[i].side!==att);
+    if(mates.length>=2&&!gk(ri)){
+     const gapOf=(i:number)=>Math.min(...opp.map(o=>dist(f.players[slotOf.get(i)!],f.players[slotOf.get(o)!])));
+     const best=mates.reduce((b,i)=>gapOf(i)>gapOf(b)?i:b,mates[0]);
+     add(a,'choicePasses',1);add(a,'chance',1/mates.length);if(best===ri)add(a,'toFreest',1);
+     add(a,'recvGap',gapOf(ri));add(a,'bestGap',gapOf(best));
+    }
+    // (run 2) the free man AHEAD: an outfield team-mate 2 m or more nearer their goal than the passer, 5 m or more
+    // from every opponent. Did one exist, did the pass go to one, and what share of the passer's outfield mates were one
+    if(mates.length>=1){
+     const gapOf=(i:number)=>Math.min(...opp.map(o=>dist(f.players[slotOf.get(i)!],f.players[slotOf.get(o)!])));
+     const ahead=mates.filter(i=>depth(att,f.players[slotOf.get(i)!].x)>depth(att,pp.x)+2),free=ahead.filter(i=>gapOf(i)>=5);
+     add(a,'aheadPasses',1);
+     if(free.length){add(a,'freeAheadExists',1);add(a,'freeAheadShare',free.length/mates.length);if(free.includes(ri))add(a,'toFreeAhead',1);}
+     if(ahead.includes(ri))add(a,'toAhead',1);
+    }
+   }
+   // completed: the next receive/turnover/out after it is a receive by his side
+   for(let j=e+1;j<ev.length&&ev[j].time-x.time<6;j++){const y=ev[j];if(y.kind==='receive'){if(sideOf(y.actor)===att)add(a,'completed',1);break;}if(['turnover','out','goal','save','foul','tackle','block','clearance','shot'].includes(y.kind))break;}
+  }else if(x.kind==='shot'&&x.actor){const f=frames[fIdx(x.time)];add(acc(keyOf(f,sideOf(x.actor))),'shots',1);}
+  else if(x.kind==='goal'&&x.side!==undefined){const f=frames[fIdx(x.time-0.05)];add(acc(keyOf(f,x.side)),'goals',1);}
+  else if(x.kind==='feint'&&x.actor){const f=frames[fIdx(x.time)];add(acc(keyOf(f,sideOf(x.actor))),'takeons',1);}
+ }
+ // run starts: a man's new job is a run (and his last one was not)
+ for(let i=0;i<P.length;i++){
+  const j=jobs[i];
+  for(let k=0;k<j.t.length;k++){
+   if(!(j.p[k]&&RUNS.has(j.p[k]!))||(k>0&&j.p[k-1]&&RUNS.has(j.p[k-1]!)))continue;
+   const f=frames[fIdx(j.t[k])];if(f.restart)continue;
+   const owner=f.ball.owner?idOf.get(f.ball.owner):undefined;if(owner===undefined||P[owner].side!==P[i].side)continue;
+   add(acc(keyOf(f,P[i].side)),'runStarts',1);
+  }
+ }
+ const r3=(v:number)=>Math.round(v*1000)/1000;
+ for(const k of Object.keys(out))for(const q of Object.keys(out[k]))out[k][q]=r3(out[k][q]);
+ return out;
+}
+
+/** The Jar: what became of each ball that met the glass. Keyed by what last touched it (pass, clearance, shot, save,
+ * block, other) and who next had it: `mine` (the side that last touched it), `theirs`, `target` (a pass: the man it was
+ * meant for), or `dead` (a stoppage first). Also the seconds to that next touch. */
+export function jar(r:any){
+ if(r.mode?.kind!=='jar')return null;
+ const ev=r.events as any[],out:Record<string,Acc>={};
+ for(const t of r.mode.at as number[]){
+  const before=[...ev].reverse().find(e=>e.time<=t+1e-9&&e.actor&&['pass','clearance','shot','save','block','tackle','turnover','receive','feint','restart'].includes(e.kind));
+  const last=before?.kind==='pass'||before?.kind==='clearance'||before?.kind==='shot'||before?.kind==='save'||before?.kind==='block'?before.kind:'other';
+  const mine=sideOf(before?.actor);
+  const next=ev.find(e=>e.time>t+1e-9&&['receive','turnover','save','goal','out','foul','half','end','stoppage'].includes(e.kind));
+  let who='dead',dt=0;
+  if(next&&['receive','turnover','save'].includes(next.kind)){
+   const s=sideOf(next.actor);who=s===mine?'mine':'theirs';dt=next.time-t;
+   if(last==='pass'&&next.kind==='receive'&&next.actor===before.target)who='target';
+  }
+  const o=out[last]??=({});add(o,'n',1);add(o,who,1);add(o,'secs',dt);
+ }
+ return out;
+}
