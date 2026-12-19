@@ -40,14 +40,23 @@ test('vision is a scale: never at reading 4, always at 10, about half the looks 
 test('the glass pass is priced as the straight pass is: offered wherever a ball off the glass exists, its risk its two legs',()=>{
  raiseWalls(JAR_WALLS);
  try{
-  // the straight lane to his team-mate shut by a man in it; both well inside the pitch (not near the glass, not one flank)
-  const p=man('0:p',0,14,3),q=man('0:q',0,26,-2),d=man('1:d',1,20,.8,{role:'CB'}),e=man('1:e',1,30,4,{role:'W'}),k=man('1:k',1,47,0,{role:'GK'});
+  // both well inside the pitch, on either side of the middle, the straight lane shut by a man in it: still offered (no
+  // gate on the flank, the distance to the glass or the straight pass's risk), priced, whatever it comes to
+  {
+   const p=man('0:p',0,14,3),q=man('0:q',0,26,-2),d=man('1:d',1,20,.8,{role:'CB'}),e=man('1:e',1,30,4,{role:'W'}),k=man('1:k',1,47,0,{role:'GK'});
+   const players=[p,q,d,e,k],straight=groundOptions(p,q,players,false,undefined,p,laneRisk)[0];
+   const far=glassPass(p,q,players,straight.pass,JAR_WALLS,laneRisk,passPricing(p,q,players,false,p));
+   assert(far&&Number.isFinite(far.score)&&far.pass.risk>=0&&far.pass.risk<=1,'offered and priced');
+   // the long way round gives the man in the lane time to get across to where it comes back: no safer here
+   assert(far.pass.risk>=straight.pass.risk,'a slow ball off the glass past the man in the lane is no safer');
+  }
+  // near the glass, the man between them, nobody near the glass: round him off the glass is the safer ball
+  const p=man('0:p',0,14,8),q=man('0:q',0,24,8.5),d=man('1:d',1,19,8.2,{role:'CB'}),e=man('1:e',1,30,0,{role:'W'}),k=man('1:k',1,47,0,{role:'GK'});
   const players=[p,q,d,e,k],straight=groundOptions(p,q,players,false,undefined,p,laneRisk)[0];
   const o=glassPass(p,q,players,straight.pass,JAR_WALLS,laneRisk,passPricing(p,q,players,false,p));
-  assert(o,'offered: no gate on the flank, the distance to the glass or the straight pass\'s risk');
-  assert.equal(o.target,q.id);assert(o.bank&&Math.abs(o.aim.y)>W/2,'struck beyond the glass');
-  assert(Number.isFinite(o.score)&&o.pass.risk>=0&&o.pass.risk<=1);
+  assert(o,'offered');assert.equal(o.target,q.id);assert(o.bank&&Math.abs(o.aim.y)>W/2,'struck beyond the glass');
   assert(o.pass.risk<straight.pass.risk,`round the man in the lane (${o.pass.risk.toFixed(2)} against ${straight.pass.risk.toFixed(2)})`);
+  assert(o.score>straight.score,'and the better ball');
   assert.equal(glassPass(p,q,players,straight.pass,{...JAR_WALLS,touch:false},laneRisk,passPricing(p,q,players,false,p)),null,'no glass on the touchline: never');
   // a man standing on the glass point makes it worse than the straight ball
   const via=o.bank.via,block=man('1:b',1,via.x,via.y-Math.sign(via.y)*.8,{role:'W'});
@@ -63,6 +72,10 @@ test('the self-pass is priced as a pass to himself beyond the man in front, wher
   const players=[p,d,k],o=glassSelfPass(p,players,JAR_WALLS,laneRisk,passPricing(p,p,players,false,p));
   assert(o,'offered: the man in front 5 m off, 5 m inside the glass');assert.equal(o.target,p.id);assert(o.bank?.self);assert(Math.abs(o.aim.y)>W/2);
   assert(Number.isFinite(o.score));
+  // the man in front square to him and near the glass: he can run at its way back; far inside, he cannot
+  const near=man('1:d',1,25,8,{role:'W',reading:6}),wide=man('1:d',1,24,-2,{role:'W',reading:6});
+  const a=glassSelfPass(p,[p,near,k],JAR_WALLS,laneRisk,passPricing(p,p,[p,near,k],false,p)),b=glassSelfPass({...p,y:8},[{...p,y:8},wide,k],JAR_WALLS,laneRisk,passPricing({...p,y:8},{...p,y:8},[{...p,y:8},wide,k],false,{...p,y:8}));
+  assert(!a||!b||a.pass.risk>=b.pass.risk,'a man near the rebound\'s way makes it riskier');
   assert.equal(glassSelfPass(p,[p,k],JAR_WALLS,laneRisk,passPricing(p,p,[p,k],false,p)),null,'nobody in front: no');
  }finally{lowerWalls();}
 });

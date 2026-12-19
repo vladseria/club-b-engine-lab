@@ -10,7 +10,7 @@ import {readThreat,carrierThreat,threatSource} from './practice-threat.js';
 import {stepInWillingness,dangerAt} from './practice-duel.js';
 import type {ThreatPicture} from './practice-threat.js';
 import {WORLD} from './world.js';
-import {loneLean,LONE_PULL} from './practice-departures.js';
+import {loneLean,LONE_PULL,LONE_BEHIND} from './practice-departures.js';
 
 /** Defending rebuild (2026-10-03, evidence/2026-10-03-defending-rebuild).
  *
@@ -524,9 +524,9 @@ export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
  const decide=(d:PracticePlayer,exclude?:ReadonlySet<string>):string=>{
   const reads=open.map(a=>readMan(d,a,input,ref,memory.men[d.id]?.target===a.id));
   const live=reads.filter(r=>r.matter!=='spare');
-  // (Survival) his side's only outfielder: the man on the ball weighs more for a man who chases, the cover (between the
-  // ball and the goal) more for a calculating one (re-weighting only)
-  const chase=input.lone?Math.exp(LONE_PULL*loneLean(d)):1;
+  // (Survival) his side's only outfielder, the ball past him: the man on the ball weighs more for a man who chases, the
+  // cover (between the ball and the goal) more for a calculating one (re-weighting only)
+  const chase=input.lone&&input.carrier&&distance(d,g)>distance(input.carrier,g)-LONE_BEHIND?Math.exp(LONE_PULL*loneLean(d)):1;
   const targets:Target[]=live.map(r=>({id:r.id,r,weight:input.lone&&r.matter==='ball'?r.weight*chase:r.weight,unowned:r.matter==='ball'?UNOWNED.ball:watchCost+(UNOWNED.danger-watchCost)*r.danger,spot:(q:PracticePlayer)=>takeSpot(q,r,defending)}));
   // the cover, unless a dangerous man stands on his spot (his marker covers there)
   // (threat round: the cover keeps his role until the man is COVER_SHARE_KEEP m nearer the spot than that)

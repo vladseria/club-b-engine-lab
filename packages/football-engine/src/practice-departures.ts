@@ -85,9 +85,13 @@ export function loneLean(p:{skills:{stamina:number;reading:number};traits:{engag
  const c=(v:number)=>Math.max(-1,Math.min(1,v));
  return c((c((p.traits.engagement-.5)/.2)+.6*(p.traits.frustration??0)+.5*c((p.skills.stamina-6)/3)-c((p.traits.discipline-.85)/.15)-c((p.skills.reading-7)/3))/2);
 }
-/** How far his make moves his choice: the man on the ball weighs exp(LONE_PULL x lean) of what it would, the place behind
- * the man on the ball (the cover, between him and the goal) exp(-LONE_PULL x lean). Re-weighting only. */
-export const LONE_PULL=.9;
+/** How far his make moves his choice, once the ball is past him (he is further from his goal than the man on it, less
+ * LONE_BEHIND m): chase it from behind, or get back between it and the goal. The man on the ball weighs
+ * exp(LONE_PULL x lean) of what it would, the cover (goal-side of the man on the ball) exp(-LONE_PULL x lean); goal-side
+ * of the ball already, he engages as any defender does. Re-weighting only. (Run 2, 20 Dec: at 0.9 and at every moment, a
+ * calculating man still went to the ball 69% of the time, a chaser 76%: the man on the ball weighs 3 to the cover's 1
+ * and is dearer unowned, so only the most calculating ever left it.) */
+export const LONE_PULL=1.6,LONE_BEHIND=1;
 
 export class Departures {
  readonly records:DepartureRecord[]=[];

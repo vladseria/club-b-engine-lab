@@ -52,7 +52,7 @@ export function bankSpeed(from:Vec,via:Vec,to:Vec,arrive:number,walls:Readonly<W
 }
 type Lane=(from:Vec,to:Vec,defenders:PracticePlayer[],speed?:number)=>number;
 
-const GROUND_MAX=WORLD.ball.pass.groundMax.v,MIN_ARRIVAL=WORLD.ball.pass.minArrival.v,WEIGHT_BAND=WORLD.ball.pass.weightBand.v,SOFT_MIN=WORLD.ball.pass.softMin.v,SOFT_BELOW=WORLD.ball.pass.softBelow.v;
+const RUN_SHARE=WORLD.motion.arrival.runShare.v,GROUND_MAX=WORLD.ball.pass.groundMax.v,MIN_ARRIVAL=WORLD.ball.pass.minArrival.v,WEIGHT_BAND=WORLD.ball.pass.weightBand.v,SOFT_MIN=WORLD.ball.pass.softMin.v,SOFT_BELOW=WORLD.ball.pass.softBelow.v;
 const bound=(v:Vec):Vec=>({x:clamp(v.x,.8,L-.8),y:clamp(v.y,-(W/2-1),W/2-1)});
 /** How reliably a man sees an angle off the glass: vision as a scale, not a cliff (the owner, 20 Dec). Never at reading 4
  * or less, then evenly up to every look at 10: reading 5 one look in six, 6 one in three, 7 one in two, 8 two in three,
@@ -70,12 +70,23 @@ export function seesGlass(p:PracticePlayer,key:string,time:number):boolean{
  * ball is away changes with where he strikes it. */
 export const pricingToward=(base:PassPricing,p:PracticePlayer,toward:Vec):PassPricing=>({...base,read:{...base.read,lead:readKickHorizon(p,toward,'pass')}});
 /** A ball off the glass, read as he reads any lane (groundPassRisk, his read of each opponent's reach): the worse of its
- * two legs, the first to the glass, the second from it with everyone (its man too) moved on as far as the ball took to
- * get there. */
-function glassRisk(p:PracticePlayer,via:Vec,to:Vec,q:PracticePlayer,opponents:PracticePlayer[],ball:{speed:number;glass:number;after:number},pricing:PassPricing):number{
+ * two legs. The first to the glass. The second from it, with the time the ball took to get there spent: every opponent
+ * has watched it struck and run at the way it will come back (towards the nearest point of the second leg, at his racing
+ * speed; the second leg's own read then charges his reaction once, as for any pass), and its man has gone on as he was
+ * going. A ball off the glass gives them that time (run 2, 20 Dec: priced without it, glass passes read as safe as the
+ * straight ones and their side kept 75% of them, against 91% of ground passes). With no man (q null) the second
+ * leg has no receiver's end (a self-pass, met where the forecast says, behind the ball). */
+function glassRisk(p:PracticePlayer,via:Vec,to:Vec,q:PracticePlayer|null,opponents:PracticePlayer[],ball:{speed:number;glass:number;after:number},pricing:PassPricing):number{
  const read=pricing.read,first=groundPassRisk(p,via,opponents,ball.speed,undefined,read);
- const on=(read.lead??0)+ball.glass,moved=<T extends PracticePlayer>(m:T):T=>({...m,x:m.x+m.vx*on,y:m.y+m.vy*on});
- return Math.max(first,groundPassRisk(via,to,opponents.map(moved),ball.after,moved(q),{...read,lead:0}));
+ const on=(read.lead??0)+ball.glass,dx=to.x-via.x,dy=to.y-via.y,len2=dx*dx+dy*dy||1;
+ const chasing=<T extends PracticePlayer>(m:T):T=>{
+  const u=clamp(((m.x-via.x)*dx+(m.y-via.y)*dy)/len2,0,1),c={x:via.x+dx*u,y:via.y+dy*u},d=dist(m,c),speed=m.pace*RUN_SHARE;
+  if(d<1e-6)return m;
+  const run=Math.min(d,speed*on),ux=(c.x-m.x)/d,uy=(c.y-m.y)/d;
+  return {...m,x:m.x+ux*run,y:m.y+uy*run,vx:ux*speed,vy:uy*speed};
+ };
+ const moved=<T extends PracticePlayer>(m:T):T=>({...m,x:m.x+m.vx*on,y:m.y+m.vy*on});
+ return Math.max(first,groundPassRisk(via,to,opponents.map(chasing),ball.after,q?moved(q):undefined,{...read,lead:0}));
 }
 /** A team-mate in the way of either leg (teammatePassObstruction, the second leg from the glass). */
 const glassObstruction=(p:PracticePlayer,q:PracticePlayer,via:Vec,to:Vec,players:PracticePlayer[],ball:{flight:number;glass:number})=>
@@ -133,7 +144,7 @@ export function glassSelfPass(p:PracticePlayer,players:PracticePlayer[],walls:Re
  const mine=reachableFlightMeeting(p,flying,0,flightSamples(flying,Math.min(2.4,ball.flight+.6)).filter(q=>q.time>=ball.glass));
  if(!mine)return null;
  const pricing=pricingToward(base,p,img),d1=dist(p,via),d2=dist(via,mine.aim);
- const risk=glassRisk(p,via,mine.aim,p,pricing.defenders,ball,pricing);
+ const risk=glassRisk(p,via,mine.aim,null,pricing.defenders,ball,pricing);
  const plan:GroundPass={aim:mine.aim,speed:ball.speed,flight:mine.time,arrivalSpeed:ball.arrival,risk,controlRisk:0,reachMargin:0,weight:'measured'};
  const priced=priceGroundPass(p,p,players,plan,false,undefined,pricing,laneRisk,'',0,context,d1+d2,glassObstruction(p,p,via,mine.aim,players,{flight:mine.time,glass:ball.glass}));
  return {...priced,kind:'pass',target:p.id,aim:img,reason:'O trimite în sticlă, pe lângă omul din fața lui, și pleacă după ea.',
