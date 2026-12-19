@@ -51,7 +51,7 @@ import {JAR_WALLS,WALLS,JAR_SHOT_MISS,raiseWalls,lowerWalls,wallAt,backOffWall} 
 import {Departures,SURVIVAL_FLOOR,smallSideRoles,creditedScorer} from './practice-departures.js';
 import type {DepartureMark} from './practice-departures.js';
 import {validateMode} from './practice-modes.js';
-import {bankPass,selfPass} from './practice-glass.js';
+import {bankPass,selfPass,glassAlternatives,GLASS_PROBE} from './practice-glass.js';
 import type {MatchMode,ModeRecord} from './practice-modes.js';
 import {assignSupport,complementarySupportAim,SupportPlan,SupportContext} from './practice-support.js';
 import {teamShape,TeamShape} from './practice-shape.js';
@@ -854,10 +854,11 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    lineup=players.map(p=>rosterIndex.get(p.id)!);cut=true;
   }
  };
- // (Survival, practice-departures.ts) At a stoppage that makes changes, after injuries' forced changes and before the
+ // (Survival, practice-departures.ts) At a stoppage that makes changes, before injuries' forced changes and the
  // orders: each scorer waiting goes off for good (never a keeper, never his side's last outfielder). His side plays on
- // a man short; left without a centre-back, its forward-most outfielder covers (coverFor, as in a headcount leave). He
- // is `gone`, so no order or injury brings him back. A cut frame with the lineup, and a `headcount` event (forGood).
+ // a man short, with no cover rule: down to one or two outfielders it plays its small-side roles (smallSideRoles), three
+ // or four keep their places. He is `gone`, so no order or injury brings him back. A cut frame with the lineup, and a
+ // `headcount` event (forGood).
  const applyDepartures=()=>{
   const before=departures!.records.filter(r=>r.status==='gone').length;
   departures!.settle(time,()=>players,(p,r)=>{
@@ -1925,6 +1926,13 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      if(!rehearsed&&mustRelease&&restart?.routine&&(!restartChoice||restartHold(restart,option,time)))nextThink=time+.25;
      else {
      coaching?.choose(time,p,option);playbook?.decided(time,p,option);
+     // (Inside the Jar, measurement only: practice-glass.ts GLASS_PROBE, never set in a match the app plays) what the glass
+     // offered at this decision beside what he chose, each glass option adjusted as his others are
+     if(GLASS_PROBE!==null&&WALLS!==null&&!rehearsed&&!mustRelease&&!inHands&&!restart&&p.role!=='GK'){
+      const alt=glassAlternatives(p,players,available,WALLS,laneRisk,time,lastFrom,time-receivedAt,{support,time});
+      const adjusted=(o:Option)=>priceCaught(p,players,approachOptions(p,[o],tacticsFor(p.side),players,showingPivot(p.side)),time).reduce((x,y)=>y.score>x.score?y:x);
+      GLASS_PROBE({reading:p.skills.reading,chosen:option,best:Math.max(...available.map(o=>o.score)),banks:alt.banks.map(b=>({o:adjusted(b.o),seen:b.seen})),self:alt.self?{o:adjusted(alt.self.o),seen:alt.self.seen}:null});
+     }
      if(option.carry)carryPlan=commitCarry(p,option as CarryOption,time,carryPlan);else carryPlan=null;
      actionReasons.set(p.id,option.reason);
      choices.push({time,player:rosterIndex.get(p.id)!,kind:option.kind==='feint'?'feint':option.kind==='carry'?'carry':'prepare',action:option.kind,reason:option.reason,carry:option.carry?{...option.carry,aim:{...option.aim},continuing:!!option.continuing,committedUntil:carryPlan!.until}:undefined});

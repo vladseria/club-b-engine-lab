@@ -348,30 +348,42 @@ export function receiverCaught(p:PracticePlayer,q:PracticePlayer,aim:Vec,space:n
  const room=clamp(perceive(p,'arrival',space,ROOM_SPREAD,aim,{salt:'room'+q.id}),0,1);
  return (1-room)*RECEIVER_CAUGHT*turnoverPrice(p,players,aim)*zone;
 }
-/** Compare weight and rendezvous by the resulting football opportunity. */
-export function groundOptions(p:PracticePlayer,q:PracticePlayer,players:PracticePlayer[],through:boolean,run:PassRun|undefined,from:Vec,laneRisk:Risk,lastFrom='',held=0,receivingSpace?:ReceivingSpace,context?:ConnectionContext):Option[]{
+/** What pricing a ground pass from `p` to `q` reads once (groundOptions; the Jar's glass passes, practice-glass.ts): the
+ * opponents, his felt pressure, his own prospects where he is, what losing it costs there, and his read of the lane. */
+export interface PassPricing {from:Vec;defenders:PracticePlayer[];pressure:number;own:number;lossCost:number;read:PasserRead}
+export function passPricing(p:PracticePlayer,q:Vec,players:PracticePlayer[],through:boolean,from:Vec):PassPricing{
  const defenders=players.filter(d=>d.side!==p.side),outfield=defenders.filter(d=>d.role!=='GK');
- const dist=distance,skill=(n:number)=>clamp(n/10,0,1),forward=depth(p,p.x),d=dist(p,q);
  // Felt, not exact (R2): the carrier's nerve and reading (feltPressure).
- const pressure=feltPressure(p,clamp((6-Math.min(...outfield.map(d=>dist(d,p))))/6,0,1));
+ const pressure=feltPressure(p,clamp((6-Math.min(...outfield.map(d=>distance(d,p))))/6,0,1));
  const own=receiverProspects({...p,...from},from,players,0,p).value;
  // What losing it here costs: where, and the rest defence behind the ball.
  const lossCost=turnoverPrice(p,players,from);
  // (step-across round) the lane as HE reads it: his read of each opponent's reach (readerMargin)
  // (honest-reads round) read over his own estimate of when the ball is away (readKickHorizon)
  const read:PasserRead={p,pressure,danger:possessionSafety(p,players).danger,lead:readKickHorizon(p,q,through?'through':'pass')};
- return groundPassCandidates(p,q,through,run,from,defenders,receivingSpace,read).map((pass):Option=>{
+ return {from,defenders,pressure,own,lossCost,read};
+}
+/** Compare weight and rendezvous by the resulting football opportunity. */
+export function groundOptions(p:PracticePlayer,q:PracticePlayer,players:PracticePlayer[],through:boolean,run:PassRun|undefined,from:Vec,laneRisk:Risk,lastFrom='',held=0,receivingSpace?:ReceivingSpace,context?:ConnectionContext):Option[]{
+ const pricing=passPricing(p,q,players,through,from);
+ return groundPassCandidates(p,q,through,run,from,pricing.defenders,receivingSpace,pricing.read).map(pass=>priceGroundPass(p,q,players,pass,through,run,pricing,laneRisk,lastFrom,held,context)).sort((a,b)=>b.score-a.score);
+}
+/** One ground pass priced: what it is worth by where and how it arrives (the receiver's room and prospects, the ground
+ * and the goal it gains, the shot or the next pass it opens) against what it risks (its lane, his execution over its
+ * length, a team-mate in its way, its control). `length` is the ball's way to its man (the distance to him, or a glass
+ * pass's two legs); `obstruction` a team-mate in its way read elsewhere (a glass pass's two legs). */
+export function priceGroundPass(p:PracticePlayer,q:PracticePlayer,players:PracticePlayer[],pass:GroundPass,through:boolean,run:PassRun|undefined,pricing:PassPricing,laneRisk:Risk,lastFrom='',held=0,context?:ConnectionContext,length?:number,obstruction?:number):Option{
+   const {from,defenders,pressure,own,lossCost}=pricing,skill=(n:number)=>clamp(n/10,0,1),d=length??distance(p,q);
    const {aim,risk}=pass;
    const space=receivingRoom(aim,defenders,pass.flight),caught=receiverCaught(p,q,aim,space,players);
    const advance=passAdvance(p,p,aim),threat=clamp((depth(p,aim.x)-X(65))/X(32),0,1)*(1-Math.abs(aim.y)/Y(40));
    const delivery=readDelivery(p,q,aim,players,risk,laneRisk,pass.flight,context);
    const next=passProspects(p,from,q,aim,players,pass.flight,own)*(1-risk);
-   const score=-caught+next-teammatePassObstruction(p,q,aim,players,pass.flight)*.75+.25+advance*(.24+p.traits.risk*.15)*(1-risk)+space*.14+threat*.21-(risk+(1-skill(p.skills.passing))*d/ERROR_CHOICE_VALUE_RANGE)*deliveryLossWeight(p,lossCost)-(1-space)*.12-d*.002-(q.id===lastFrom&&held<1.2?.035:0)+(through?.06*p.traits.risk:0)+(pressure*.2*space)
+   const score=-caught+next-(obstruction??teammatePassObstruction(p,q,aim,players,pass.flight))*.75+.25+advance*(.24+p.traits.risk*.15)*(1-risk)+space*.14+threat*.21-(risk+(1-skill(p.skills.passing))*d/ERROR_CHOICE_VALUE_RANGE)*deliveryLossWeight(p,lossCost)-(1-space)*.12-d*.002-(q.id===lastFrom&&held<1.2?.035:0)+(through?.06*p.traits.risk:0)+(pressure*.2*space)
     +delivery.shotGain*(.55+skill(p.skills.reading)*.2)*(delivery.shotGain>0?(1-risk)*space:1)
     +delivery.connectionGain*(.22+skill(p.skills.reading)*.16+p.traits.comesShort*.08)*(1-risk)*(1-pass.controlRisk)*clamp(1+pass.reachMargin,0,1)-pass.controlRisk*.45-Math.max(0,-pass.reachMargin)*.18;
    const reason=delivery.shotGain>.1&&delivery.kind==='cutback'?'Întoarce mingea din lateral spre un coleg cu un unghi de șut mai bun.'
     :delivery.shotGain>.1&&delivery.kind==='square'?'Caută colegul din fața porții cu o pasă din lateral.'
     :delivery.connectionGain>.15?'Caută un coleg care poate deschide următoarea pasă, dintr-un unghi diferit.':through?'Citește direcția cursei și trimite mingea în întâmpinarea colegului.':advance>.4?'Găsește un coleg mai avansat și încearcă să treacă de o linie.':pressure>.4?'Eliberează mingea înainte să se închidă presiunea.':'Păstrează legătura cu un coleg disponibil.';
    return {kind:through?'through':'pass',target:q.id,aim,score,reason,delivery,run:through?run:undefined,pass,next,relief:pressure*.2*space};
- }).sort((a,b)=>b.score-a.score);
 }

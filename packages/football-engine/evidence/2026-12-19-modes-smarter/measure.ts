@@ -5,6 +5,10 @@
 // counted: A for the side with the ball, D for the side without it), so rows from many matches pool by adding.
 // Frames are weighted by the time to the next frame (capped at 0.25 s); only live frames with a man on the ball count.
 // jar(r) reads what became of every ball that met the glass (the Jar's result record `mode.at`).
+// (20 Dec) `lone` (measure(r).lone, beside the situations): each man who was his side's only outfielder while the other
+// side had the ball, by player: his seconds, on the ball's man, on a space job, someone goal-side, goals conceded, and the
+// traits his type is read from (loneLean, a copy of the engine's practice-departures.ts loneLean for the read only). The
+// glass plays' and ground passes' outcomes: kept (his side's next touch), ground gained to it (m), a shot within 8 s.
 const L=48;
 const RUNS=new Set(['break','depth','give-and-go','overlap','near-post','far-post','cutback']);
 const MARK=new Set(['mark','counter-screen','trap-screen']);
@@ -17,6 +21,13 @@ const dist=(a:{x:number;y:number},b:{x:number;y:number})=>Math.hypot(a.x-b.x,a.y
 const depth=(side:number,x:number)=>side===0?x:L-x;
 
 type Acc=Record<string,number>;
+interface Lone {T:number;ball:number;space:number;goalSide:number;conceded:number;lean:number;e:number;fr:number;d:number;st:number;r:number}
+/** A copy of practice-departures.ts loneLean (the read only): -1 a calculating man, +1 one who chases. */
+export function loneLean(t:any,s:any):number{
+ const c=(v:number)=>Math.max(-1,Math.min(1,v));
+ return c((c((t.engagement-.5)/.2)+.6*(t.frustration??0)+.5*c((s.stamina-6)/3)-c((t.discipline-.85)/.15)-c((s.reading-7)/3))/2);
+}
+const loneOf=(p:any):Lone=>({T:0,ball:0,space:0,goalSide:0,conceded:0,lean:Math.round(loneLean(p.traits,p.skills)*100)/100,e:p.traits.engagement,fr:p.traits.frustration??0,d:p.traits.discipline,st:p.skills.stamina,r:p.skills.reading});
 const add=(o:Acc,k:string,v:number)=>{o[k]=(o[k]??0)+v;};
 
 export function measure(r:any){
@@ -29,6 +40,7 @@ export function measure(r:any){
  const jobAt=(i:number,t:number)=>{const j=jobs[i];let k=cursor[i];while(k+1<j.t.length&&j.t[k+1]<=t+1e-9)k++;cursor[i]=k;return j.t.length&&j.t[k]<=t+1e-9?j.p[k]:undefined;};
  const out:Record<string,Acc>={};
  const acc=(key:string)=>out[key]??=({});
+ const lone:Record<string,Lone>={};
  const frames=r.frames as any[];
  const onPitch=(f:any):number[]=>f.lineup??P.slice(0,f.players.length).map((_:any,i:number)=>i);
  const keyOf=(f:any,att:number)=>{const on=onPitch(f);const n=[0,0];for(const i of on)n[P[i].side]++;return `${n[att]}v${n[1-att]}`;};
@@ -76,6 +88,11 @@ export function measure(r:any){
    const gx=def===0?0:L,toGoal={x:gx-f.ball.x,y:-f.ball.y},len=Math.hypot(toGoal.x,toGoal.y)||1;
    const screens=dout.filter(m=>{const t=((m.x-f.ball.x)*toGoal.x+(m.y-f.ball.y)*toGoal.y)/len;if(t<1||t>len)return false;const off=Math.abs((m.x-f.ball.x)*toGoal.y-(m.y-f.ball.y)*toGoal.x)/len;return off<6;}).length;
    if(screens)add(a,'dGoalSide',dt);
+   // (20 Dec) a side down to one outfielder: by the man
+   if(dout.length===1){
+    const m=dout[0],id=P[m.i].id,job=jobAt(m.i,f.time),o=lone[id]??=loneOf(P[m.i]);
+    o.T+=dt;if(job&&BALL.has(job))o.ball+=dt;if(job&&SPACE.has(job))o.space+=dt;if(screens)o.goalSide+=dt;
+   }
   }
  }
  // events: passes, shots, take-ons, run starts, by the situation at the time
@@ -94,6 +111,20 @@ export function measure(r:any){
     for(let j=e+1;j<ev.length&&ev[j].time-x.time<6;j++){const y=ev[j];
      if(y.kind==='receive'||y.kind==='turnover'||y.kind==='save'){if(y.actor===x.target){add(a,`${kind}Done`,1);add(a,`${kind}Done_r${rd}`,1);}break;}
      if(['out','goal','foul','half','end'].includes(y.kind))break;}
+   }
+   // (20 Dec) what it led to: kept (his side's next touch), the ground gained to it, a shot by his side within 8 s
+   const what=x.bank==='self'?'self':x.bank?'bank':x.pass&&!x.aerial?'gp':'';
+   if(what){
+    const rd=Math.round(P[idOf.get(x.actor)!]?.skills?.reading??0),from=depth(att,f.ball.x);
+    let kept=false,gain=0,shot=false;
+    for(let j=e+1;j<ev.length&&ev[j].time-x.time<8;j++){const y=ev[j];
+     if(y.kind==='shot'&&sideOf(y.actor)===att){shot=true;break;}
+     if(y.kind==='receive'||y.kind==='turnover'||y.kind==='save'){const mine=sideOf(y.actor)===att;
+      if(!kept&&y.kind==='receive'&&mine){kept=true;gain=depth(att,frames[fIdx(y.time)].ball.x)-from;continue;}
+      if(!mine||!kept)break;}
+     if(['out','goal','foul','half','end'].includes(y.kind))break;}
+    add(a,`${what}N`,1);if(kept){add(a,`${what}Kept`,1);add(a,`${what}Gain`,gain);}if(shot)add(a,`${what}Shot`,1);
+    if(what!=='gp'){add(a,`${what}N_r${rd}`,1);if(kept){add(a,`${what}Kept_r${rd}`,1);add(a,`${what}Gain_r${rd}`,gain);}if(shot)add(a,`${what}Shot_r${rd}`,1);}
    }
    const on=onPitch(f),slotOf=new Map(on.map((i,s)=>[i,s]));
    const ri=x.target?idOf.get(x.target):undefined,pi=idOf.get(x.actor)!;
@@ -125,7 +156,8 @@ export function measure(r:any){
    // completed: the next receive/turnover/out after it is a receive by his side
    for(let j=e+1;j<ev.length&&ev[j].time-x.time<6;j++){const y=ev[j];if(y.kind==='receive'){if(sideOf(y.actor)===att)add(a,'completed',1);break;}if(['turnover','out','goal','save','foul','tackle','block','clearance','shot'].includes(y.kind))break;}
   }else if(x.kind==='shot'&&x.actor){const f=frames[fIdx(x.time)];add(acc(keyOf(f,sideOf(x.actor))),'shots',1);}
-  else if(x.kind==='goal'&&x.side!==undefined){const f=frames[fIdx(x.time-0.05)];add(acc(keyOf(f,x.side)),'goals',1);}
+  else if(x.kind==='goal'&&x.side!==undefined){const f=frames[fIdx(x.time-0.05)];add(acc(keyOf(f,x.side)),'goals',1);
+   const def=onPitch(f).filter(i=>P[i].side!==x.side&&!gk(i));if(def.length===1){const o=lone[P[def[0]].id]??=loneOf(P[def[0]]);o.conceded++;}}
   else if(x.kind==='feint'&&x.actor){const f=frames[fIdx(x.time)];add(acc(keyOf(f,sideOf(x.actor))),'takeons',1);}
  }
  // run starts: a man's new job is a run (and his last one was not)
@@ -140,7 +172,8 @@ export function measure(r:any){
  }
  const r3=(v:number)=>Math.round(v*1000)/1000;
  for(const k of Object.keys(out))for(const q of Object.keys(out[k]))out[k][q]=r3(out[k][q]);
- return out;
+ for(const o of Object.values(lone))for(const k of ['T','ball','space','goalSide'] as const)o[k]=r3(o[k]);
+ return Object.keys(lone).length?{...out,lone}:out;
 }
 
 /** The Jar: what became of each ball that met the glass. Keyed by what last touched it (pass, clearance, shot, save,

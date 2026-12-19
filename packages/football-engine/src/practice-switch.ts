@@ -142,7 +142,8 @@ export const switchTriggerText=(trigger:SwitchTrigger):string=>trigger.kind==='a
 /** Can a switch with slots place this side's men? Every man must hold one of the five lineup slots (1..5).
  * `fewer` (friendly modes: Survival, where scorers leave for good): a side down to its keeper and one to four
  * outfielders is placeable too. The map is per man (`slots[his slot now]`), so each man still on takes his own new
- * slot and the new shape's slots whose men left stay empty (practice.ts then covers a lost centre-back). Without
+ * slot and the new shape's slots whose men left stay empty (practice.ts then gives a side of one or two outfielders
+ * its small-side roles, smallSideRoles). Without
  * `fewer` (every other match) this reads exactly as before. */
 export function slotsPlaceable(order:TacticsSwitch,players:readonly PracticePlayer[],fewer=false):boolean{
  if(!order.slots)return true;

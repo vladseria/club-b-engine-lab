@@ -8,12 +8,39 @@
 // task's arm: base (no key, the control), survival or jar. The three arms of one pairing share the seed.
 // The row keeps (as `extra`) measure.ts's sums by situation (what the men do, side on the ball against side without it,
 // keepers counted) and, in the Jar, what became of each ball that met the glass. Nothing here changes the match.
+// (20 Dec) Also `lone` (each side's only outfielder, by the man: measure.ts) and, in the Jar, `probe`: at each decision of
+// the man on the ball, what the honest glass options offered beside what he chose (practice-glass.ts GLASS_PROBE, set
+// here for the lab row only; it reads and never changes the match). Counts: decisions; a glass pass AVAILABLE (honestly
+// priced, seen by his vision or not); SAFER (lower risk than the ground pass he chose); BETTER (a higher expected value
+// than what he chose, after the same adjustments as his other options); both; the same for what his vision showed him
+// (`Seen`); TOP (better than the best option he had); the self-pass beside a chosen carry or take-on. By the chooser's
+// reading too (`_r<n>`).
 import {setCall,setExtra} from '../2026-10-21-engine-as-data/parity';
 import {callFor} from '../2026-11-02-tiredness-calibration/row';
 import {measure,jar} from './measure';
+import {setGlassProbe} from '../../src/practice-glass';
 export {init,setDry,play} from '../2026-10-21-engine-as-data/parity';
 
-setCall((t:any,teams:any[])=>{const call=callFor(t,teams)??{};return {...call,...(t.arm==='base'?{}:{mode:t.arm})};});
+let probe:Record<string,number>={};
+const count=(k:string,rd:number,yes=true)=>{if(!yes)return;probe[k]=(probe[k]??0)+1;probe[`${k}_r${rd}`]=(probe[`${k}_r${rd}`]??0)+1;};
+setGlassProbe(g=>{
+ const c=g.chosen,rd=Math.round(g.reading);
+ const cat=c.bank?.self?'self':c.bank?'bank':c.kind==='pass'||c.kind==='through'?'pass':c.kind==='loft'?'loft':c.kind==='carry'?'carry':c.kind==='feint'?'feint':c.kind==='shoot'?'shoot':'other';
+ const banks=g.banks,seen=banks.filter(b=>b.seen),risk=c.pass?.risk??Infinity;
+ const better=(b:{o:any})=>b.o.score>c.score,safer=(b:{o:any})=>(b.o.pass?.risk??1)<risk;
+ count('n',rd);count(`${cat}N`,rd);
+ count('avail',rd,banks.length>0);count('availSeen',rd,seen.length>0);
+ count('better',rd,banks.some(better));count('betterSeen',rd,seen.some(better));
+ // better than every option he had (the best one, not only the one his choice landed on)
+ count('top',rd,banks.some(b=>b.o.score>g.best));count('topSeen',rd,seen.some(b=>b.o.score>g.best));
+ if(cat==='pass'){
+  count('pAvail',rd,banks.length>0);count('pSafer',rd,banks.some(safer));count('pBetter',rd,banks.some(better));count('pBoth',rd,banks.some(b=>safer(b)&&better(b)));
+  count('pSaferSeen',rd,seen.some(safer));count('pBetterSeen',rd,seen.some(better));count('pBothSeen',rd,seen.some(b=>safer(b)&&better(b)));
+ }
+ if(cat==='carry'||cat==='feint'){const s=g.self;count('cN',rd);count('cSelf',rd,!!s);count('cSelfBetter',rd,!!s&&s.o.score>c.score);count('cSelfBetterSeen',rd,!!s&&s.seen&&s.o.score>c.score);}
+ if(g.self){count('selfAvail',rd);count('selfBetter',rd,g.self.o.score>c.score);count('selfBetterSeen',rd,g.self.seen&&g.self.o.score>c.score);}
+});
+setCall((t:any,teams:any[])=>{probe={};const call=callFor(t,teams)??{};return {...call,...(t.arm==='base'?{}:{mode:t.arm})};});
 
 const r1=(x:number)=>Math.round(x*10)/10;
 export function read(runs:any[],_teams:any[],t:any){
@@ -21,6 +48,7 @@ export function read(runs:any[],_teams:any[],t:any){
  if(!r.frames.length)return {arm:t.arm,dry:true};// --build-only: nothing was played
  const goals=r.events.filter((e:any)=>e.kind==='goal').map((e:any)=>[r1(e.time),e.side]);
  const left=r.mode?.kind==='survival'?r.mode.departures.map((d:any)=>[d.side,d.status,r1(d.at??d.goal)]):undefined;
- return {arm:t.arm,pair:t.pair,goals,left,m:measure(r),jar:jar(r),rebounds:r.mode?.kind==='jar'?r.mode.rebounds:undefined,played:r1(r.played??r.duration)};
+ const {lone,...m}=measure(r) as any;
+ return {arm:t.arm,pair:t.pair,goals,left,m,lone,jar:jar(r),rebounds:r.mode?.kind==='jar'?r.mode.rebounds:undefined,probe:t.arm==='jar'?probe:undefined,played:r1(r.played??r.duration)};
 }
 setExtra(read);
