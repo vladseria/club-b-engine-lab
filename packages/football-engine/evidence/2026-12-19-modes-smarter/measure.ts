@@ -69,7 +69,13 @@ export function measure(r:any){
    for(const m of dout){
     const job=jobAt(m.i,f.time);add(a,'dmanT',dt);
     add(a,job&&MARK.has(job)?'dmark':job&&BALL.has(job)?'dball':job&&SPACE.has(job)?'dspace':job&&DROP.has(job)?'ddrop':job&&COLLECT.has(job)?'dcollect':'dother',dt);
+    // (run 2) the man on the ball's man, how he goes at him: holds him up (jockey) or goes in (press, challenge, block)
+    if(job&&BALL.has(job)){const duty=f.players[m.slot].duty;add(a,duty==='jockey'?'dJockey':duty==='press'||duty==='challenge'||duty==='block'?'dIn':'dBallOther',dt);}
    }
+   // (run 2) a team-mate goal-side of the ball and within 6 m of the line from the ball to our goal's centre: the goal protected
+   const gx=def===0?0:L,toGoal={x:gx-f.ball.x,y:-f.ball.y},len=Math.hypot(toGoal.x,toGoal.y)||1;
+   const screens=dout.filter(m=>{const t=((m.x-f.ball.x)*toGoal.x+(m.y-f.ball.y)*toGoal.y)/len;if(t<1||t>len)return false;const off=Math.abs((m.x-f.ball.x)*toGoal.y-(m.y-f.ball.y)*toGoal.x)/len;return off<6;}).length;
+   if(screens)add(a,'dGoalSide',dt);
   }
  }
  // events: passes, shots, take-ons, run starts, by the situation at the time
@@ -96,6 +102,15 @@ export function measure(r:any){
      const best=mates.reduce((b,i)=>gapOf(i)>gapOf(b)?i:b,mates[0]);
      add(a,'choicePasses',1);add(a,'chance',1/mates.length);if(best===ri)add(a,'toFreest',1);
      add(a,'recvGap',gapOf(ri));add(a,'bestGap',gapOf(best));
+    }
+    // (run 2) the free man AHEAD: an outfield team-mate 2 m or more nearer their goal than the passer, 5 m or more
+    // from every opponent. Did one exist, did the pass go to one, and what share of the passer's outfield mates were one
+    if(mates.length>=1){
+     const gapOf=(i:number)=>Math.min(...opp.map(o=>dist(f.players[slotOf.get(i)!],f.players[slotOf.get(o)!])));
+     const ahead=mates.filter(i=>depth(att,f.players[slotOf.get(i)!].x)>depth(att,pp.x)+2),free=ahead.filter(i=>gapOf(i)>=5);
+     add(a,'aheadPasses',1);
+     if(free.length){add(a,'freeAheadExists',1);add(a,'freeAheadShare',free.length/mates.length);if(free.includes(ri))add(a,'toFreeAhead',1);}
+     if(ahead.includes(ri))add(a,'toAhead',1);
     }
    }
    // completed: the next receive/turnover/out after it is a receive by his side
