@@ -76,6 +76,19 @@ export function smallSideRoles<P extends {role:string;lane:number;number:number}
 /** Survival: whoever scores leaves; keepers never; each side keeps at least this many outfielders. */
 export const SURVIVAL_FLOOR=1;
 
+/** (Survival, the owner 20 Dec: "it would depend on the defender") A side's only outfielder, without the ball, chases the
+ * man on it or holds between the ball and the goal by his own make: -1 a calculating man, +1 one who chases. Engagement
+ * (centred on 0.5), a short fuse (frustration) and the legs for it (stamina, centred on 6) push him to chase; discipline
+ * (centred on 0.85) and reading (centred on 7) keep him goal-side. Each read on its own -1..1 scale, the fuse at 0.6 and
+ * stamina at half weight, the sum halved. A typical man reads about 0. */
+export function loneLean(p:{skills:{stamina:number;reading:number};traits:{engagement:number;discipline:number;frustration?:number}}):number{
+ const c=(v:number)=>Math.max(-1,Math.min(1,v));
+ return c((c((p.traits.engagement-.5)/.2)+.6*(p.traits.frustration??0)+.5*c((p.skills.stamina-6)/3)-c((p.traits.discipline-.85)/.15)-c((p.skills.reading-7)/3))/2);
+}
+/** How far his make moves his choice: the man on the ball weighs exp(LONE_PULL x lean) of what it would, the place behind
+ * the man on the ball (the cover, between him and the goal) exp(-LONE_PULL x lean). Re-weighting only. */
+export const LONE_PULL=.9;
+
 export class Departures {
  readonly records:DepartureRecord[]=[];
  constructor(readonly floor:number){}

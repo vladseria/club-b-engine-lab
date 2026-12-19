@@ -51,11 +51,12 @@ import {JAR_WALLS,WALLS,JAR_SHOT_MISS,raiseWalls,lowerWalls,wallAt,backOffWall} 
 import {Departures,SURVIVAL_FLOOR,smallSideRoles,creditedScorer} from './practice-departures.js';
 import type {DepartureMark} from './practice-departures.js';
 import {validateMode} from './practice-modes.js';
-import {bankPass,selfPass,glassAlternatives,GLASS_PROBE} from './practice-glass.js';
+import {glassPass,glassSelfPass,seesGlass,pricingToward,glassAlternatives,GLASS_PROBE} from './practice-glass.js';
 import type {MatchMode,ModeRecord} from './practice-modes.js';
 import {assignSupport,complementarySupportAim,SupportPlan,SupportContext} from './practice-support.js';
 import {teamShape,TeamShape} from './practice-shape.js';
-import {groundPass,groundOptions,strikeGroundPass,strikeBankPass,activePassRun,readDelivery,DeliveryRead,PassRun,GroundPass} from './practice-passing.js';
+import {groundPass,groundOptions,strikeGroundPass,strikeBankPass,activePassRun,readDelivery,passPricing,DeliveryRead,PassRun,GroundPass} from './practice-passing.js';
+import type {PassPricing} from './practice-passing.js';
 import {loftPass,loftOptions,strikeLoftPass,LoftPass,ReceivingSpace} from './practice-loft.js';
 import {advanceFlight,flightSamples,flightMeeting,flightContact,compareFlightContacts} from './practice-flight.js';
 import {Restart,RestartKind,RestartInfo,restartPositions,restartPlayersReady,restartBlockers,restartLabels,restartKickPosition,routineRelaxed,ROUTINE_SETUP_CAP,ROUTINE_SETTLE_EVERY} from './practice-restarts.js';
@@ -301,6 +302,8 @@ export const PROGRESS_METRES=WORLD.selection.practice.PROGRESS_METRES.v;
 export function practiceOptions(p:PracticePlayer,players:PracticePlayer[],running:ReadonlySet<string>,lastFrom='',held=0,plan:CarryPlan|null=null,time=0,support:SupportPlan|null=null,planningLine?:number,lastFeint?:FeintMemory):Option[]{
  const defenders=players.filter(q=>q.side!==p.side),outfield=defenders.filter(q=>q.role!=='GK');
  const forward=depth(p.side,p.x),s=sign(p.side);
+ // (Inside the Jar) a glass pass's pricing, read once a decision (practice-glass.ts pricingToward)
+ let glassBase:PassPricing|undefined;
  const options:Option[]=[],offsides=new Set(planningLine===undefined?offsidePlayers(players,p.side,p):players.filter(q=>q.side===p.side&&perceivedOffside(p,q,planningLine)).map(q=>q.id));
  options.push(...carryOptions(p,players,held,laneRisk,plan,time));
  for(const q of players.filter(q=>q.side===p.side&&q.id!==p.id)){
@@ -309,8 +312,12 @@ export function practiceOptions(p:PracticePlayer,players:PracticePlayer[],runnin
   for(const through of running.has(q.id)||run?[false,true]:[false]){
    options.push(groundOptions(p,q,players,through,run,p,laneRisk,lastFrom,held,undefined,{support,time})[0]);
   }
-  // (Inside the Jar, practice-glass.ts) a man with vision may play it off the glass instead: one more option at most
-  if(WALLS!==null){let straight:Option|undefined;for(const o of options)if(o.target===q.id&&o.kind==='pass')straight=o;const bank=bankPass(p,q,players,straight,WALLS,laneRisk);if(bank)options.push(bank);}
+  // (Inside the Jar, practice-glass.ts) the same man off the glass, when he sees the angle (his vision, a scale): one more
+  // option at most, priced by the straight pass's own terms, so it is taken when it is the better ball
+  if(WALLS!==null&&seesGlass(p,q.id,time)){
+   let straight:Option|undefined;for(const o of options)if(o.target===q.id&&o.kind==='pass')straight=o;
+   if(straight?.pass){const bank=glassPass(p,q,players,straight.pass,WALLS,laneRisk,glassBase?pricingToward(glassBase,p,q):(glassBase=passPricing(p,q,players,false,p)),lastFrom,held,{support,time});if(bank)options.push(bank);}
+  }
  }
  for(const q of players.filter(q=>q.side===p.side&&q.id!==p.id&&q.role!=='GK')){
   const d=dist(p,q),progress=depth(p.side,q.x)-forward;if(d<BALL_PASS_LOFT_MIN||d>BALL_PASS_LOFT_MAX||progress< GEOMETRY_PRACTICE_LOFT_BACK_MAX||offsides.has(q.id))continue;
@@ -353,8 +360,9 @@ export function practiceOptions(p:PracticePlayer,players:PracticePlayer[],runnin
  // Keep one best duel in ordinary selection; the lesson may prefer another
  // exit toward its taught destination without multiplying random chances.
  const duel=feintOptions(p,players,lastFeint,time,laneRisk)[0];if(duel)options.push(duel);
- // (Inside the Jar, practice-glass.ts) or a knock off the glass past the man in front, to run onto: one option at most
- if(WALLS!==null){const self=selfPass(p,players,WALLS);if(self)options.push(self);}
+ // (Inside the Jar, practice-glass.ts) or a knock off the glass past the man in front, to run onto, when he sees it: one
+ // option at most, priced as a pass to himself, beside his take-on and his carries
+ if(WALLS!==null&&seesGlass(p,'self',time)){const self=glassSelfPass(p,players,WALLS,laneRisk,glassBase??passPricing(p,p,players,false,p),{support,time});if(self)options.push(self);}
  return securePossessionOptions(p,players,options,laneRisk);
 }
 // (B2) the duel's odds live with the challenge model, where the carrier's own read of them can use them too
@@ -1931,7 +1939,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      if(GLASS_PROBE!==null&&WALLS!==null&&!rehearsed&&!mustRelease&&!inHands&&!restart&&p.role!=='GK'){
       const alt=glassAlternatives(p,players,available,WALLS,laneRisk,time,lastFrom,time-receivedAt,{support,time});
       const adjusted=(o:Option)=>priceCaught(p,players,approachOptions(p,[o],tacticsFor(p.side),players,showingPivot(p.side)),time).reduce((x,y)=>y.score>x.score?y:x);
-      GLASS_PROBE({reading:p.skills.reading,chosen:option,best:Math.max(...available.map(o=>o.score)),banks:alt.banks.map(b=>({o:adjusted(b.o),seen:b.seen})),self:alt.self?{o:adjusted(alt.self.o),seen:alt.self.seen}:null});
+      GLASS_PROBE({reading:p.skills.reading,chosen:option,best:Math.max(...available.map(o=>o.score)),available,banks:alt.banks.map(b=>({o:adjusted(b.o),seen:b.seen})),self:alt.self?{o:adjusted(alt.self.o),seen:alt.self.seen}:null});
      }
      if(option.carry)carryPlan=commitCarry(p,option as CarryOption,time,carryPlan);else carryPlan=null;
      actionReasons.set(p.id,option.reason);

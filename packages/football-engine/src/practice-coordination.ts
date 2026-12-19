@@ -631,7 +631,7 @@ export function coordinateFootball(players:PracticePlayer[],ball:MovingBall,last
   const receiverId=!owner&&ball.mode==='pass'?flight.observedReceiver:undefined,meet=receiverId?flight.observedMeeting:undefined;
   const loose=!owner&&!(ball.mode==='pass'&&meet)?(flight.defenders?.[0]?.point??{x:ball.x,y:ball.y}):undefined;
   const plan=defendOutOfPossession({players,defending,attacking,tactics:tactics[defending],time,ball,carrier:owner,receiver:receiverId&&meet?{id:receiverId,meet}:undefined,loose,
-   available:deciding,busy:unavailable,fixed:fixedOwn,locked,view:seen,memory:previous?.defending,intent:engaging?undefined:delaying||holding?'delay':undefined,regroup:!!counterPress?.drop,
+   available:deciding,busy:unavailable,fixed:fixedOwn,locked,view:seen,memory:previous?.defending,intent:engaging?undefined:delaying||holding?'delay':undefined,...(context.shortHold&&players.filter(p=>p.side===defending&&p.role!=='GK').length===1?{lone:true}:{}),regroup:!!counterPress?.drop,
    // (press-cover round) the counter-press's or the trap's goer: the plan covers behind him and steps out if he is beaten
    pressing:engaging&&jobs[fixedPresser!.id]?{id:fixedPresser!.id,aim:jobs[fixedPresser!.id].aim}:undefined,
    restart:context.restart,since:possession?.since,reach:owner?undefined:flight.defenders,theirs:flight.theirs,keeperCall:owner?undefined:context.keeperCall,cue:owner?context.passCue:undefined});

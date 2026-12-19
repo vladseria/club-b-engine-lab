@@ -10,6 +10,7 @@ import {readThreat,carrierThreat,threatSource} from './practice-threat.js';
 import {stepInWillingness,dangerAt} from './practice-duel.js';
 import type {ThreatPicture} from './practice-threat.js';
 import {WORLD} from './world.js';
+import {loneLean,LONE_PULL} from './practice-departures.js';
 
 /** Defending rebuild (2026-10-03, evidence/2026-10-03-defending-rebuild).
  *
@@ -295,6 +296,9 @@ export interface DefendInput {
  view:View;memory?:DefendMemory;
  /** The presser's intent after a loss ("On losing it"): delay (Regroup) or engage (a counter-press). */
  intent?:'delay'|'engage';
+ /** (Survival) The side is down to one outfielder: whether he chases the man on the ball or holds goal-side of him is his
+  * own make (practice-departures.ts loneLean, LONE_PULL). */
+ lone?:boolean;
  /** Regroup's drop: everyone not yet goal-side of the ball runs behind it first. */
  regroup?:boolean;
  /** A restart being set up: the taker cannot be tackled; nobody covers or goes for the ball. */
@@ -520,7 +524,10 @@ export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
  const decide=(d:PracticePlayer,exclude?:ReadonlySet<string>):string=>{
   const reads=open.map(a=>readMan(d,a,input,ref,memory.men[d.id]?.target===a.id));
   const live=reads.filter(r=>r.matter!=='spare');
-  const targets:Target[]=live.map(r=>({id:r.id,r,weight:r.weight,unowned:r.matter==='ball'?UNOWNED.ball:watchCost+(UNOWNED.danger-watchCost)*r.danger,spot:(q:PracticePlayer)=>takeSpot(q,r,defending)}));
+  // (Survival) his side's only outfielder: the man on the ball weighs more for a man who chases, the cover (between the
+  // ball and the goal) more for a calculating one (re-weighting only)
+  const chase=input.lone?Math.exp(LONE_PULL*loneLean(d)):1;
+  const targets:Target[]=live.map(r=>({id:r.id,r,weight:input.lone&&r.matter==='ball'?r.weight*chase:r.weight,unowned:r.matter==='ball'?UNOWNED.ball:watchCost+(UNOWNED.danger-watchCost)*r.danger,spot:(q:PracticePlayer)=>takeSpot(q,r,defending)}));
   // the cover, unless a dangerous man stands on his spot (his marker covers there)
   // (threat round: the cover keeps his role until the man is COVER_SHARE_KEEP m nearer the spot than that)
   const covering=memory.men[d.id]?.target===COVER;
@@ -529,7 +536,7 @@ export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
    // ("On losing it": Regroup's delayer always keeps a cover behind him)
    // (threat round) a carrier who can shoot or drive at goal makes the cover behind his presser matter more
    const ct=input.threat&&input.carrier&&input.carrier.role!=='GK'?carrierThreat(input.carrier,input.threat.defenders,defending):0;
-   targets.push({id:COVER,weight:ROLE_W.cover*far*(input.intent==='delay'?2:1)*(1+COVER_THREAT_ROLE*ct),unowned:ROLE_UNOWNED.cover*(input.intent==='delay'?2:1),spot:()=>cover});
+   targets.push({id:COVER,weight:input.lone?ROLE_W.cover*far*(input.intent==='delay'?2:1)*(1+COVER_THREAT_ROLE*ct)/chase:ROLE_W.cover*far*(input.intent==='delay'?2:1)*(1+COVER_THREAT_ROLE*ct),unowned:ROLE_UNOWNED.cover*(input.intent==='delay'?2:1),spot:()=>cover});
   }
   if(!input.restart)targets.push({id:BALANCE,weight:ROLE_W.balance,unowned:ROLE_UNOWNED.balance,spot:()=>balance});
   // Who he believes has whom: himself, and what he has heard (or sees: a

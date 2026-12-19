@@ -254,7 +254,7 @@ export function assignFlight(players:PracticePlayer[],ball:import('./movement.js
  for(const side of [1-attacking,attacking]){
   const visibleCandidates=players.filter(p=>p.side===side&&!unavailable.has(p.id)&&
    (p.role!=='GK'||side===attacking&&ball.mode==='pass')&&
-   // (Inside the Jar) a pass to himself off the glass (practice-glass.ts selfPass): its passer is its receiver
+   // (Inside the Jar) a pass to himself off the glass (practice-glass.ts glassSelfPass): its passer is its receiver
    !(side===attacking&&ball.mode==='pass'&&p.id===receiving.passer&&p.id!==receiving.intended)).flatMap(p=>{
    const lane=side!==attacking?laneSkill(p):0;
    if(airborne){

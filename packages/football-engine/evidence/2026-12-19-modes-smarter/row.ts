@@ -23,7 +23,8 @@ export {init,setDry,play} from '../2026-10-21-engine-as-data/parity';
 
 let probe:Record<string,number>={};
 const count=(k:string,rd:number,yes=true)=>{if(!yes)return;probe[k]=(probe[k]??0)+1;probe[`${k}_r${rd}`]=(probe[`${k}_r${rd}`]??0)+1;};
-setGlassProbe(g=>{
+// only when asked (GLASS_PROBE=1): the probe prices every glass option at every decision, which would weigh on the CPU read
+if(process.env.GLASS_PROBE==="1")setGlassProbe(g=>{
  const c=g.chosen,rd=Math.round(g.reading);
  const cat=c.bank?.self?'self':c.bank?'bank':c.kind==='pass'||c.kind==='through'?'pass':c.kind==='loft'?'loft':c.kind==='carry'?'carry':c.kind==='feint'?'feint':c.kind==='shoot'?'shoot':'other';
  const banks=g.banks,seen=banks.filter(b=>b.seen),risk=c.pass?.risk??Infinity;
@@ -36,6 +37,15 @@ setGlassProbe(g=>{
  if(cat==='pass'){
   count('pAvail',rd,banks.length>0);count('pSafer',rd,banks.some(safer));count('pBetter',rd,banks.some(better));count('pBoth',rd,banks.some(b=>safer(b)&&better(b)));
   count('pSaferSeen',rd,seen.some(safer));count('pBetterSeen',rd,seen.some(better));count('pBothSeen',rd,seen.some(b=>safer(b)&&better(b)));
+ }
+ // why: each glass pass beside the straight pass to the same man (the options he had; absent before the probe carried them)
+ for(const b of banks){
+  const s=g.available?.find((o:any)=>o.kind==='pass'&&!o.bank&&o.target===b.o.target&&o.pass);if(!s)continue;
+  count('pair',rd);count('beatsStraight',rd,b.o.score>s.score);count('saferThanStraight',rd,(b.o.pass?.risk??1)<s.pass!.risk);
+  const add=(k:string,v:number)=>{if(Number.isFinite(v))probe[k]=(probe[k]??0)+v;};
+  add('sScoreGap',b.o.score-s.score);add('sFlightRatio',(b.o.pass?.flight??0)/Math.max(.05,s.pass!.flight));
+  add('sRiskBank',b.o.pass?.risk??0);add('sRiskStraight',s.pass!.risk);add('sCtlBank',b.o.pass?.controlRisk??0);add('sCtlStraight',s.pass!.controlRisk);
+  add('sArrBank',b.o.pass?.arrivalSpeed??0);add('sArrStraight',s.pass!.arrivalSpeed);
  }
  if(cat==='carry'||cat==='feint'){const s=g.self;count('cN',rd);count('cSelf',rd,!!s);count('cSelfBetter',rd,!!s&&s.o.score>c.score);count('cSelfBetterSeen',rd,!!s&&s.seen&&s.o.score>c.score);}
  if(g.self){count('selfAvail',rd);count('selfBetter',rd,g.self.o.score>c.score);count('selfBetterSeen',rd,g.self.seen&&g.self.o.score>c.score);}

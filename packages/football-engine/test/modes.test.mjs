@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {withBench} from './constructed-scenes.mjs';
 import {runMatch,createSimulationRequest} from '../dist/index.js';
 import {JAR_WALLS,WALLS,raiseWalls,lowerWalls,offTheGlass,wallAt,backOffWall} from '../dist/practice-walls.js';
-import {Departures,smallSideRoles,creditedScorer} from '../dist/practice-departures.js';
+import {Departures,smallSideRoles,creditedScorer,loneLean} from '../dist/practice-departures.js';
 import {slotsPlaceable,applyTacticsSwitch} from '../dist/practice-switch.js';
 import {forwardRank} from '../dist/practice-headcount.js';
 import {shapes} from '../dist/model.js';
@@ -89,6 +89,16 @@ test('Survival credits the goal as every screen does: the shooter of a shot on t
  assert.equal(at([shot(10,'0:st'),goal(15.2)],'1:gk'),null,'more than 5 s: the shot no longer owns it');
  assert.equal(at([goal(3)],'0:st'),'0:st','no shot: the last touch');
  assert.equal(at([shot(10,'1:st'),goal(10.5)],'1:st'),null,'a shot by the other side owns nothing');
+});
+
+test('Survival, the lone defender by his make: a short fuse, engagement and legs chase; discipline and reading hold',()=>{
+ // If this fails: a side's only outfielder no longer chooses by his own habits (the owner, 20 Dec: "case by case").
+ const man=(t,s)=>({traits:{engagement:.5,discipline:.85,...t},skills:{stamina:6,reading:7,...s}});
+ assert.equal(loneLean(man({},{})),0,'a typical man: neither');
+ assert(loneLean(man({engagement:.8,frustration:1},{stamina:9,reading:5}))>.8,'a fiery, fit man chases');
+ assert(loneLean(man({engagement:.35,discipline:.98},{reading:10,stamina:4}))<-.8,'a calculating man holds');
+ assert(loneLean(man({frustration:1},{}))>0&&loneLean(man({discipline:.95},{}))<0,'each habit leans its own way');
+ for(const v of [loneLean(man({engagement:2,frustration:3},{stamina:20,reading:0})),loneLean(man({engagement:-1,discipline:3},{stamina:0,reading:20}))])assert(v>=-1&&v<=1,'bounded');
 });
 
 test('Survival and the change of plan: a side of four, three or two outfielders still switches; small sides play small-side roles',()=>{
