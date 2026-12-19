@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {withBench} from './constructed-scenes.mjs';
 import {runMatch,createSimulationRequest} from '../dist/index.js';
 import {JAR_WALLS,WALLS,raiseWalls,lowerWalls,offTheGlass,wallAt,backOffWall} from '../dist/practice-walls.js';
-import {Departures,coverEmptyBack,creditedScorer} from '../dist/practice-departures.js';
+import {Departures,smallSideRoles,creditedScorer} from '../dist/practice-departures.js';
 import {slotsPlaceable,applyTacticsSwitch} from '../dist/practice-switch.js';
 import {forwardRank} from '../dist/practice-headcount.js';
 import {shapes} from '../dist/model.js';
@@ -91,7 +91,7 @@ test('Survival credits the goal as every screen does: the shooter of a shot on t
  assert.equal(at([shot(10,'1:st'),goal(10.5)],'1:st'),null,'a shot by the other side owns nothing');
 });
 
-test('Survival and the change of plan: a side of four, three or two outfielders still switches, a lost back is covered',()=>{
+test('Survival and the change of plan: a side of four, three or two outfielders still switches; small sides play small-side roles',()=>{
  // If this fails: a change of plan is skipped (or misplaces men) once a scorer has gone (the owner, 19 Dec: it must work in Survival).
  const order={id:'s',side:0,trigger:{kind:'always'},tactics:{formation:'2-2'},slots:[0,3,1,2,4]};
  const side=(numbers)=>numbers.map(n=>({id:`0:m${n}`,side:0,number:n,role:n===1?'GK':['CB','W','W','ST'][n-2],lane:0}));
@@ -101,14 +101,17 @@ test('Survival and the change of plan: a side of four, three or two outfielders 
  }
  assert(!slotsPlaceable(order,side([2,3]),true),'never without the keeper');
  assert(slotsPlaceable(order,side([1,2,3,4,5]),true)&&slotsPlaceable(order,side([1,2,3,4,5])),'five as today');
- // 1-2-1 -> 2-2 with the old slot 2 (CB) gone: the map sends 3 -> CB(-1)... check the cover only fires with no back left
+ // 1-2-1 -> 2-2 for a side of a keeper and two (slots 4 and 5): each man takes his own new slot
  const men=side([1,4,5]).map(p=>({...p}));const f={teams:[{tactics:{formation:'1-2-1'}},{tactics:{}}]};
- applyTacticsSwitch({...order,slots:[0,4,3,1,2]},f,men);   // 4 -> slot 1 (CB -1), 5 -> slot 2 (CB +1): both backs filled
+ applyTacticsSwitch({...order,slots:[0,4,3,1,2]},f,men);   // 4 -> slot 1 (CB -1), 5 -> slot 2 (CB +1)
  assert.deepEqual(men.map(p=>[p.number,p.role]),[[1,'GK'],[2,'CB'],[3,'CB']]);
- assert.equal(coverEmptyBack(men,shapes['2-2'],forwardRank),null,'a back is there: nobody moves');
- const two=side([1,4]).map(p=>({...p}));applyTacticsSwitch({...order,slots:[0,1,2,3,4]},f,two);   // 4 -> W(+1); the backs' slots empty
- const man=coverEmptyBack(two,shapes['2-2'],forwardRank);
- assert.equal(man?.role,'CB');assert.equal(man.number,2);
+ // (MODES-SMARTER A) two outfielders: a holder and a forward, never a centre-back; the slots stay
+ assert(smallSideRoles(men,forwardRank));
+ assert.deepEqual(men.map(p=>[p.number,p.role,p.lane]),[[1,'GK',0],[2,'CM',0],[3,'ST',0]]);
+ assert(!smallSideRoles(men,forwardRank),'already set: nothing changes');
+ // one outfielder: a free man in the middle; three or four: their places as they are (no cover rule)
+ const one=side([1,2]).map(p=>({...p}));assert(smallSideRoles(one,forwardRank));assert.deepEqual(one.map(p=>p.role),['GK','AM']);
+ const three=side([1,3,4,5]).map(p=>({...p}));assert(!smallSideRoles(three,forwardRank));assert.deepEqual(three.map(p=>p.role),['GK','W','W','ST']);
 });
 
 test('Inside the Jar, a short match: nothing goes out, the ball comes back, the glass comes down after',()=>{

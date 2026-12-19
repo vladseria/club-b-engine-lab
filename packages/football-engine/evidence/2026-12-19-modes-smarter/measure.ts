@@ -86,6 +86,15 @@ export function measure(r:any){
    const f=frames[fIdx(x.time)];if(f.restart)continue;// restarts' first passes are set plays
    const att=sideOf(x.actor),key=keyOf(f,att),a=acc(key);
    add(a,'passes',1);
+   // (the Jar's glass plays, after MODES-SMARTER) a pass off the glass on purpose: tried, and completed (the next touch
+   // is its man's: the team-mate for a bank pass, the passer himself for a self-pass), by the passer's reading
+   if(x.bank){
+    const kind=x.bank==='self'?'self':'bank',rd=Math.round(P[idOf.get(x.actor)!]?.skills?.reading??0);
+    add(a,`${kind}Tries`,1);add(a,`${kind}Tries_r${rd}`,1);
+    for(let j=e+1;j<ev.length&&ev[j].time-x.time<6;j++){const y=ev[j];
+     if(y.kind==='receive'||y.kind==='turnover'||y.kind==='save'){if(y.actor===x.target){add(a,`${kind}Done`,1);add(a,`${kind}Done_r${rd}`,1);}break;}
+     if(['out','goal','foul','half','end'].includes(y.kind))break;}
+   }
    const on=onPitch(f),slotOf=new Map(on.map((i,s)=>[i,s]));
    const ri=x.target?idOf.get(x.target):undefined,pi=idOf.get(x.actor)!;
    const aim=x.pass?.aim??x.aerial?.aim;

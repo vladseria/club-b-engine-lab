@@ -262,6 +262,20 @@ export function groundPass(p:PracticePlayer,q:PracticePlayer,through:boolean,run
  return candidates.find(c=>meetingTime!==undefined?c.meetingTime===meetingTime:weight!==undefined&&c.meetingTime===undefined&&c.weight===weight)??candidates[0];
 }
 
+/** (Inside the Jar, practice-glass.ts) A ground pass struck at a point beyond the touchline glass: the ball meets the glass
+ * and comes back to its man. The same execution as strikeGroundPass (the aim and the weight misjudged by the same skills,
+ * range, pressure and tiredness), except that the aim is not kept on the pitch: it lies beyond the glass on purpose (only
+ * its direction is struck). */
+export function strikeBankPass(p:PracticePlayer,ball:Vec,plan:GroundPass,pressure:number,random:()=>number):{aim:Vec;vx:number;vy:number;vz:number;plan:GroundPass}{
+ const precision=clamp(p.skills.passing/10,0,1);
+ const range=clamp(distance(ball,plan.aim)/ERROR_PASS_RANGE,0,1),error=(ERROR_PASS_BASE+(1-precision)*ERROR_PASS_PRECISION)*(ERROR_PASS_NEAR+ERROR_PASS_FAR*range)+pressure*ERROR_PASS_PRESSURE;
+ const aim={x:plan.aim.x+(random()-.5)*error,y:plan.aim.y+(random()-.5)*error};
+ const weightError=ERROR_PASS_WEIGHT_BASE+(1-precision)*ERROR_PASS_WEIGHT_PRECISION+pressure*ERROR_PASS_WEIGHT_PRESSURE+(1-p.energy/100)*ERROR_PASS_WEIGHT_TIRED;
+ const speed=plan.speed*(1+(random()*2-1)*weightError);
+ const length=distance(ball,aim)||1;
+ return {aim,vx:(aim.x-ball.x)/length*speed,vy:(aim.y-ball.y)/length*speed,vz:0,plan};
+}
+
 export function strikeGroundPass(p:PracticePlayer,ball:Vec,q:PracticePlayer,through:boolean,run:PassRun|undefined,pressure:number,random:()=>number,opponents:PracticePlayer[]=[],space?:ReceivingSpace,meetingTime?:number,weight?:GroundPass['weight']):{aim:Vec;vx:number;vy:number;vz:number;plan:GroundPass}{
  const plan=groundPass(p,q,through,run,ball,opponents,space,meetingTime,weight),precision=clamp(p.skills.passing/10,0,1);
  // Ordinary technique gives a competent short pass even at middling ratings.

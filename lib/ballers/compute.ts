@@ -285,6 +285,8 @@ interface EngineEvent {time:number;kind:string;text:string;actor?:string;target?
  injury?:{cause:'tackle'|'fatigue';hard?:boolean;matches:number;energy?:number};
  /** A player match-state begins or ends (football-engine practice-states.ts; contracts/ENGINE.md §10). */
  state?:{id:'injured';on:boolean};
+ /** (Inside the Jar) a pass played off the glass on purpose: to a team-mate, or to himself past his man. */
+ bank?:'pass'|'self';
  /** (headcount windows; friendly modes) a man comes on or goes off; `forGood`: Survival's scorer leaving for good. */
  headcount?:{id:string;change:'join'|'leave';on:boolean;forGood?:boolean;stays?:'keeper'|'floor'};switch?:{order:string;trigger:SwitchTrigger;score:[number,number];formation?:string;players?:{id:string;role:string;lane:number}[]}}
 interface EngineSelection {time:number;planId:string|null;name:string;status:string;endedAt?:number;endReason?:string;endDetail?:string;side?:0|1;trace?:{time:number;stepId:string;phase:string;intent?:string;actor?:string;target?:string;responsibility?:string;evidence?:{spaceId?:string}}[]}
@@ -385,6 +387,8 @@ export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):Co
   if(e.state)out.st={i:e.state.id,...(e.state.on?{}:{e:1 as const})};
   // (headcount windows, friendly modes) a man comes on or goes off (the trial's proposed payload, HEADCOUNT.md §2), g: for
   // good (Survival's scorer). Only matches with those keys carry a `headcount` event, so every other compact is as before.
+  // (Inside the Jar) a pass off the glass on purpose (p: to a team-mate, s: to himself past his man); only the Jar has them
+  if(e.bank)out.bk=e.bank==='self'?'s':'p';
   if(e.headcount)out.hc={c:e.headcount.change==='join'?'j':'l',...(e.headcount.on?{on:1 as const}:{}),...(e.headcount.forGood?{g:1 as const}:{}),...(e.headcount.stays?{st:e.headcount.stays==='keeper'?'k' as const:'f' as const}:{})};
   // The plan switch's marker: the trigger and the style now played (never the plan's name).
   if(e.switch&&e.side!==undefined){const t=e.switch.trigger;

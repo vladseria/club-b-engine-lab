@@ -25,7 +25,7 @@
 import {onPitch, type ReplayEvent, type ReplayFrame, type ReplayHeader} from './replay';
 import {matchClock, shownClock} from './match-clock';
 
-export type IncidentKind='kickoff'|'goal'|'own_goal'|'save'|'wide'|'blocked'|'chance'|'beat'|'key_pass'|'tackle'|'turnover'|'foul'|'half'|'second_half'|'end'|'quiet'|'idea'|'substitution'|'switch'|'one_touch'|'surge'|'leave'|'stays'|'glass';
+export type IncidentKind='kickoff'|'goal'|'own_goal'|'save'|'wide'|'blocked'|'chance'|'beat'|'key_pass'|'tackle'|'turnover'|'foul'|'half'|'second_half'|'end'|'quiet'|'idea'|'substitution'|'switch'|'one_touch'|'surge'|'leave'|'stays'|'glass'|'bank';
 export type GoalState='opens'|'equalises'|'leads'|'extends'|'pulls_back';
 export interface Incident {
  /** Stable across viewers and horizons: `${kind}@${t}` (+ `#n` on a clash). */ id:string;
@@ -48,10 +48,11 @@ export interface Incident {
    * seconds from the regain. */ passes?:number;shot?:boolean;outcome?:'shot'|'lost';surge?:number;
   /** (Survival, a friendly mode) a scorer who left for good: how many men his side has on the pitch now, keeper included. */ left?:number;
   /** (Survival) a scorer who stays, and why: a keeper never leaves, nor a side's last outfielder. */ why?:'keeper'|'floor';
-  /** (Inside the Jar) the shot ended in the glass (a near miss or a wide shot that came back into play). */ glass?:boolean};
+  /** (Inside the Jar) the shot ended in the glass (a near miss or a wide shot that came back into play). */ glass?:boolean;
+  /** (Inside the Jar) a pass off the glass on purpose: to himself past his man (else to a team-mate). */ self?:boolean};
 }
 export const MUST_WEIGHT=90;
-const W:Record<IncidentKind,number>={kickoff:95,goal:100,own_goal:100,end:95,key_pass:62,save:48,chance:56,idea:55,substitution:92,switch:92,half:50,second_half:94,blocked:42,wide:34,beat:36,turnover:28,foul:32,tackle:26,quiet:12,one_touch:46,surge:52,leave:92,stays:91,glass:20};
+const W:Record<IncidentKind,number>={kickoff:95,goal:100,own_goal:100,end:95,key_pass:62,save:48,chance:56,idea:55,substitution:92,switch:92,half:50,second_half:94,blocked:42,wide:34,beat:36,turnover:28,foul:32,tackle:26,quiet:12,one_touch:46,surge:52,leave:92,stays:91,glass:20,bank:44};
 export const weightOf=(k:IncidentKind)=>W[k];
 
 /** When a late goal counts as late (s from the end). */
@@ -157,6 +158,8 @@ export function buildIncidents(input:IncidentInput):Incident[]{
     break;
    }
    case 'shot':break; // told when its outcome arrives (below)
+   // (Inside the Jar) a pass played off the glass on purpose: the man who saw it, and whom it was for
+   case 'pass':if(e.bk&&e.a!==undefined)add({t:e.t,kind:'bank',side:(e.s??side(e.a)??0) as 0|1,actors:e.bk==='p'&&e.g!==undefined?[e.a,e.g]:[e.a],engine:e.x,facts:{...(e.bk==='s'?{self:true}:{})},weight:e.bk==='s'?W.bank+4:W.bank});break;
    // (Inside the Jar) a ball off the glass ends a shot as a ball out of play would; otherwise it is a quiet line
    case 'save':case 'block':case 'out':case 'glass':{
     // The outcome of the latest untold shot within SHOT_WINDOW, if any.

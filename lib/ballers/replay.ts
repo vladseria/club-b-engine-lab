@@ -113,7 +113,8 @@ export interface ReplaySwitch {k:'score'|'margin'|'half'|'always';st?:string;n?:
 export interface ReplayHeadcount {c:'j'|'l';on?:1;g?:1;st?:'k'|'f'}
 /** A Survival leave: he went off for good (not a scorer who stays, not a headcount window). */
 export const leftForGood=(e:Pick<ReplayEvent,'k'|'hc'>)=>e.k==='headcount'&&!!e.hc?.g&&!e.hc.on;
-export interface ReplayEvent {t:number;k:string;x:string;a?:number;g?:number;s?:0|1;lt?:number;rk?:string;sh?:{o:[number,number];a:[number,number]};sb?:ReplaySub;sw?:ReplaySwitch;q?:number;sk?:1|2|3;mo?:StyleMark[];ij?:ReplayInjury;st?:ReplayState;hc?:ReplayHeadcount}
+export interface ReplayEvent {t:number;k:string;x:string;a?:number;g?:number;s?:0|1;lt?:number;rk?:string;sh?:{o:[number,number];a:[number,number]};sb?:ReplaySub;sw?:ReplaySwitch;q?:number;sk?:1|2|3;mo?:StyleMark[];ij?:ReplayInjury;st?:ReplayState;hc?:ReplayHeadcount;
+ /** (Inside the Jar, from 19 Dec) a pass played off the glass on purpose: p to a team-mate (g), s to himself past his man. */ bk?:'p'|'s'}
 /** `end` (the last chunk only, from the half-time build): when the whistle really went (`played`, s) and the clock's full
  * time (`fullTime`, s: the second half's kick + a full half, or the match length), present when either differs from the
  * match length. It used to be in the header, which is readable from kickoff, so it told a viewer at kickoff how long

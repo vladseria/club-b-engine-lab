@@ -27,6 +27,9 @@ export interface Walls {
  /** Share of the speed square to the glass that comes back. */ keep:number;
  /** Share of the speed along the glass that survives the knock. */ slide:number;
 }
+/** (Inside the Jar) What a missed shot costs in its loss price, against an ordinary miss: off the glass the ball came
+ * back to the shooting side 347 times in 452 on the lab (MODES-SMARTER.md), and not every miss meets the glass. */
+export const JAR_SHOT_MISS=.6;
 /** Inside the Jar: glass on all four lines. */
 export const JAR_WALLS:Readonly<Walls>=Object.freeze({touch:true,ends:true,keep:.6,slide:.85});
 

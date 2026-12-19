@@ -58,18 +58,19 @@ export function creditedScorer(events:readonly GoalEvent[],goalAt:number,side:Si
  return sideOf(last)===side?last:null;
 }
 
-/** After a change of plan moved a side that is a man or more short: if its new shape has a centre-back slot that
- * nobody took and nobody on the side is a centre-back, its forward-most outfielder takes that slot (role, lane and
- * slot), the headcount cover rule applied to the new shape. Returns him, or null when nothing needed covering.
- * `forward`: the headcount's forward rank (practice-headcount.ts forwardRank). */
-export function coverEmptyBack<P extends {role:string;lane:number;number:number}>(men:P[],shape:readonly (readonly [string,number])[],forward:(role:string)=>number):P|null{
- if(men.some(p=>p.role==='CB'))return null;
- const slot=shape.findIndex(([role],i)=>role==='CB'&&!men.some(p=>p.number===i+1));
- if(slot<0)return null;
- const man=men.filter(p=>p.role!=='GK').sort((a,b)=>forward(b.role)-forward(a.role)||b.number-a.number)[0];
- if(!man)return null;
- const [role,lane]=shape[slot];man.role=role;man.lane=lane;man.number=slot+1;
- return man;
+/** Survival's small sides (MODES-SMARTER A, 19 Dec: the owner's "make them smarter"): a side down to one or two outfielders
+ * plays without a centre-back, its keeper the back line. One man is a free man (AM, in the middle); two are a holder and
+ * a forward (CM behind, ST ahead: the man whose role is the deeper holds, the higher slot first). Three or four keep their
+ * places: no cover rule (defending barely reads roles; a centre-back's brakes on attacking cost a short side its
+ * attack). The slots (`number`) stay, so a later change of plan still moves each man by his own. `forward`: the
+ * headcount's forward rank (practice-headcount.ts forwardRank). Returns whether a role changed. */
+export function smallSideRoles<P extends {role:string;lane:number;number:number}>(men:readonly P[],forward:(role:string)=>number):boolean{
+ const out=men.filter(p=>p.role!=='GK');
+ const set=(p:P,role:string)=>{if(p.role===role&&p.lane===0)return false;p.role=role;p.lane=0;return true;};
+ if(out.length===1)return set(out[0],'AM');
+ if(out.length!==2)return false;
+ const [back,front]=[...out].sort((a,b)=>forward(a.role)-forward(b.role)||a.number-b.number);
+ const a=set(back,'CM'),b=set(front,'ST');return a||b;
 }
 
 /** Survival: whoever scores leaves; keepers never; each side keeps at least this many outfielders. */

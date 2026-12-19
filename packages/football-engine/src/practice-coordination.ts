@@ -19,6 +19,14 @@ import {complementarySupportAim,timeSupportRun,readSupportLocation,shortSupportP
 import {ownGoalDanger} from './practice-possession.js';
 import type {SupportContext,SupportMove,SupportPlan} from './practice-support.js';
 import type {SituationTactics} from './team-approach.js';
+import {counterNumbers} from './team-approach.js';
+/** (Survival) The defending side has fewer outfielders on the pitch than the carrier's, and around the ball the carrier's
+ * men level with or ahead of it outnumber its men clearly goal-side of it (counterNumbers). */
+const shortHanded=(players:readonly PracticePlayer[],owner:PracticePlayer,defending:Side):boolean=>{
+ let att=0,def=0;for(const q of players){if(q.role==='GK')continue;if(q.side===defending)def++;else att++;}
+ if(def>=att)return false;
+ const n=counterNumbers(players,owner);return n.ours>n.theirs;
+};
 import {runReleaseAllowance} from './practice-awareness.js';
 import {LOSS_SCALE,REST_MARGIN,isRest,lossDanger,lossRead,restDefence} from './practice-rest-defence.js';
 import {eagerness,followsTeam,perceive} from './practice-perception.js';
@@ -191,6 +199,8 @@ export interface CoordinationContext extends SupportContext {
  keeperCall?:Vec;
  /** (marking and shape round) the man on the ball preparing a pass: to whom, where, since when (practice-defending's cue). */
  passCue?:{target:string;passer:string;aim:Vec;since:number};
+ /** (Survival, MODES-SMARTER B) sides can be short: an outnumbered defence holds the carrier up. Absent: never. */
+ shortHold?:boolean;
 }
 
 /** A set piece's zonal anchor takes over a runner within this many metres of his spot. */
@@ -575,6 +585,10 @@ export function coordinateFootball(players:PracticePlayer[],ball:MovingBall,last
  // ---- the side without the ball (practice-defending) ----
  {
   const pressing=!!owner&&counterPress?.mode==='engage'&&owner.role!=='GK',delaying=!!owner&&counterPress?.mode==='delay'&&owner.role!=='GK';
+  // (Survival, MODES-SMARTER B) a defence with fewer outfielders on the pitch, and outnumbered around the ball as a counter
+  // counts it (team-approach counterNumbers), holds the carrier up: the existing hold-up after a lost ball ('delay': the man
+  // on him jockeys goal-side until he can shoot, no doubling, the cover weighs double). Only with `shortHold`.
+  const holding=!!context.shortHold&&!!owner&&owner.role!=='GK'&&!delaying&&shortHanded(players,owner,defending);
   // A counter-press, a trap or an order commits its own players first: the
   // goer at the ball, and the next closing the carrier's escape pass.
   let pressers=owner?fixedPressers:[],screener:PracticePlayer|undefined;
@@ -617,7 +631,7 @@ export function coordinateFootball(players:PracticePlayer[],ball:MovingBall,last
   const receiverId=!owner&&ball.mode==='pass'?flight.observedReceiver:undefined,meet=receiverId?flight.observedMeeting:undefined;
   const loose=!owner&&!(ball.mode==='pass'&&meet)?(flight.defenders?.[0]?.point??{x:ball.x,y:ball.y}):undefined;
   const plan=defendOutOfPossession({players,defending,attacking,tactics:tactics[defending],time,ball,carrier:owner,receiver:receiverId&&meet?{id:receiverId,meet}:undefined,loose,
-   available:deciding,busy:unavailable,fixed:fixedOwn,locked,view:seen,memory:previous?.defending,intent:engaging?undefined:delaying?'delay':undefined,regroup:!!counterPress?.drop,
+   available:deciding,busy:unavailable,fixed:fixedOwn,locked,view:seen,memory:previous?.defending,intent:engaging?undefined:delaying||holding?'delay':undefined,regroup:!!counterPress?.drop,
    // (press-cover round) the counter-press's or the trap's goer: the plan covers behind him and steps out if he is beaten
    pressing:engaging&&jobs[fixedPresser!.id]?{id:fixedPresser!.id,aim:jobs[fixedPresser!.id].aim}:undefined,
    restart:context.restart,since:possession?.since,reach:owner?undefined:flight.defenders,theirs:flight.theirs,keeperCall:owner?undefined:context.keeperCall,cue:owner?context.passCue:undefined});
