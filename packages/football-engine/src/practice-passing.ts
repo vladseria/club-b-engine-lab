@@ -20,6 +20,7 @@ import {daring,perceive} from './practice-perception.js';
 import {feltPressure,possessionSafety,readerMargin,readKickHorizon,carrierMeets} from './practice-possession.js';
 import type {PasserRead} from './practice-possession.js';
 import {WORLD} from './world.js';
+import {LANE_READ,calibratedOpponent} from './practice-lane-read.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const BALL_KICK_SHOT_BASE=WORLD.ball.kick.shotBase.v;
 const BALL_KICK_SHOT_PER=WORLD.ball.kick.shotPer.v;
@@ -171,6 +172,29 @@ export function groundPassRisk(from:Vec,to:Vec,opponents:PracticePlayer[],speed:
    for(let t=.12;t<flight;t+=.05)steer(preview,point,Math.min(.05,flight-t),preview.pace);
    if(distance(preview,point)<.75){end=fraction;break;}
   }
+ }
+ // (lane-read study, lab only: practice-lane-read.ts) the opt-in calibrated read: the same reach and body reads of the
+ // same two points per opponent, priced on the measured curve and combined as the chance any of them gets there. Null
+ // in every match the app plays, so the loop below is the read as it was.
+ if(LANE_READ!==null){
+  const c=LANE_READ;let none=1,worst=0;
+  for(const p of opponents){
+   const m=read?Math.max(-1,readerMargin(read,p,to)):0;
+   const projection=clamp(((p.x-from.x)*dx+(p.y-from.y)*dy)/(length*length),.06,end);
+   let margin=-Infinity,body=Infinity;
+   for(const fraction of [projection,Math.min(end,projection+.15)]){
+    const flight=passFlightTime(length*fraction,speed),available=Math.max(0,flight-REACTION_DEFENDER_REACTION);
+    const point={x:from.x+dx*fraction,y:from.y+dy*fraction},gap=distance(p,point);
+    const towards=clamp(((point.x-p.x)*p.vx+(point.y-p.y)*p.vy)/Math.max(.001,gap),-p.pace,p.pace);
+    const accelerating=Math.min(available,(p.pace-towards)/p.acceleration);
+    const reach=Math.max(0,towards*accelerating+.5*p.acceleration*accelerating*accelerating+p.pace*(available-accelerating));
+    const hands=p.role==='GK'&&depth(p,point.x)<BOX_DEPTH&&Math.abs(point.y)<BOX_HALF;
+    const bodyGap=Math.hypot(point.x-p.x-p.vx*flight,point.y-p.y-p.vy*flight);
+    margin=Math.max(margin,reach+(hands?1.25:1.1)+m-gap);body=Math.min(body,bodyGap/Math.max(.3,(hands?1.25:.72)+m));
+   }
+   const r=calibratedOpponent(c,margin,body,p.role==='GK');none*=1-r;if(r>worst)worst=r;
+  }
+  return c.combine==='union'?1-none:worst;
  }
  let risk=0;
  for(const p of opponents){

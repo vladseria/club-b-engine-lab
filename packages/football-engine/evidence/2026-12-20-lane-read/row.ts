@@ -127,6 +127,8 @@ const probe={
   if(k.ground){
    const speed=k.ground.speed;
    kk.er=r2(groundPassRisk(from,aim,opps,speed,target));
+   // the calibrated read of the same kick at the strike (practice-lane-read.ts's curve, raised for this one read and put back as it was)
+   const PP=P as any;if(PP.currentLaneRead){const was=PP.currentLaneRead();PP.raiseLaneRead(PP.LANE_READ_CURVE);try{kk.ca=r2(groundPassRisk(from,aim,opps,speed,target));}finally{if(was)PP.raiseLaneRead(was);else PP.lowerLaneRead();}}
    // (run 2) the launch read at the strike (a foot in the first metres, practice-possession launchRisk, exact) and the
    // lane read of the ball actually struck (its direction and pace after the execution error): how far that ball
    // ended from the planned aim (m, sideways) and its pace over the plan's

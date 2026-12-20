@@ -61,6 +61,9 @@ import {WORLD} from './world.js';
 import {LANE_PROBE} from './practice-lane-probe.js';
 export {setLaneProbe} from './practice-lane-probe.js';
 import {LANE_READ,validateLaneRead,raiseLaneRead,lowerLaneRead} from './practice-lane-read.js';
+export {LANE_READ_CURVE,raiseLaneRead,lowerLaneRead} from './practice-lane-read.js';
+/** (lane-read study, lab only) the calibrated read in force, for the probe's rows; null in every match the app plays. */
+export function currentLaneRead(){return LANE_READ;}
 import type {LaneReadInput} from './practice-lane-read.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const BALL_KICK_SHOT_BASE=WORLD.ball.kick.shotBase.v;

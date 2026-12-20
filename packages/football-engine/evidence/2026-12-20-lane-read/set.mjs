@@ -12,6 +12,10 @@ import {lTasks} from '../2026-11-02-tiredness-calibration/set.mjs';
 /** The prototype's arms: the engine's opt-in `laneRead` key (src/practice-passing.ts LaneReadInput), or none. */
 export const ARMS={
  base:null,
+ // the study's calibrated read (practice-lane-read.ts LANE_READ_CURVE): the measured curve, any opponent getting there
+ cal:{},
+ // the same curve, the kick at its worst opponent as today (does the union matter?)
+ calmax:{combine:'max'},
 };
 export function tasks(){
  const seeds=Number(process.env.LANE_SEEDS??4);
