@@ -26,6 +26,18 @@ export interface Walls {
  /** Glass along both end lines, the goal mouths open. */ ends:boolean;
  /** Share of the speed square to the glass that comes back. */ keep:number;
  /** Share of the speed along the glass that survives the knock. */ slide:number;
+ /** (the Jar's settings, 20 Dec) how the men see glass angles: never at reading `from` or less, evenly up to every look at
+  * `to` (practice-glass.ts glassSight). Absent: from 4 to 10. */ sight?:Readonly<SightInput>;
+}
+/** (the owner, 20 Dec: "what if we moved how often they see it more? Reading 6 sees 50%") The vision curve for the Jar,
+ * tried on the lab and in the dev demo: the reading at which a man never sees a glass angle, and the one at which he sees
+ * it every look (each 0..12, from below to). */
+export interface SightInput {from:number;to:number}
+export const SIGHT_RANGE:readonly [number,number]=[0,12];
+export function validateSight(value:unknown):SightInput{
+ const s=value as SightInput,ok=(n:unknown)=>typeof n==='number'&&Number.isFinite(n)&&n>=SIGHT_RANGE[0]&&n<=SIGHT_RANGE[1];
+ if(!s||typeof s!=='object'||!ok(s.from)||!ok(s.to)||s.from>=s.to||Object.keys(s).some(k=>k!=='from'&&k!=='to'))throw Error('Invalid sight.');
+ return {from:s.from,to:s.to};
 }
 /** (Inside the Jar) What a missed shot costs in its loss price, against an ordinary miss: off the glass the ball came
  * back to the shooting side 347 times in 452 on the lab (MODES-SMARTER.md), and not every miss meets the glass. */
@@ -43,8 +55,8 @@ export function validateGlass(value:unknown):GlassInput{
  if(!g||typeof g!=='object'||!ok(g.keep)||!ok(g.slide)||Object.keys(g).some(k=>k!=='keep'&&k!=='slide'))throw Error('Invalid glass.');
  return {keep:g.keep,slide:g.slide};
 }
-/** The Jar's walls with this glass (JAR_WALLS when none is given). */
-export const jarWalls=(glass?:GlassInput):Readonly<Walls>=>glass?Object.freeze({...JAR_WALLS,keep:glass.keep,slide:glass.slide}):JAR_WALLS;
+/** The Jar's walls with this glass and this vision curve (JAR_WALLS when neither is given). */
+export const jarWalls=(glass?:GlassInput,sight?:SightInput):Readonly<Walls>=>glass||sight?Object.freeze({...JAR_WALLS,...(glass?{keep:glass.keep,slide:glass.slide}:{}),...(sight?{sight:Object.freeze({from:sight.from,to:sight.to})}:{})}):JAR_WALLS;
 
 /** The walls of the match being played, or null (every match without a mode). Read in the ball's step. */
 export let WALLS:Readonly<Walls>|null=null;

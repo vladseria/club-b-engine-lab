@@ -128,6 +128,7 @@ export function measure(r:any){
       if(!mine||!kept)break;}
      if(['out','goal','foul','half','end'].includes(y.kind))break;}
     add(a,`${what}N`,1);if(kept){add(a,`${what}Kept`,1);add(a,`${what}Gain`,gain);}if(shot)add(a,`${what}Shot`,1);
+    if(what==='gp')add(a,`gpN_r${rd}`,1);// (20 Dec) ground passes by the passer's reading too, the share the glass takes of each
     if(what!=='gp'){add(a,`${what}N_r${rd}`,1);if(kept){add(a,`${what}Kept_r${rd}`,1);add(a,`${what}Gain_r${rd}`,gain);}if(shot)add(a,`${what}Shot_r${rd}`,1);}
     // (20 Dec) how hard it was struck, against its way to its man (a glass pass's aim is its point beyond the glass, so its
     // way is both legs): by tens of metres of that way, so a glass pass sits beside ground passes of the same length

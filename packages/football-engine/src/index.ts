@@ -20,8 +20,8 @@ import type {CardInput} from './practice-cards.js';
 import {validateHeadcount} from './practice-headcount.js';
 import type {HeadcountInput} from './practice-headcount.js';
 import {validateMode} from './practice-modes.js';
-import {validateGlass} from './practice-walls.js';
-import type {GlassInput} from './practice-walls.js';
+import {validateGlass,validateSight} from './practice-walls.js';
+import type {GlassInput,SightInput} from './practice-walls.js';
 import type {MatchMode} from './practice-modes.js';
 export {ENGINE_BUILD};
 export const ENGINE_VERSION = PRACTICE_VERSION;
@@ -51,8 +51,8 @@ export {validateHeadcount,EXTRA_SLOTS,HEADCOUNT_MAX} from './practice-headcount.
 export type {HeadcountInput,HeadcountRecord,HeadcountMark} from './practice-headcount.js';
 export {validateMode,MATCH_MODES} from './practice-modes.js';
 export type {MatchMode,ModeRecord} from './practice-modes.js';
-export {validateGlass,GLASS_RANGE} from './practice-walls.js';
-export type {GlassInput} from './practice-walls.js';
+export {validateGlass,GLASS_RANGE,validateSight,SIGHT_RANGE} from './practice-walls.js';
+export type {GlassInput,SightInput} from './practice-walls.js';
 export {JAR_WALLS} from './practice-walls.js';
 export type {Walls} from './practice-walls.js';
 export {SURVIVAL_FLOOR} from './practice-departures.js';
@@ -84,6 +84,9 @@ interface CommonInput {
  /** Opt-in, with mode 'jar' only (20 Dec; the lab's arms and the dev demo): the glass's keep and slide
   * (practice-walls.ts GlassInput, each 0.3..1). Omitted: the Jar's own glass (keep 0.6, slide 0.85). */
  glass?: GlassInput;
+ /** Opt-in, with mode 'jar' only (20 Dec; the lab's arms and the dev demo): how the men see glass angles, never at reading
+  * `from`, every look at `to` (practice-walls.ts SightInput). Omitted: reading 4 never to 10 always. */
+ sight?: SightInput;
 }
 export interface MatchInput extends CommonInput {kind: 'match'}
 export interface TrainingInput extends CommonInput {kind: 'training'; setup: TrainingSetup}
@@ -128,11 +131,12 @@ export function createSimulationRequest(input: SimulationInput): SimulationReque
  if(headcount.length&&input.kind!=='match')throw Error('Headcount windows belong to matches.');
  // slot-addressed plans and coaching name the five slots; a window adds or empties slots
  if(headcount.length&&(input.coaching||input.playbook||input.playbooks?.length))throw Error('Headcount windows cannot run with coaching or drawn plans.');
- const mode=input.mode===undefined?undefined:validateMode(input.mode),glass=input.glass===undefined?undefined:validateGlass(input.glass);
+ const mode=input.mode===undefined?undefined:validateMode(input.mode),glass=input.glass===undefined?undefined:validateGlass(input.glass),sight=input.sight===undefined?undefined:validateSight(input.sight);
  if(glass&&mode!=='jar')throw Error('Glass belongs to the Jar.');
+ if(sight&&mode!=='jar')throw Error('Sight belongs to the Jar.');
  if(mode&&input.kind!=='match')throw Error('Match modes belong to matches.');
  if(mode&&(cards.length||headcount.length||input.coaching||input.playbook||input.playbooks?.length))throw Error('A match mode plays alone for now (no cards, headcount windows, coaching or drawn plans).');
- const normalized: NormalizedInput={kind:input.kind,fixture:structuredClone(input.fixture),durationSeconds,record:input.record??true,policy:input.policy??'coordinated',substitutions:input.substitutions??'none',...(input.kind==='training'?{setup:structuredClone(input.setup)}:{}),...(input.coaching?{coaching:structuredClone(input.coaching)}:{}),...(input.playbook?{playbook:structuredClone(input.playbook)}:{}),...(input.playbooks?{playbooks:structuredClone(input.playbooks)}:{}),...(orders.length?{substitutionOrders:orders}:{}),...(switches.length?{tacticsSwitches:switches}:{}),...(injuries?{injuries}:{}),...(cards.length?{cards}:{}),...(headcount.length?{headcount}:{}),...(mode?{mode}:{}),...(glass?{glass}:{})} as NormalizedInput;
+ const normalized: NormalizedInput={kind:input.kind,fixture:structuredClone(input.fixture),durationSeconds,record:input.record??true,policy:input.policy??'coordinated',substitutions:input.substitutions??'none',...(input.kind==='training'?{setup:structuredClone(input.setup)}:{}),...(input.coaching?{coaching:structuredClone(input.coaching)}:{}),...(input.playbook?{playbook:structuredClone(input.playbook)}:{}),...(input.playbooks?{playbooks:structuredClone(input.playbooks)}:{}),...(orders.length?{substitutionOrders:orders}:{}),...(switches.length?{tacticsSwitches:switches}:{}),...(injuries?{injuries}:{}),...(cards.length?{cards}:{}),...(headcount.length?{headcount}:{}),...(mode?{mode}:{}),...(glass?{glass}:{}),...(sight?{sight}:{})} as NormalizedInput;
  return {schemaVersion:INPUT_SCHEMA_VERSION,engineBuild:ENGINE_BUILD,input:normalized};
 }
 
@@ -142,7 +146,7 @@ export function runSimulation(request: SimulationRequest, progress?: Progress): 
  if(request.engineBuild!==ENGINE_BUILD)throw Error('This match requires a different football engine build.');
  const snapshot=createSimulationRequest(request.input),input=snapshot.input;
  // A match plays out the attack in progress at full time (practice-match.ts attackAtFullTime); training ends on the clock.
- const result=simulatePractice(input.fixture,input.durationSeconds,progress,input.record,{policy:input.policy,substitutions:input.substitutions,...(input.kind==='match'?{lastAttack:true}:{}),...(input.kind==='training'?{trainingSetup:input.setup}:{}),...(input.coaching?{coaching:input.coaching}:{}),...(input.playbook?{playbook:input.playbook}:{}),...(input.playbooks?{playbooks:input.playbooks}:{}),...(input.substitutionOrders?{substitutionOrders:input.substitutionOrders}:{}),...(input.tacticsSwitches?{tacticsSwitches:input.tacticsSwitches}:{}),...(input.injuries?.on?{injuries:input.injuries}:{}),...(input.cards?{cards:input.cards}:{}),...(input.headcount?{headcount:input.headcount}:{}),...(input.mode?{mode:input.mode}:{}),...(input.glass?{glass:input.glass}:{})});
+ const result=simulatePractice(input.fixture,input.durationSeconds,progress,input.record,{policy:input.policy,substitutions:input.substitutions,...(input.kind==='match'?{lastAttack:true}:{}),...(input.kind==='training'?{trainingSetup:input.setup}:{}),...(input.coaching?{coaching:input.coaching}:{}),...(input.playbook?{playbook:input.playbook}:{}),...(input.playbooks?{playbooks:input.playbooks}:{}),...(input.substitutionOrders?{substitutionOrders:input.substitutionOrders}:{}),...(input.tacticsSwitches?{tacticsSwitches:input.tacticsSwitches}:{}),...(input.injuries?.on?{injuries:input.injuries}:{}),...(input.cards?{cards:input.cards}:{}),...(input.headcount?{headcount:input.headcount}:{}),...(input.mode?{mode:input.mode}:{}),...(input.glass?{glass:input.glass}:{}),...(input.sight?{sight:input.sight}:{})});
  return {...snapshot,engineVersion:ENGINE_VERSION,result};
 }
 export function runMatch(input: Omit<MatchInput, 'kind'>, progress?: Progress): SimulationRun {

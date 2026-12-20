@@ -28,6 +28,17 @@ test('mode input: carried only when set, refused where it does not belong',()=>{
  assert.throws(()=>createSimulationRequest({kind:'training',fixture:f,setup:{},mode:'jar'}),/match|setup/);
 });
 
+test('sight input: the Jar\'s vision curve, carried only when set, the Jar only, never below always',()=>{
+ // If this fails: the lab's vision arms or the dev demo's &see= reach the engine wrong (20 Dec).
+ const f=withBench(1);
+ assert(!('sight' in createSimulationRequest({kind:'match',fixture:f,mode:'jar'}).input),'no key, no sight');
+ assert.deepEqual(createSimulationRequest({kind:'match',fixture:f,mode:'jar',sight:{from:3,to:9}}).input.sight,{from:3,to:9});
+ for(const extra of [{sight:{from:3,to:9}},{mode:'survival',sight:{from:3,to:9}},{mode:'jar',sight:{from:9,to:3}},{mode:'jar',sight:{from:3}},
+  {mode:'jar',sight:{from:-1,to:9}},{mode:'jar',sight:{from:3,to:9,x:1}}])assert.throws(()=>createSimulationRequest({kind:'match',fixture:f,...extra}),/sight|Sight/);
+ const w=jarWalls(undefined,{from:3,to:9});assert.deepEqual({...w.sight},{from:3,to:9});assert.equal(w.keep,JAR_WALLS.keep,'the glass as it is');
+ assert.equal(jarWalls(),JAR_WALLS);
+});
+
 test('glass input: the Jar\'s keep and slide, carried only when set, the Jar only, each 0.3..1',()=>{
  // If this fails: the lab's livelier-glass arms or the dev demo's &glass= reach the engine wrong (20 Dec).
  const f=withBench(1);

@@ -4,7 +4,8 @@ import type {Vec,MovingBall,MovingPlayer} from './movement.js';
 import {steer} from './movement.js';
 import type {Option,PracticePlayer} from './practice.js';
 import {flightSamples,reachableFlightMeeting,PASS_DRAG,preferredArrival} from './practice-flight.js';
-import type {Walls} from './practice-walls.js';
+import type {Walls,SightInput} from './practice-walls.js';
+import {WALLS} from './practice-walls.js';
 import {groundPassRisk,groundControlChance,receptionTime,receiverLead,passPricing,priceGroundPass,firmArrival,RECEIVER_REACTION} from './practice-passing.js';
 import type {GroundPass,PassPricing} from './practice-passing.js';
 import type {ConnectionContext} from './practice-connections.js';
@@ -24,8 +25,8 @@ import {WORLD} from './world.js';
  *  - the self-pass (glassSelfPass): beside his take-on and his carries, a knock into the glass past the man in front of
  *    him, priced as a pass to himself where one short forecast says he meets it.
  *  - vision: he sees a glass angle on glassSight of his looks (never at reading 4, always at 10), steady from look to look.
- * Both are ground passes in every other way (the struck ball, its receiver's reception, the stats); every forecast reads
- * the rebound already (the shared ball step).
+ * Both are ground passes in every other way (the struck ball, its receiver's reception, the stats); the men read where
+ * it comes back on the shared forecast (the ball step every forecast shares; the chase and the receiver's run since 20 Dec).
  */
 const SELF_ARRIVE=4,STRONGEST=24;
 
@@ -59,12 +60,14 @@ const bound=(v:Vec):Vec=>({x:clamp(v.x,.8,L-.8),y:clamp(v.y,-(W/2-1),W/2-1)});
  * or less, then evenly up to every look at 10: reading 5 one look in six, 6 one in three, 7 one in two, 8 two in three,
  * 9 five in six. */
 export const GLASS_SIGHT_FROM=4,GLASS_SIGHT_SPAN=6;
-export const glassSight=(reading:number)=>clamp((reading-GLASS_SIGHT_FROM)/GLASS_SIGHT_SPAN,0,1);
+/** The same scale on another curve (the Jar's `sight` setting, practice-walls.ts SightInput: never at `from`, every look at
+ * `to`), for the lab and the dev demo. */
+export const glassSight=(reading:number,curve?:Readonly<SightInput>)=>curve?clamp((reading-curve.from)/(curve.to-curve.from),0,1):clamp((reading-GLASS_SIGHT_FROM)/GLASS_SIGHT_SPAN,0,1);
 /** Whether he sees this angle at this look. His own read, smooth over the place and the moment (readNoise, keyed on the
  * angle: the team-mate, or his own knock), so an angle he sees stays seen for a while rather than flickering look to look;
- * over many looks he sees it glassSight of the time. */
+ * over many looks he sees it glassSight of the time (on the match's curve, when the Jar has one). */
 export function seesGlass(p:PracticePlayer,key:string,time:number):boolean{
- const s=glassSight(p.skills.reading);if(s<=0)return false;if(s>=1)return true;
+ const s=glassSight(p.skills.reading,WALLS?.sight);if(s<=0)return false;if(s>=1)return true;
  return 1/(1+Math.exp(-1.702*readNoise(p,'glass',p,time,key)))<s;
 }
 /** The pricing of a pass to `toward` from the man's own, read once a decision (passPricing): only his read of when the

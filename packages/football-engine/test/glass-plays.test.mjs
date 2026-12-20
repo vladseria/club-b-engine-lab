@@ -31,6 +31,17 @@ test('the glass geometry: a mirror, the glass point, a kick that reaches its man
 });
 
 // (20 Dec, the owner: "way too rare") the honest glass plays: priced, not rationed
+test('vision on another curve (the Jar\'s sight setting): reading 3 never to 9 always sees about half the looks at 6',()=>{
+ assert.equal(glassSight(3,{from:3,to:9}),0);assert.equal(glassSight(9,{from:3,to:9}),1);assert(Math.abs(glassSight(6,{from:3,to:9})-.5)<1e-9);
+ assert.equal(glassSight(7),.5,'the default curve unchanged');
+ raiseWalls(jarWalls(undefined,{from:3,to:9}));
+ try{
+  let n=0,k=0;for(let i=0;i<40;i++)for(let t=0;t<60;t+=.25){if(seesGlass(man(`0:m${i}`,0,10+i%20,(i%7)-3,{reading:6}),'0:q',t))k++;n++;}
+  assert(k/n>.35&&k/n<.65,`reading 6 sees ${(k/n).toFixed(2)}`);
+  assert(seesGlass(man('0:a',0,10,0,{reading:9}),'0:q',1),'reading 9: every look');assert(!seesGlass(man('0:b',0,10,0,{reading:3}),'0:q',1),'reading 3: never');
+ }finally{lowerWalls();}
+});
+
 test('vision is a scale: never at reading 4, always at 10, about half the looks at 7, steady from look to look',()=>{
  assert.equal(glassSight(4),0);assert.equal(glassSight(10),1);assert(Math.abs(glassSight(7)-.5)<1e-9);assert(Math.abs(glassSight(8)-2/3)<1e-9);
  const seen=r=>{let n=0,k=0,flips=0,last;for(let i=0;i<40;i++)for(let t=0;t<60;t+=.25){const p=man(`0:m${i}`,0,10+i%20,(i%7)-3,{reading:r});const s=seesGlass(p,'0:q',t);n++;if(s)k++;if(last!==undefined&&s!==last)flips++;last=s;}return {share:k/n,flips:flips/n};};

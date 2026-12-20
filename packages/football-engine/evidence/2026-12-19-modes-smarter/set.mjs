@@ -8,8 +8,14 @@
 import {lTasks} from '../2026-11-02-tiredness-calibration/set.mjs';
 export const ARMS=['base','survival','jar'];
 export const GLASS_ARMS={base:null,jar:{},k75:{keep:.75,slide:.85},k85:{keep:.85,slide:.85},k75s90:{keep:.75,slide:.9},k85s90:{keep:.85,slide:.9}};
+// (20 Dec, the owner: "what if we moved how often they see it more? Reading 6: sees 50%") With MODES_ARMS=sight: the vision
+// curve's arms on today's glass: base, the Jar as it is (reading 4 never to 10 always), 3 to 9 (one step down: reading 6
+// sees half its looks) and 3 to 8 (a steeper top) = 4 arms, 256 matches; each carries the engine's `sight` key but today's.
+export const SIGHT_ARMS={base:null,jar:{},see3:{from:3,to:9},see3t8:{from:3,to:8}};
 export function tasks(){
  const l0=lTasks().filter(t=>t.block==='L'&&t.n===0).filter((_,pi)=>pi%9!==8);
+ if(process.env.MODES_ARMS==='sight')return l0.flatMap(t=>Object.entries(SIGHT_ARMS).map(([arm,s])=>({...t,id:`MS:${t.pair}:${arm}`,block:'MS',arm,
+  ...(s?{mode:'jar'}:{}),...(s&&s.from!==undefined?{sight:s}:{})})));
  if(process.env.MODES_ARMS==='glass')return l0.flatMap(t=>Object.entries(GLASS_ARMS).map(([arm,g])=>({...t,id:`MS:${t.pair}:${arm}`,block:'MS',arm,
   ...(g?{mode:'jar'}:{}),...(g&&g.keep!==undefined?{glass:g}:{})})));
  return l0.flatMap(t=>ARMS.map(arm=>({...t,id:`MS:${t.pair}:${arm}`,block:'MS',arm})));

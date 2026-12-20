@@ -108,7 +108,7 @@ if(process.env.STEER_PROBE==='1')setSteerProbe(tick=>{
    forecast:{x:r1(F.x),y:r1(F.y),t:r1(F.time)},straight:{x:r1(S.x),y:r1(S.y),t:r1(S.time)}});
  }
 });
-setCall((t:any,teams:any[])=>{probe={};steer={};const call=callFor(t,teams)??{};return {...call,...(t.arm==='base'?{}:{mode:t.mode??t.arm}),...(t.glass?{glass:t.glass}:{})};});
+setCall((t:any,teams:any[])=>{probe={};steer={};const call=callFor(t,teams)??{};return {...call,...(t.arm==='base'?{}:{mode:t.mode??t.arm}),...(t.glass?{glass:t.glass}:{}),...(t.sight?{sight:t.sight}:{})};});
 
 const r1=(x:number)=>Math.round(x*10)/10;
 export function read(runs:any[],_teams:any[],t:any){

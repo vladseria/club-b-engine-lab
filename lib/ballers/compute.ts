@@ -50,7 +50,10 @@ export {engineMode};
 /** (Inside the Jar, 20 Dec; DEVELOPMENT ONLY, the dev demo's `&glass=`) a livelier or deader glass: the engine's
  * optional `glass` key (football-engine practice-walls.ts GlassInput), with mode 'jar' only. Never in a stored input. */
 export interface FrozenGlass {keep:number;slide:number}
-export interface FrozenInput {v:1;match:string;seed:number;kickoff:0|1;duration:number;sides:[FrozenSide,FrozenSide];injuries?:FrozenInjuries;fitness?:FrozenFitness;mode?:FrozenMode;glass?:FrozenGlass}
+/** (Inside the Jar, 20 Dec; DEVELOPMENT ONLY, the dev demo's `&see=`) the vision curve for glass angles: the engine's
+ * optional `sight` key (football-engine practice-walls.ts SightInput), with mode 'jar' only. Never in a stored input. */
+export interface FrozenSight {from:number;to:number}
+export interface FrozenInput {v:1;match:string;seed:number;kickoff:0|1;duration:number;sides:[FrozenSide,FrozenSide];injuries?:FrozenInjuries;fitness?:FrozenFitness;mode?:FrozenMode;glass?:FrozenGlass;sight?:FrozenSight}
 
 export function engineTeam(side:FrozenSide):Team{
  // Match settings are re-read against this five (a stale taker is dropped);
@@ -156,6 +159,7 @@ export function validateInput(value:unknown):FrozenInput{
   if(j.strength!==undefined&&(typeof j.strength!=='number'||!Number.isFinite(j.strength)||j.strength<0||j.strength>1))throw Error('invalid_input');}
  if(v.fitness!==undefined&&(!v.fitness||typeof v.fitness!=='object'||v.fitness.v!==1))throw Error('invalid_input');
  if(v.mode!==undefined&&v.mode!=='jar'&&v.mode!=='survival'&&v.mode!=='draft')throw Error('invalid_input');
+ if(v.sight!==undefined&&(v.mode!=='jar'||!v.sight||typeof v.sight!=='object'||![v.sight.from,v.sight.to].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=12)||v.sight.from>=v.sight.to))throw Error('invalid_input');
  if(v.glass!==undefined&&(v.mode!=='jar'||!v.glass||typeof v.glass!=='object'||![v.glass.keep,v.glass.slide].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=.3&&n<=1)))throw Error('invalid_input');
  return v;
 }
@@ -190,7 +194,7 @@ export function computeMatch(input:FrozenInput,progress?:(t:number)=>void,o:Comp
  // No switch = the key is omitted: the engine input is byte-identical to before the plan switch.
  const sw=sideSwitches(input,teams);
  // Showcase only: the opt-in injury key; absent (every league input) = the engine input is byte-identical.
- const run=runMatch({fixture:{teams,seed:input.seed,kickoff:input.kickoff},durationSeconds:input.duration,policy:'coordinated',substitutions:'none',record:true,...(playbooks.length?{playbooks}:{}),...(subs.orders.length?{substitutionOrders:subs.orders}:{}),...(sw.switches.length?{tacticsSwitches:sw.switches}:{}),...(input.injuries?{injuries:input.injuries}:{}),...(mode?{mode}:{}),...(mode==='jar'&&input.glass?{glass:{keep:input.glass.keep,slide:input.glass.slide}}:{})} as Parameters<typeof runMatch>[0],progress);
+ const run=runMatch({fixture:{teams,seed:input.seed,kickoff:input.kickoff},durationSeconds:input.duration,policy:'coordinated',substitutions:'none',record:true,...(playbooks.length?{playbooks}:{}),...(subs.orders.length?{substitutionOrders:subs.orders}:{}),...(sw.switches.length?{tacticsSwitches:sw.switches}:{}),...(input.injuries?{injuries:input.injuries}:{}),...(mode?{mode}:{}),...(mode==='jar'&&input.glass?{glass:{keep:input.glass.keep,slide:input.glass.slide}}:{}),...(mode==='jar'&&input.sight?{sight:{from:input.sight.from,to:input.sight.to}}:{})} as Parameters<typeof runMatch>[0],progress);
  const injuries=input.injuries?engineInjuries(input,(run.result as {injuries?:unknown}).injuries):[];
  // Ballers fitness: each man's drain, read from the recorded frames (the engine output itself is unchanged); only with
  // the marker, so an input without it computes exactly what it always did.
