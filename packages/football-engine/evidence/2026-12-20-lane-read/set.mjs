@@ -1,0 +1,30 @@
+// The lane read (20 Dec 2026, evidence only): the task list for row.ts. League matches only: the tiredness
+// calibration's block L (Global's round-7 sides, all 72 ordered pairings of the nine clubs, the league injuries key, the
+// AI clubs' planned orders), every ninth pairing left out as the headcount trial and the friendly-modes study did: 64
+// pairings, at seeds 0-3 (256 matches an arm).
+//   LANE_ARMS unset (the measurement): one arm, no key (256 tasks). Run with --revs base=<main>,probe=working: the same
+//     match on main and on this branch with the probe set, so `same` is the probe's parity.
+//   LANE_ARMS=<a,b,...> (the prototype's A/B): each named arm of ARMS below, the same 256 matches each.
+//   LANE_SEEDS=<n>: seeds 0..n-1 (default 4).
+//   node set.mjs     prints the counts
+import {lTasks} from '../2026-11-02-tiredness-calibration/set.mjs';
+
+/** The prototype's arms: the engine's opt-in `laneRead` key (src/practice-passing.ts LaneReadInput), or none. */
+export const ARMS={
+ base:null,
+};
+export function tasks(){
+ const seeds=Number(process.env.LANE_SEEDS??4);
+ const l=lTasks().filter(t=>t.block==='L'&&t.n<seeds);
+ // the same 64 pairings at every seed (pairing index pi = position within one seed's 72)
+ const byPair=new Map();for(const t of l){if(!byPair.has(t.pair))byPair.set(t.pair,byPair.size);}
+ const kept=l.filter(t=>byPair.get(t.pair)%9!==8);
+ const arms=process.env.LANE_ARMS?process.env.LANE_ARMS.split(','):null;
+ if(!arms)return kept.map(t=>({...t,id:`LR:${t.pair}:${t.n}`,block:'LR',arm:'base'}));
+ for(const a of arms)if(!(a in ARMS))throw Error(`unknown arm ${a}`);
+ return kept.flatMap(t=>arms.map(arm=>({...t,id:`LR:${t.pair}:${t.n}:${arm}`,block:'LR',arm,...(ARMS[arm]?{lane:ARMS[arm]}:{})})));
+}
+if(process.argv[1]?.endsWith('2026-12-20-lane-read/set.mjs')){
+ const t=tasks();
+ console.log(`${t.length} tasks (${new Set(t.map(x=>x.id)).size} distinct ids), ${new Set(t.map(x=>x.pair)).size} pairings, seeds ${[...new Set(t.map(x=>x.n))].join(' ')}, arms ${[...new Set(t.map(x=>x.arm))].join(' ')}`);
+}

@@ -58,6 +58,8 @@ import {duelGeometry,readDuel,resolveDuel,shieldTouch,turnTouch,dangerAt,TURNED_
 import {carryPace,captureControl,faceControl,steerControl,advanceControl,receivingContact,cushionControl,controlReleaseAvailable,controlStrikeReady,strikeControl,rollControlRemainder,deflectBodyBall,TouchControl,ControlContact} from './practice-control.js';
 import {READ_EVERY,READ_MARGIN,LATE_MARGIN,readHorizon,ballArrival,meetingSpeed,projectOpponents,receptionRoom,roomLate,touchTime,touchCost,firstTimeCost,projectMates,sameIntention,lateStrike,strikeLoad,READ_KEEP,ROOM_DROP,SWITCH_DEADLINE,SHAPE_MIN,LATE_POINTS,FT_PASSING,FT_FINISHING,PLAN_KEEP,COMMIT_GRACE,LANE_CLOSED,type MateJob} from './practice-receive.js';
 import {WORLD} from './world.js';
+import {LANE_PROBE} from './practice-lane-probe.js';
+export {setLaneProbe} from './practice-lane-probe.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const BALL_KICK_SHOT_BASE=WORLD.ball.kick.shotBase.v;
 const BALL_KICK_SHOT_PER=WORLD.ball.kick.shotPer.v;
@@ -695,6 +697,8 @@ export function simulatePractice(fixture:Fixture=practiceFixture(),duration=300,
      if(groundStrike)events.at(-1)!.pass={meetingTime:groundStrike.plan.meetingTime,weight:groundStrike.plan.weight,aim:{...aim},intendedSpeed:groundStrike.plan.speed,actualSpeed:Math.hypot(strike.vx,strike.vy),arrivalSpeed:groundStrike.plan.arrivalSpeed};
      if(loftStrike)events.at(-1)!.aerial={meetingTime:loftStrike.plan.meetingTime,kind:loftStrike.plan.kind,aim:{...aim},intendedSpeed:loftStrike.plan.speed,actualSpeed:Math.hypot(strike.vx,strike.vy),intendedVz:loftStrike.plan.vz,actualVz:strike.vz,flight:loftStrike.plan.flight,apex:loftStrike.plan.apex,risk:loftStrike.plan.risk};
      if(takingRestart){Object.assign(events.at(-1)!,{restartKind:takingRestart.kind,restartSpot:{...takingRestart.spot},restartPlayers:players.map(q=>({id:q.id,x:q.x,y:q.y,vx:q.vx,vy:q.vy}))});if(takingRestart.live){coordination=takingRestart.live.plan;if(coordination.anchors)coordination.anchors={...coordination.anchors,until:time+SET_PIECE_HOLD};}if(takingRestart.authored)playbooks.find(b=>b.config.side===takingRestart.side)?.restartTaken(time,players);restart=null;intents.clear();}
+      // (lane-read study, lab only) a read-only look at the kick as struck; null in every match the app plays
+      if(LANE_PROBE!==null)LANE_PROBE.kick?.({time,p,o,target,ground:groundStrike?.plan,loft:loftStrike?.plan,throwing,restart:takingRestart?.kind,firstTime,aerial:aerial?.technique,shot,clear,players,ball,from:strikeFrom,marks});
       return true;
      }
  };
@@ -1743,7 +1747,7 @@ export function simulatePractice(fixture:Fixture=practiceFixture(),duration=300,
      const option=rehearsed??chooseFootballOption(restartChoice??available,random,carryPlan,time);
      if(!rehearsed&&mustRelease&&restart?.routine&&(!restartChoice||restartHold(restart,option,time)))nextThink=time+.25;
      else {
-     coaching?.choose(time,p,option);playbook?.decided(time,p,option);
+     coaching?.choose(time,p,option);playbook?.decided(time,p,option);if(LANE_PROBE!==null)LANE_PROBE.choose?.({time,p,option,players,restart:restart!==null});
      if(option.carry)carryPlan=commitCarry(p,option as CarryOption,time,carryPlan);else carryPlan=null;
      actionReasons.set(p.id,option.reason);
      choices.push({time,player:rosterIndex.get(p.id)!,kind:option.kind==='feint'?'feint':option.kind==='carry'?'carry':'prepare',action:option.kind,reason:option.reason,carry:option.carry?{...option.carry,aim:{...option.aim},continuing:!!option.continuing,committedUntil:carryPlan!.until}:undefined});
@@ -2052,6 +2056,7 @@ export function simulatePractice(fixture:Fixture=practiceFixture(),duration=300,
     }
    }else if(exit)resolveExit(before);
   }
+  if(LANE_PROBE!==null)LANE_PROBE.tick?.({time,ball,lastTouch,releaseAt,releaseBy,restart:restart!==null,hunters:flight.hunters,meetings:flight.meetings,players});
   if(tick%frameStride===0||needsFrame)frame();if(tick%1800===0)progress?.(time);
  }
  for(const b of playbooks)b.end(time,'end');
