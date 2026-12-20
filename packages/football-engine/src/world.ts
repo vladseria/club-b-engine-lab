@@ -24,7 +24,7 @@ export const WORLD=freeze({
  /** the simulation clock and the match lengths */
  clock:{
   sim:{
-   ticksPerSecond:p(60,'Hz','free',['movement.ts:12','practice-control.ts:550'],'simulation ticks per second (STEP = 1/60 s)'),
+   ticksPerSecond:p(60,'Hz','free',['movement.ts:12','practice-control.ts:556'],'simulation ticks per second (STEP = 1/60 s)'),
   },
   match:{
    MATCH_LENGTHS:{
@@ -611,7 +611,7 @@ export const WORLD=freeze({
    JUMP_DIFFICULTY:p(.3,'1/m','body',['practice-aerial.ts:71'],'Added difficulty a metre of header above standing height.'),
   },
   reach:{
-   torsoHeight:p(1.1,'m','body',['practice-control.ts:447','practice-flight.ts:75','practice-throw.ts:61','practice.ts:1625'],'... up to this height','body'),
+   torsoHeight:p(1.1,'m','body',['practice-control.ts:453','practice-flight.ts:75','practice-throw.ts:61','practice.ts:1625'],'... up to this height','body'),
    footReach:{
     height:p(.25,'m','body',['practice-flight.ts:75','practice-flight.ts:86'],'a foot reaches a ball up to this height and this far (radius) from the body'),
     radius:p(.75,'m','body',['practice-flight.ts:86'],'a foot reaches a ball up to this height and this far (radius) from the body'),
@@ -620,14 +620,14 @@ export const WORLD=freeze({
     height:p(2.3,'m','body',['practice-flight.ts:75','practice-flight.ts:86','practice-flight.ts:89','practice-keeper.ts:222','practice-throw.ts:61','practice.ts:1631'],'a keeper\'s hands reach a ball up to this height and this far (radius); a goal-bound ball uses his keeperReach radius instead'),
     radius:p(1.1,'m','body',['practice-flight.ts:86','practice.ts:1630'],'a keeper\'s hands reach a ball up to this height and this far (radius); a goal-bound ball uses his keeperReach radius instead'),
    },
-   torsoRadius:p(.31,'m','body',['practice-control.ts:78','practice-control.ts:87','practice-control.ts:305','practice-control.ts:447','practice-defending.ts:953','practice.ts:1625'],'the torso: a ball within this of a player\'s centre touches his body','body'),
+   torsoRadius:p(.31,'m','body',['practice-control.ts:84','practice-control.ts:93','practice-control.ts:311','practice-control.ts:453','practice-defending.ts:953','practice.ts:1625'],'the torso: a ball within this of a player\'s centre touches his body','body'),
   },
   control:{
-   receivingSetupRadius:p(.72,'m','body',['practice-control.ts:18'],'a receiver sets up to meet a pass within this of the ball\'s path'),
-   CARRY_CLOSE:p(.68,'x','body',['practice-control.ts:42'],'Running with the ball. In traffic a carrier keeps it close, at about two thirds of his pace; with open ground ahead he knocks it on and runs nearly flat out (dribbling sprints run at roughly 85-90% of sprint speed). "Ahead" is a cone ...'),
-   CARRY_OPEN:p(.85,'x','body',['practice-control.ts:42'],'Running with the ball. In traffic a carrier keeps it close, at about two thirds of his pace; with open ground ahead he knocks it on and runs nearly flat out (dribbling sprints run at roughly 85-90% of sprint speed). "Ahead" is a cone ...'),
-   FOOT_ON_BALL:p(.160001,'m','body',['practice-control.ts:417'],'The foot is on the ball within 0.16 m (the contact radius every touch is resolved at). With a float\'s slack: a foot that has just met the ball sits exactly that far from it, and a rounding error either side decided whether a receiver\'s ...'),
-   SET_TOUCH_SLACK:p(1,'m/s','body',['practice-control.ts:491'],'Independent rolling with contact events. Positions are advanced from velocity; no carrier-relative anchor or opponent-driven angular repositioning exists. How much further (m/s) the ball off a planned set touch may run from how he wants ...'),
+   receivingSetupRadius:p(.72,'m','body',['practice-control.ts:24'],'a receiver sets up to meet a pass within this of the ball\'s path'),
+   CARRY_CLOSE:p(.68,'x','body',['practice-control.ts:48'],'Running with the ball. In traffic a carrier keeps it close, at about two thirds of his pace; with open ground ahead he knocks it on and runs nearly flat out (dribbling sprints run at roughly 85-90% of sprint speed). "Ahead" is a cone ...'),
+   CARRY_OPEN:p(.85,'x','body',['practice-control.ts:48'],'Running with the ball. In traffic a carrier keeps it close, at about two thirds of his pace; with open ground ahead he knocks it on and runs nearly flat out (dribbling sprints run at roughly 85-90% of sprint speed). "Ahead" is a cone ...'),
+   FOOT_ON_BALL:p(.160001,'m','body',['practice-control.ts:423'],'The foot is on the ball within 0.16 m (the contact radius every touch is resolved at). With a float\'s slack: a foot that has just met the ball sits exactly that far from it, and a rounding error either side decided whether a receiver\'s ...'),
+   SET_TOUCH_SLACK:p(1,'m/s','body',['practice-control.ts:497'],'Independent rolling with contact events. Positions are advanced from velocity; no carrier-relative anchor or opponent-driven angular repositioning exists. How much further (m/s) the ball off a planned set touch may run from how he wants ...'),
   },
   block:{
    BLOCK_LEG:p(.35,'m','body',['practice-defending.ts:952'],'(box defending) A defender set to block (on a \'block\' job: in the shot\'s lane, reading it) puts a leg across it, so a low shot (under BLOCK_LEG_HEIGHT m: the first metres of its flight) meets him wider than his body (0.31 m): up to ...'),
@@ -665,7 +665,7 @@ export const WORLD=freeze({
    liftFrom:p(1.2,'m/s','body',['practice-aerial.ts:188'],'... beyond this much fall'),
   },
   challenge:{
-   reach:p(2.2,'m','body',['practice-challenge.ts:116','practice.ts:1480','practice-possession.ts:133'],'a challenge is possible within this of the ball (the challenge choice and practice.ts\' candidates; the caught read counts a man who can go in now from here)','body'),
+   reach:p(2.2,'m','body',['practice-challenge.ts:116','practice.ts:1480','practice-possession.ts:129'],'a challenge is possible within this of the ball (the challenge choice and practice.ts\' candidates; the caught read counts a man who can go in now from here)','body'),
    BEATEN_WINDOW:p(1,'s','body',['practice-challenge.ts:77'],'Regain fixes (2026-10-11): close quarters. A player who loses the ball with an opponent within BEATEN_NEAR m of him taking it within BEATEN_WINDOW s of it leaving his feet (a tackle always counts) is off balance before he can go in ...'),
    BEATEN_NEAR:p(2,'m','body',['practice-challenge.ts:77'],'Regain fixes (2026-10-11): close quarters. A player who loses the ball with an opponent within BEATEN_NEAR m of him taking it within BEATEN_WINDOW s of it leaving his feet (a tackle always counts) is off balance before he can go in ...'),
   },
@@ -1029,8 +1029,8 @@ export const WORLD=freeze({
    DRIBBLE_TYPICAL:p(.33,'trait','body',['practice-carry.ts:68'],'B2, the pressed carrier (2026-10-09): "I take him on only when I read that I beat him." His read of being tackled on a route: the chance the man he meets on it gets a foot to the ball (the route\'s contactRisk) times the chance that man ...'),
   },
   control:{
-   CARRY_ROOM:p(4,'m','body',['practice-control.ts:48'],'Whether the ground ahead is open enough to knock it on is the carrier\'s own read (R2): a confident, skilful carrier (control, dribble, reading: the \'carry\' read) knocks it on with ~3.3 m clear, a typical one ~3.9 m, an unsure one ~4.3 ...'),
-   CARRY_SPREAD:p(2,'m','body',['practice-control.ts:48'],'Whether the ground ahead is open enough to knock it on is the carrier\'s own read (R2): a confident, skilful carrier (control, dribble, reading: the \'carry\' read) knocks it on with ~3.3 m clear, a typical one ~3.9 m, an unsure one ~4.3 ...'),
+   CARRY_ROOM:p(4,'m','body',['practice-control.ts:54'],'Whether the ground ahead is open enough to knock it on is the carrier\'s own read (R2): a confident, skilful carrier (control, dribble, reading: the \'carry\' read) knocks it on with ~3.3 m clear, a typical one ~3.9 m, an unsure one ~4.3 ...'),
+   CARRY_SPREAD:p(2,'m','body',['practice-control.ts:54'],'Whether the ground ahead is open enough to knock it on is the carrier\'s own read (R2): a confident, skilful carrier (control, dribble, reading: the \'carry\' read) knocks it on with ~3.3 m clear, a typical one ~3.9 m, an unsure one ~4.3 ...'),
   },
   defending:{
    RUN_LEAD:p(.7,'s','body',['practice-defending.ts:85'],'A runner (RUN_GOALWARD m/s at our goal, as seen) matters out to DANGER_R + RUN_R, read RUN_LEAD s ahead.'),
