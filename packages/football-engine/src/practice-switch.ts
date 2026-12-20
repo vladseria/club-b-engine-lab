@@ -131,17 +131,24 @@ function checkSlots(s:unknown):number[]{
 }
 
 /** Is the switch due at this stoppage? (Its note is still waiting; the caller checks that.) `always` holds from its second on. */
-/** `clock`: the time the match shows (half-time: the second half from 7:30 at its kickoff), what notBefore reads. */
-export function switchDue(order:TacticsSwitch,time:number,duration:number,score:readonly [number,number],players:readonly PracticePlayer[],clock=time):boolean{
+/** `clock`: the time the match shows (half-time: the second half from 7:30 at its kickoff), what notBefore reads.
+ * (A card's trigger, practice-cards.ts, is read here too: only side, trigger and notBefore are read.) */
+export function switchDue(order:Pick<TacticsSwitch,'side'|'trigger'|'notBefore'>,time:number,duration:number,score:readonly [number,number],players:readonly PracticePlayer[],clock=time):boolean{
  return (order.notBefore??0)<=clock&&(order.trigger.kind==='always'||triggerHolds(order.trigger,order.side,time,duration,score,players));
 }
 /** The reason inside the engine's line, in the substitutions' words; `always` has no score to name: it was arranged. */
 export const switchTriggerText=(trigger:SwitchTrigger):string=>trigger.kind==='always'?'așa cum era stabilit':triggerText(trigger);
 
-/** Can a switch with slots place this side's men? Every man must hold one of the five lineup slots (1..5). */
-export function slotsPlaceable(order:TacticsSwitch,players:readonly PracticePlayer[]):boolean{
+/** Can a switch with slots place this side's men? Every man must hold one of the five lineup slots (1..5).
+ * `fewer` (friendly modes: Survival, where scorers leave for good): a side down to its keeper and one to four
+ * outfielders is placeable too. The map is per man (`slots[his slot now]`), so each man still on takes his own new
+ * slot and the new shape's slots whose men left stay empty (practice.ts then gives a side of one or two outfielders
+ * its small-side roles, smallSideRoles). Without
+ * `fewer` (every other match) this reads exactly as before. */
+export function slotsPlaceable(order:TacticsSwitch,players:readonly PracticePlayer[],fewer=false):boolean{
  if(!order.slots)return true;
  const mine=players.filter(p=>p.side===order.side);
+ if(fewer&&mine.length<5)return mine.length>=2&&mine.some(p=>p.number===1)&&new Set(mine.map(p=>p.number)).size===mine.length&&mine.every(p=>p.number>=1&&p.number<=5);
  return mine.length===5&&new Set(mine.map(p=>p.number)).size===5&&mine.every(p=>p.number>=1&&p.number<=5);
 }
 /** Carry out a due switch: the side's base tactics replaced whole, then (a formation switch) each man's slot,
