@@ -15,7 +15,7 @@ const CHALLENGE_REACH=WORLD.contact.challenge.reach.v;
 /** (the league fix, 20 Dec 2026: evidence/2026-12-20-lane-read, CHEAP-GOALS.md) The caught read (caughtOnBall, priceCaught)
  * times the man closing him to a challenge's reach of him (practice-challenge: he can tackle from 2.2 m), not to 1 m: men
  * chose a kick read as 10% caught and were tackled a median 0.25 s later. false = the engine as it was (the proof build). */
-export const CAUGHT_FROM_REACH=false;
+export const CAUGHT_FROM_REACH=true;
 
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
 const depth=(p:PracticePlayer,x=p.x)=>p.side===0?x:L-x;
