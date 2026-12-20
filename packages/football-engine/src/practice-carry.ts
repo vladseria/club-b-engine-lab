@@ -17,7 +17,7 @@ const REACTION_DEFENDER_REACTION=WORLD.reaction.defender.reaction.v;
  * for a defender's reaction and then at his own acceleration to his own pace towards where the carrier then is, as the
  * kick reads already read the man closing him. Before, it moved each opponent on his momentum for at most 0.3 s and then
  * froze him, so a carry into a presser read as safe. false = the engine as it was (the proof build). */
-export const PURSUIT=false;
+export const PURSUIT=true;
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const GEOMETRY_CARRY_OWN_GOAL_DEPTH=WORLD.geometry.carry.ownGoalDepth.v;
 const GEOMETRY_CARRY_OWN_GOAL_WIDE=WORLD.geometry.carry.ownGoalWide.v;
