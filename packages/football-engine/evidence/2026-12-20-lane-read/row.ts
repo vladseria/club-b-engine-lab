@@ -22,7 +22,9 @@
 //  - carries, from the result's own choices (obstruction, beaten) resolved from the events;
 //  - match: score, the engine's stats per side, the styles, and the per-match CPU of this thread.
 // The probe and everything here only read: no random number is drawn and nothing is written to the match.
-import {setCall,setExtra,play as play0} from '../2026-10-21-engine-as-data/parity';
+import {setCall,setExtra,play as play0,sideOf} from '../2026-10-21-engine-as-data/parity';
+import {compact} from '../../../../lib/ballers/compute';
+import {gzipSync} from 'node:zlib';
 import {callFor} from '../2026-11-02-tiredness-calibration/row';
 import * as P from '../../src/practice';
 import {groundPassRisk,passFlightTime,groundPassCandidates} from '../../src/practice-passing';
@@ -349,6 +351,12 @@ export function read(runs:any[],teams:any[],t:any){
   // every shot: side, the shot's quality as anyone reads it from outside (practice-football assessShot), distance
   shots:r.events.filter((e:any)=>e.kind==='shot').map((e:any)=>[e.side,r2(e.shot?.assessment?.quality??NaN),r1(e.shot?.assessment?.distance??NaN),r1(e.time)]),
   goalsBy:goalOrigins(r)};
+ // LANE_REPLAY=<task id prefix> (the review's corner stall): the compact replay of that match, as the app stores it
+ // (lib/ballers/compute compact), gzipped and base64, so the moment can be watched
+ if(process.env.LANE_REPLAY&&String(t.id).startsWith(process.env.LANE_REPLAY)){
+  const input={v:1,match:t.id,seed:t.seed,kickoff:t.kickoff,duration:t.duration??900,sides:t.sides.map((x:any)=>sideOf(x,null))};
+  (match as any).replay=gzipSync(JSON.stringify(compact(input as any,r as any))).toString('base64');
+ }
  // LANE_GOALS=1 (the goal-origin run): the match read only
  if(process.env.LANE_GOALS==='1')return {match};
  if(!setProbe)return {match};

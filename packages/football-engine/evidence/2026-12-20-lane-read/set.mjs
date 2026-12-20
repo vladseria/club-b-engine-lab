@@ -31,6 +31,8 @@ export const ARMS={
  // (follow-up 2) the honest caught read (a tackle from a challenge's reach) on today's engine, and with pursuit
  caught:{lane:false,pursuit:false,caught:true},
  combo:{lane:false,pursuit:true,caught:true},
+ // (after the review, v2) pursuit and the caught read that counts a man from a challenge's reach only when he can go in now
+ combo2:{lane:false,pursuit:true,caughtNow:true},
 };
 export function tasks(){
  const seeds=Number(process.env.LANE_SEEDS??4);
