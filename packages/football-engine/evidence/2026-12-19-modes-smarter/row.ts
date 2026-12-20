@@ -37,7 +37,7 @@ if(process.env.GLASS_PROBE==="1")setGlassProbe(g=>{
  const better=(b:{o:any})=>b.o.score>c.score,safer=(b:{o:any})=>(b.o.pass?.risk??1)<risk;
  count('n',rd);count(`${cat}N`,rd);
  // (20 Dec) the self-passes he played, at what risk they were priced
- if(cat==='self'&&Number.isFinite(c.pass?.risk)){probe.selfChosen=(probe.selfChosen??0)+1;probe.selfChosenRisk=(probe.selfChosenRisk??0)+c.pass.risk;}
+ if(cat==='self'&&Number.isFinite(c.pass?.risk)){probe.selfChosen=(probe.selfChosen??0)+1;probe.selfChosenRisk=(probe.selfChosenRisk??0)+c.pass.risk;if(c.bank?.legs){probe.selfLeg1=(probe.selfLeg1??0)+c.bank.legs[0];probe.selfLeg2=(probe.selfLeg2??0)+c.bank.legs[1];}}
  count('avail',rd,banks.length>0);count('availSeen',rd,seen.length>0);
  count('better',rd,banks.some(better));count('betterSeen',rd,seen.some(better));
  // better than every option he had (the best one, not only the one his choice landed on)

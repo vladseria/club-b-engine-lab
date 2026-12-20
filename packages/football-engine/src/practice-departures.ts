@@ -86,12 +86,13 @@ export function loneLean(p:{skills:{stamina:number;reading:number};traits:{engag
  return c((c((p.traits.engagement-.5)/.2)+.6*(p.traits.frustration??0)+.5*c((p.skills.stamina-6)/3)-c((p.traits.discipline-.85)/.15)-c((p.skills.reading-7)/3))/2);
 }
 /** How far his make moves his choice, once the ball is past him (he is further from his goal than the man on it, less
- * LONE_BEHIND m): chase it from behind, or get back between it and the goal. The man on the ball weighs
- * exp(LONE_PULL x lean) of what it would, the cover (goal-side of the man on the ball) exp(-LONE_PULL x lean); goal-side
- * of the ball already, he engages as any defender does. Re-weighting only. (Run 2, 20 Dec: at 0.9 and at every moment, a
- * calculating man still went to the ball 69% of the time, a chaser 76%: the man on the ball weighs 3 to the cover's 1
- * and is dearer unowned, so only the most calculating ever left it.) */
-export const LONE_PULL=1.6,LONE_BEHIND=1;
+ * LONE_BEHIND m): chase it from behind, or get back between it and the goal. Leaving the man on the ball costs
+ * exp(LONE_PULL x lean) of what it would, leaving the cover (goal-side of the man on the ball) exp(-LONE_PULL x lean);
+ * goal-side of the ball already, he engages as any defender does. Re-weighting only.
+ * (The solver probe, lab run 50565354162: 98% of his choices were the team's free best, never his commitment; the ball's
+ * man was worth about 23 to the cover's 1, its weight 3 times its 8 s unowned, and the earlier versions scaled weights,
+ * which made a job dearer to take whenever taking it cost more than leaving it, so they moved nothing or the wrong way.) */
+export const LONE_PULL=2.5,LONE_BEHIND=1;
 
 export class Departures {
  readonly records:DepartureRecord[]=[];
