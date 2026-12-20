@@ -52,7 +52,8 @@ import type {GlassInput} from './practice-walls.js';
 import {Departures,SURVIVAL_FLOOR,smallSideRoles,creditedScorer} from './practice-departures.js';
 import type {DepartureMark} from './practice-departures.js';
 import {validateMode} from './practice-modes.js';
-import {glassPass,glassSelfPass,seesGlass,pricingToward,glassAlternatives,GLASS_PROBE} from './practice-glass.js';
+import {glassPass,glassSelfPass,seesGlass,pricingToward,glassAlternatives,GLASS_PROBE,STEER_PROBE} from './practice-glass.js';
+import type {SteerRecord} from './practice-glass.js';
 import type {MatchMode,ModeRecord} from './practice-modes.js';
 import {assignSupport,complementarySupportAim,SupportPlan,SupportContext} from './practice-support.js';
 import {teamShape,TeamShape} from './practice-shape.js';
@@ -1545,6 +1546,9 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    const speedOf=(q:PracticePlayer)=>q.id===r.taker?q.pace*.8:r.live?.jobs[q.id]?.speed??q.pace*.8;
    restartPace={kickIn:restartKickIn(r.ready,time,[...needed].map(id=>{const q=get(id);return {distance:dist(q,aimOf(q)),speed:speedOf(q)};})),needed};
   }
+  // (Inside the Jar, measurement only: practice-glass.ts STEER_PROBE, never set in a match the app plays) where each man
+  // steers this tick while nobody has the ball, beside the ball itself
+  const steered:SteerRecord[]|null=STEER_PROBE!==null&&WALLS!==null&&!owner&&!restart?[]:null;
   for(const p of players){
    // Today's legs (energy and the sprint reserve) are what every race read uses:
    // arrivalTime and the rest read p.pace and p.acceleration.
@@ -1741,7 +1745,10 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    else if(physicalOwner||receiving){
     const target=receiving?(continuation?.receiver===p.id?continuation.option.aim:{x:p.x+sign(p.side)*5,y:p.y}):aim;
     steerControl(p,ball,controlFor(p),target,players.filter(q=>q.side!==p.side),STEP,Math.max(limit,p.pace*.4),receiving||settlingReceipt&&physicalOwner||!!prepared&&!recoveryAim,prepared?.option.kind==='shoot'?'shot':prepared?.option.kind==='clear'?'clearance':'pass');
-   }else steer(p,aim,STEP,Math.min(limit,p.pace),kind==='press'||kind==='challenge'||kind==='intercept'||kind==='receive'||kind==='sweep'?players.filter(q=>q.side===p.side):players,trackingVelocity);
+   }else{
+    if(steered){const was=old.get(p.id)!;steered.push({id:p.id,side:p.side,role:p.role,x:was.x,y:was.y,vx:p.vx,vy:p.vy,pace:p.pace,acceleration:p.acceleration,aim:{x:aim.x,y:aim.y},kind,intended:p.id===intended});}
+    steer(p,aim,STEP,Math.min(limit,p.pace),kind==='press'||kind==='challenge'||kind==='intercept'||kind==='receive'||kind==='sweep'?players.filter(q=>q.side===p.side):players,trackingVelocity);
+   }
    // Watch and open to the delivery while approaching it. Waiting until the
    // final 2.4 metres made passes arriving from behind hit a receiver's back.
    if(!owner&&!restart&&!receiving&&ball.mode==='pass'&&(kind==='receive'||kind==='intercept')){
@@ -1773,6 +1780,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    else if(restart&&!liningUp){p.angle=facing;const a=Math.atan2(restart.spot.y-p.y,restart.spot.x-p.x);p.angle+=clamp(angleDiff(a,p.angle),MOTION_STEER_TURN_RATE_BACK*STEP,MOTION_STEER_TURN_RATE*STEP);}
    if((owner||restart)&&!physicalOwner)receivingContact(p,old.get(p.id)!,ball,ball,controlFor(p),time,STEP,false);
   }
+  if(steered?.length)STEER_PROBE!({time,ball:{...ball},men:steered});
   if(!restart)separateTeamMates();
   if(restart){const legal=restartPlayersReady(restart,players,routineRelaxed(restart,time));restart.legalSince=legal?(restart.legalSince??time):null;}
   if(restart&&restart.phase==='gather'){

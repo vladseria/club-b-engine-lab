@@ -1,6 +1,6 @@
 import {L,W} from './pitch.js';
 import {clamp} from './model.js';
-import type {Vec} from './movement.js';
+import type {Vec,MovingBall} from './movement.js';
 import type {Option,PracticePlayer} from './practice.js';
 import {flightSamples,reachableFlightMeeting,PASS_DRAG,preferredArrival} from './practice-flight.js';
 import type {Walls} from './practice-walls.js';
@@ -162,6 +162,11 @@ export function glassSelfPass(p:PracticePlayer,players:PracticePlayer[],walls:Re
  * or not by his vision, its score after the same adjustments as his other options (the side's approach, being caught). */
 export interface GlassProbe {reading:number;chosen:Option;best:number;available:readonly Option[];banks:{o:Option;seen:boolean}[];self:{o:Option;seen:boolean}|null}
 export let GLASS_PROBE:null|((probe:GlassProbe)=>void)=null;
+/** (20 Dec, the owner: "I also see them running towards where the ball is when it's aimed towards the glass") Where each
+ * man steered at a tick while nobody had the ball (from where he stood, before moving), beside that tick's ball. */
+export interface SteerRecord {id:string;side:number;role:string;x:number;y:number;vx:number;vy:number;pace:number;acceleration:number;aim:Vec;kind:string;intended:boolean}
+export let STEER_PROBE:null|((tick:{time:number;ball:MovingBall;men:SteerRecord[]})=>void)=null;
+export function setSteerProbe(f:typeof STEER_PROBE){STEER_PROBE=f;}
 export function setGlassProbe(f:typeof GLASS_PROBE){GLASS_PROBE=f;}
 /** The honest glass options at this decision (glassPass to each team-mate whose straight pass is in `available`, and
  * glassSelfPass), each with whether his vision shows it now (seesGlass). Pure: reads, never changes the match. */

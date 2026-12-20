@@ -18,7 +18,10 @@
 import {setCall,setExtra} from '../2026-10-21-engine-as-data/parity';
 import {callFor} from '../2026-11-02-tiredness-calibration/row';
 import {measure,jar,pinball} from './measure';
-import {setGlassProbe} from '../../src/practice-glass';
+import {setGlassProbe,setSteerProbe} from '../../src/practice-glass';
+import {flightSamples} from '../../src/practice-flight';
+import {arrivalTime} from '../../src/practice-arrival';
+import {WORLD} from '../../src/world';
 import {actionWeights} from '../../src/practice-selection';
 export {init,setDry,play} from '../2026-10-21-engine-as-data/parity';
 
@@ -71,7 +74,40 @@ if(process.env.GLASS_PROBE==="1")setGlassProbe(g=>{
  if(g.self){count('selfAvail',rd);count('selfBetter',rd,g.self.o.score>c.score);count('selfBetterSeen',rd,g.self.seen&&g.self.o.score>c.score);}
 });
 // (20 Dec) the glass arms (set.mjs, MODES_ARMS=glass) carry their own mode and, but for today's Jar, the engine's `glass` key
-setCall((t:any,teams:any[])=>{probe={};const call=callFor(t,teams)??{};return {...call,...(t.arm==='base'?{}:{mode:t.mode??t.arm}),...(t.glass?{glass:t.glass}:{})};});
+// (20 Dec, the owner: "I also see them running towards where the ball is when it's aimed towards the glass") only when
+// asked (STEER_PROBE=1): at each quarter second while a ground ball nobody has is heading into the glass within 2 s, each
+// man chasing it (receive, intercept): the point he steers to against where the shared forecast (the glass in it) says
+// he could first meet it, and against where a straight-line read (assignFlight's ground-ball read, the lines ending it)
+// puts that meeting. Counted only when those two are 2 m or more apart; a few cases kept as examples.
+let steer:any={};
+if(process.env.STEER_PROBE==='1')setSteerProbe(tick=>{
+ if(Math.abs(tick.time*4-Math.round(tick.time*4))>1e-6)return;
+ const b=tick.ball;if(b.z>.05||Math.abs(b.vz)>.5)return;
+ const speed=Math.hypot(b.vx,b.vy);if(speed<1)return;
+ const samples=flightSamples(b,2.4,.05);
+ const turn=samples.find(s=>s.time>0&&((Math.abs(b.vx)>.3&&Math.sign(s.vx)!==Math.sign(b.vx))||(Math.abs(b.vy)>.3&&Math.sign(s.vy)!==Math.sign(b.vy))));
+ if(!turn||turn.time>2)return;
+ steer.ticks=(steer.ticks??0)+1;
+ const ux=b.vx/speed,uy=b.vy/speed,drag=WORLD.ball.flight.PASS_DRAG.v,half=WORLD.ball.flight.halfDrag.v;
+ const straight=[0,.05,.1,...Array.from({length:16},(_,i)=>.15*(i+1))].map(time=>{const moving=Math.min(time,speed/drag),travel=speed*moving-half*moving*moving;return {time,x:b.x+ux*Math.max(0,travel),y:b.y+uy*Math.max(0,travel)};})
+  .filter(q=>q.x>=0&&q.x<=48&&Math.abs(q.y)<=10);
+ const r1=(v:number)=>Math.round(v*10)/10;
+ for(const m of tick.men){
+  if(m.kind!=='receive'&&m.kind!=='intercept')continue;
+  const man={...m} as any,reach=(q:{time:number;x:number;y:number})=>arrivalTime(man,q)<=q.time+.12;
+  const F=samples.find(s=>s.time>=.1&&reach(s)),S=straight.find(reach)??straight.at(-1);
+  if(!F||!S)continue;
+  const group=m.intended&&b.mode==='pass'?'receiver':m.kind==='receive'?'receive':'intercept';
+  const k=(n:string)=>{steer[`${group}_${n}`]=(steer[`${group}_${n}`]??0)+1;};
+  if(Math.hypot(F.x-S.x,F.y-S.y)<2){k('same');continue;}
+  const dF=Math.hypot(m.aim.x-F.x,m.aim.y-F.y),dS=Math.hypot(m.aim.x-S.x,m.aim.y-S.y),dB=Math.hypot(m.aim.x-b.x,m.aim.y-b.y);
+  const cls=dF<=Math.min(dS,dB)?'forecast':dS<=dB?'straight':'ball';k(cls);
+  if(cls!=='forecast'&&(steer.examples?.length??0)<4)(steer.examples??=[]).push({t:r1(tick.time),man:m.id,role:m.role,kind:m.kind,group,mode:b.mode,
+   at:{x:r1(m.x),y:r1(m.y)},ball:{x:r1(b.x),y:r1(b.y),vx:r1(b.vx),vy:r1(b.vy)},glassIn:r1(turn.time),aim:{x:r1(m.aim.x),y:r1(m.aim.y)},
+   forecast:{x:r1(F.x),y:r1(F.y),t:r1(F.time)},straight:{x:r1(S.x),y:r1(S.y),t:r1(S.time)}});
+ }
+});
+setCall((t:any,teams:any[])=>{probe={};steer={};const call=callFor(t,teams)??{};return {...call,...(t.arm==='base'?{}:{mode:t.mode??t.arm}),...(t.glass?{glass:t.glass}:{})};});
 
 const r1=(x:number)=>Math.round(x*10)/10;
 export function read(runs:any[],_teams:any[],t:any){
@@ -80,6 +116,6 @@ export function read(runs:any[],_teams:any[],t:any){
  const goals=r.events.filter((e:any)=>e.kind==='goal').map((e:any)=>[r1(e.time),e.side]);
  const left=r.mode?.kind==='survival'?r.mode.departures.map((d:any)=>[d.side,d.status,r1(d.at??d.goal)]):undefined;
  const {lone,...m}=measure(r) as any;
- return {arm:t.arm,pair:t.pair,goals,left,m,lone,jar:jar(r),pin:pinball(r),rebounds:r.mode?.kind==='jar'?r.mode.rebounds:undefined,probe:t.arm==='jar'?probe:undefined,played:r1(r.played??r.duration)};
+ return {arm:t.arm,pair:t.pair,goals,left,m,lone,jar:jar(r),pin:pinball(r),rebounds:r.mode?.kind==='jar'?r.mode.rebounds:undefined,probe:t.arm==='jar'||t.mode==='jar'?probe:undefined,steer:process.env.STEER_PROBE==='1'&&(t.arm==='jar'||t.mode==='jar')?steer:undefined,played:r1(r.played??r.duration)};
 }
 setExtra(read);
