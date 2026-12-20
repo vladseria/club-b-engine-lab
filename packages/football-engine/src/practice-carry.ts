@@ -11,6 +11,8 @@ import {arrivalTime} from './practice-defense.js';
 import {duelChance} from './practice-challenge.js';
 import {perceive,daring} from './practice-perception.js';
 import {WORLD} from './world.js';
+import {LANE_READ} from './practice-lane-read.js';
+const REACTION_DEFENDER_REACTION=WORLD.reaction.defender.reaction.v;
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const GEOMETRY_CARRY_OWN_GOAL_DEPTH=WORLD.geometry.carry.ownGoalDepth.v;
 const GEOMETRY_CARRY_OWN_GOAL_WIDE=WORLD.geometry.carry.ownGoalWide.v;
@@ -136,6 +138,20 @@ export const dribbleConfidence=(p:PracticePlayer)=>clamp(p.traits.dribble*.45+p.
 export function readDribbleRoute(p:PracticePlayer,aim:Vec,players:PracticePlayer[],duelOpponent?:string):{contactRisk:number;nearbyChallenges:number;endPressure:number;opponent?:string}{
  const opponents=players.filter(q=>q.side!==p.side&&q.id!==duelOpponent),preview={...p};
  const gaps=new Map(opponents.map(q=>[q.id,distance(p,q)]));
+ // (lane-read study, lab only: practice-lane-read.ts `pursuit`) every opponent read as coming after him; null in every match
+ // the app plays, so the loop below is the read as it was
+ if(LANE_READ!==null&&LANE_READ.pursuit){
+  const chase=(q:PracticePlayer,at:Vec,t:number)=>{
+   const r=Math.min(t,REACTION_DEFENDER_REACTION),dx={x:q.x+q.vx*r,y:q.y+q.vy*r},gap=distance(at,dx);if(gap<1e-6)return 0;
+   const towards=clamp(((at.x-dx.x)*q.vx+(at.y-dx.y)*q.vy)/gap,-q.pace,q.pace),available=Math.max(0,t-REACTION_DEFENDER_REACTION);
+   const accelerating=Math.min(available,(q.pace-towards)/q.acceleration);
+   return Math.max(0,gap-Math.max(0,towards*accelerating+.5*q.acceleration*accelerating*accelerating+q.pace*(available-accelerating)));
+  };
+  for(let t=.1;t<=.6+1e-8;t+=.1){steerMotion(preview,aim,.1,p.pace*.72);for(const q of opponents)gaps.set(q.id,Math.min(gaps.get(q.id)!,chase(q,preview,t)));}
+  const distances=[...gaps.values()],endGap=Math.min(...opponents.map(q=>chase(q,preview,.6)));
+  let opponent:string|undefined,closest=Infinity;for(const [id,g] of gaps)if(g<closest){closest=g;opponent=id;}
+  return {contactRisk:clamp((1.8-Math.min(...distances))/1.35,0,1),nearbyChallenges:distances.filter(d=>d<2.8).length,endPressure:clamp((3.2-endGap)/2,0,1),opponent};
+ }
  for(let t=.1;t<=.6+1e-8;t+=.1){
   steerMotion(preview,aim,.1,p.pace*.72);
   for(const q of opponents){const look=Math.min(.3,t),gap=distance(preview,{x:q.x+q.vx*look,y:q.y+q.vy*look});gaps.set(q.id,Math.min(gaps.get(q.id)!,gap));}

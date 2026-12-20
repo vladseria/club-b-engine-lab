@@ -11,6 +11,7 @@ import {duelChance} from './practice-challenge.js';
 import {controlEdge} from './practice-reception.js';
 import {PASS_POINT} from './practice-receive.js';
 import {WORLD} from './world.js';
+import {LANE_READ,launchCalibrated} from './practice-lane-read.js';
 
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
 const depth=(p:PracticePlayer,x=p.x)=>p.side===0?x:L-x;
@@ -290,7 +291,9 @@ export function securePossessionOptions(p:PracticePlayer,players:PracticePlayer[
   // Own-goal danger separately prices the consequence of losing it here.
   if(o.kind==='pass'||o.kind==='through'||o.kind==='loft'){
    // (honest-reads round) the launch is read over his own estimate of when the ball is away, not his set time
-   const delay=releaseTime(p,o.aim,o.kind),blocked=launchRisk(p,o.aim,players,readKickHorizon(p,o.aim,o.kind),4,read);
+   const delay=releaseTime(p,o.aim,o.kind),blockRead=launchRisk(p,o.aim,players,readKickHorizon(p,o.aim,o.kind),4,read);
+   // (lane-read study, lab only: practice-lane-read.ts `launch`) the price on the measured line; null in every match the app plays
+   const blocked=LANE_READ!==null&&LANE_READ.launch?launchCalibrated(blockRead):blockRead;
    // (step-across round) a blocked kick is lost where he stands: priced as a loss there, as the pass's own risk is
    score-=blocked*(.8+safety.danger*.15+lossHere);
    const delivery=o.pass??o.loft;

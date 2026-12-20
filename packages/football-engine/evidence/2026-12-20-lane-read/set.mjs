@@ -19,6 +19,11 @@ export const ARMS={
  // (A/B 2) today's read with only the measured ceilings put on it (reach 0.44, keepers 0.55, body 0.36), worst opponent as
  // today: the pessimism at the top taken out, the low end left as it is (the owner's question on its own)
  capped:{shape:'capped',combine:'max'},
+ // (follow-up A/B 3) the calibrated set: the lane curve, the carry read with every opponent coming after him (pursuit,
+ // a mechanism), the block at the kick and the loft priced on their measured curves
+ set:{pursuit:true,launch:true,loft:true},
+ // the pursuit alone (today's lane, launch and loft reads): the carry read's mechanism on its own
+ pursuit:{lane:false,pursuit:true},
 };
 export function tasks(){
  const seeds=Number(process.env.LANE_SEEDS??4);

@@ -176,7 +176,7 @@ export function groundPassRisk(from:Vec,to:Vec,opponents:PracticePlayer[],speed:
  // (lane-read study, lab only: practice-lane-read.ts) the opt-in calibrated read: the same reach and body reads of the
  // same two points per opponent, priced on the measured curve and combined as the chance any of them gets there. Null
  // in every match the app plays, so the loop below is the read as it was.
- if(LANE_READ!==null){
+ if(LANE_READ!==null&&LANE_READ.lane){
   const c=LANE_READ;let none=1,worst=0;
   for(const p of opponents){
    const m=read?Math.max(-1,readerMargin(read,p,to)):0;

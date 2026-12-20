@@ -15,17 +15,31 @@
  *   body term  = capBody x clamp((bodyFar - b) / (bodyFar - 1), 0, 1), b = his body gap over its limit (today's body read)
  * `{}` is the study's curve; a lab arm may set any part. `combine: 'max'` keeps today's worst-opponent rule. `shape: 'capped'`
  * keeps today's ramps (reach m / 2, body 1 - b) and only puts the measured ceilings on them (cap, capGK, capBody): the
- * pessimism alone taken out, the low end left as it is. */
-export interface LaneReadInput {cap?:number;mid?:number;width?:number;capGK?:number;midGK?:number;widthGK?:number;capBody?:number;bodyFar?:number;combine?:'union'|'max';shape?:'curve'|'capped'}
-export interface LaneRead {cap:number;mid:number;width:number;capGK:number;midGK:number;widthGK:number;capBody:number;bodyFar:number;combine:'union'|'max';shape:'curve'|'capped'}
+ * pessimism alone taken out, the low end left as it is.
+ *
+ * (follow-up, 20 Dec: the calibrated set) more parts, each opt-in, the lane curve on unless `lane: false`:
+ *  - `pursuit`: the carry's route read (practice-carry.ts readDribbleRoute: the man he meets, the challenges near the route,
+ *    the pressure at its end) reads every opponent as COMING AFTER him: on his momentum for a defender's reaction
+ *    (0.22 s, the lane read's), then at his own acceleration to his own pace towards where the carrier then is. Today
+ *    it moves each opponent on his momentum for at most 0.3 s and then freezes him, so a presser 3 m away who will be on
+ *    the carrier in 0.4 s reads as no contact (a mechanism, not a curve: the take-on's read of the route's next man uses
+ *    it too);
+ *  - `launch`: the price of a kick blocked at his feet (practice-possession.ts securePossessionOptions) on the measured
+ *    line: min(read, 0.12 + 0.2 x read) (read 0.1 -> 0.1, 0.5 -> 0.22, 1 -> 0.32; blocked 15%, 21%, 31% measured);
+ *  - `loft`: the loft's delivery read in its valuation (practice-loft.ts loftOption) on the measured curve: 0.22 up to a
+ *    read of 0.4, rising to 0.58 at 0.55 (lofts the read calls free are cut out 22% of the time); a read of 1 (beyond his
+ *    power, or certain) stays 1. */
+export interface LaneReadInput {cap?:number;mid?:number;width?:number;capGK?:number;midGK?:number;widthGK?:number;capBody?:number;bodyFar?:number;combine?:'union'|'max';shape?:'curve'|'capped';lane?:boolean;pursuit?:boolean;launch?:boolean;loft?:boolean}
+export interface LaneRead {cap:number;mid:number;width:number;capGK:number;midGK:number;widthGK:number;capBody:number;bodyFar:number;combine:'union'|'max';shape:'curve'|'capped';lane:boolean;pursuit:boolean;launch:boolean;loft:boolean}
 /** The study's curve (fitted on run 2's strike-time margins: evidence/2026-12-20-lane-read/fit.mjs CAL). */
-export const LANE_READ_CURVE:LaneRead={cap:.44,mid:.45,width:.33,capGK:.55,midGK:.6,widthGK:.5,capBody:.36,bodyFar:1.6,combine:'union',shape:'curve'};
+export const LANE_READ_CURVE:LaneRead={cap:.44,mid:.45,width:.33,capGK:.55,midGK:.6,widthGK:.5,capBody:.36,bodyFar:1.6,combine:'union',shape:'curve',lane:true,pursuit:false,launch:false,loft:false};
 export let LANE_READ:LaneRead|null=null;
 const NUMBERS=['cap','mid','width','capGK','midGK','widthGK','capBody','bodyFar'] as const;
 export function validateLaneRead(x:unknown):LaneRead{
  if(!x||typeof x!=='object'||Array.isArray(x))throw Error('laneRead must be an object.');
  const o=x as Record<string,unknown>,r:LaneRead={...LANE_READ_CURVE};
  for(const k of Object.keys(o)){
+  if(k==='lane'||k==='pursuit'||k==='launch'||k==='loft'){if(typeof o[k]!=='boolean')throw Error(`laneRead.${k} must be true or false.`);(r as unknown as Record<string,boolean>)[k]=o[k] as boolean;continue;}
   if(k==='shape'){if(o.shape!=='curve'&&o.shape!=='capped')throw Error('laneRead.shape must be curve or capped.');r.shape=o.shape;continue;}
   if(k==='combine'){if(o.combine!=='union'&&o.combine!=='max')throw Error('laneRead.combine must be union or max.');r.combine=o.combine;continue;}
   if(!(NUMBERS as readonly string[]).includes(k))throw Error(`Unknown laneRead part ${k}.`);
@@ -44,3 +58,7 @@ export function calibratedOpponent(c:LaneRead,margin:number,body:number,keeper:b
  const b=c.capBody*Math.min(1,Math.max(0,(c.bodyFar-body)/(c.bodyFar-1)));
  return reach>b?reach:b;
 }
+/** (the calibrated set) the price of a kick blocked at his feet, on the measured line. */
+export const launchCalibrated=(read:number)=>Math.min(read,.12+.2*read);
+/** (the calibrated set) the loft's own risk, on the measured curve; 1 stays 1. */
+export const loftCalibrated=(risk:number)=>risk>=.999?1:.22+.36*Math.min(1,Math.max(0,(risk-.4)/.15));
