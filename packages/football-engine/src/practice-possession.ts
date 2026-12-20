@@ -19,7 +19,7 @@ const CHALLENGE_REACH=WORLD.contact.challenge.reach.v;
  * defender's own test). A man facing a shielded ball and not closing counts from 1 m, as before (counting him from 2.2 m
  * too held a man shielding at the corner flag for 81 s; the review, REVIEW-LEAGUE-FIX.md B1). Men chose a kick read as
  * 10% caught and were tackled a median 0.25 s later. false = the engine as it was (the proof build). */
-export const CAUGHT_WHEN_ABLE=false;
+export const CAUGHT_WHEN_ABLE=true;
 /** closing on him at more than this (m/s) is going in now */
 const CLOSING_NOW=.5;
 
