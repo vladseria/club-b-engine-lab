@@ -57,7 +57,7 @@ import type {GlassInput,SightInput} from './practice-walls.js';
 import {Departures,SURVIVAL_FLOOR,smallSideRoles,creditedScorer} from './practice-departures.js';
 import type {DepartureMark} from './practice-departures.js';
 import {validateMode} from './practice-modes.js';
-import {glassPass,glassSelfPass,seesGlass,pricingToward,glassAlternatives,GLASS_PROBE,STEER_PROBE} from './practice-glass.js';
+import {glassPass,glassSelfPass,seesGlass,pricingToward,glassAlternatives,GLASS_PROBE,STEER_PROBE,SELF_PUSH} from './practice-glass.js';
 import type {SteerRecord} from './practice-glass.js';
 import type {MatchMode,ModeRecord} from './practice-modes.js';
 import {assignSupport,complementarySupportAim,SupportPlan,SupportContext} from './practice-support.js';
@@ -369,7 +369,7 @@ export function practiceOptions(p:PracticePlayer,players:PracticePlayer[],runnin
  const duel=feintOptions(p,players,lastFeint,time,laneRisk)[0];if(duel)options.push(duel);
  // (Inside the Jar, practice-glass.ts) or a knock off the glass past the man in front, to run onto, when he sees it: one
  // option at most, priced as a pass to himself, beside his take-on and his carries
- if(WALLS!==null&&seesGlass(p,'self',time)){const self=glassSelfPass(p,players,WALLS,laneRisk,glassBase??passPricing(p,p,players,false,p),{support,time});if(self)options.push(self);}
+ if(WALLS!==null&&seesGlass(p,'self',time)){const self=glassSelfPass(p,players,WALLS,laneRisk,glassBase??passPricing(p,p,players,false,p),{support,time});if(self)options.push(SELF_PUSH?{...self,score:self.score+SELF_PUSH}:self);}
  return securePossessionOptions(p,players,options,laneRisk);
 }
 // (B2) the duel's odds live with the challenge model, where the carrier's own read of them can use them too

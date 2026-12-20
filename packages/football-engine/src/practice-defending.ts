@@ -482,6 +482,12 @@ export function balancePoint(tactics:Tactics,ref:Vec,defending:Side,squeeze=0):V
  return {x:world(defending,Math.max(BALANCE_FLOOR,dd)),y:-(Math.sign(ref.y)||1)*BALANCE_Y[tactics.width]};
 }
 /** Who has whom (and who covers, who balances): each defender's own choice on his own picture, through calls. */
+/** (Survival, 20 Dec; measurement only, never set in a match the app plays) A side's only outfielder's choice in solveMen:
+ * every target he weighed (its kind, weight, his cost to take it, what leaving it costs), the free best, what he held, what
+ * he took and by which rule (free: the best for the team; kept: his commitment kept his job; pinned: a fresh exchange). */
+export interface LoneRead {time:number;id:string;lean:number;chase:number;targets:{id:string;kind:string;weight:number;unowned:number;cost:number}[];free:string;current?:string;result:string;branch:string}
+export let LONE_PROBE:null|((r:LoneRead)=>void)=null;
+export function setLoneProbe(f:typeof LONE_PROBE){LONE_PROBE=f;}
 export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
  const {players,defending,attacking,tactics,time,available,fixed,busy}=input;
  const fresh=!input.memory||input.memory.attacking!==attacking||input.memory.side!==defending;
@@ -585,6 +591,8 @@ export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
   const unowned=targets.map(t=>t.unowned+SHIFT);
   const order=targets.map((_,k)=>k).sort((a,b)=>targets[b].weight-targets[a].weight||targets[a].id.localeCompare(targets[b].id));
   const me=choosing.findIndex(p=>p.id===d.id);
+  // (measurement only: LONE_PROBE, the lab row's) what a side's only outfielder weighed and why he took what he took
+  const loneRead=(branch:string,result:string):LoneRead=>({time,id:d.id,lean:loneLean(d),chase,targets:targets.map((t,k)=>({id:t.id,kind:t.r?t.r.matter:t.id,weight:t.weight,unowned:t.unowned,cost:cost[me]?.[k]??NaN})),free:free.row,current:memory.men[d.id]?.target,result,branch});
   const best=(lock:string|undefined)=>{
    let top=Infinity,row='';const used=new Array(choosing.length).fill(false);
    const search=(n:number,acc:number,mine:string)=>{
@@ -606,7 +614,7 @@ export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
   let row=free.row;
   const mine=targets.find(t=>t.id===current);
   // (threat round) an exchange just made around the man on the ball stands while he still has it
-  if(current&&mine&&(memory.men[d.id]?.pin??-Infinity)>time&&memory.focus===focus)return current;
+  if(current&&mine&&(memory.men[d.id]?.pin??-Infinity)>time&&memory.focus===focus){if(LONE_PROBE!==null&&input.lone)LONE_PROBE(loneRead('pinned',current));return current;}
   if(current&&row!==current&&mine){
    // (threat round) commitment. Within his window a switch must clearly pay (COMMIT_GAIN) unless something real
    // changes (then SWITCH_GAIN): a new ball (focus), an exchange (his man past him, two runners crossing), or a man
@@ -626,6 +634,7 @@ export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
   // (threat round) a role not on offer this look (no cover point while the ball is loose, a man on the cover spot) is
   // kept while nothing else needs him: he is a free man for this look, not a man who has given up his job
   if(current&&!mine&&isRole(current)&&!row)row=current;
+  if(LONE_PROBE!==null&&input.lone)LONE_PROBE(loneRead(row===free.row?'free':row===current?'kept':'other',row));
   return row;
  };
  // Desync duplicates (defending-close round): two of us on the same man who is

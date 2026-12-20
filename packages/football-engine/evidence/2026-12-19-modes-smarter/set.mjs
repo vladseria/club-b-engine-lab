@@ -14,6 +14,9 @@ export const GLASS_ARMS={base:null,jar:{},k75:{keep:.75,slide:.85},k85:{keep:.85
 export const SIGHT_ARMS={base:null,jar:{},see3:{from:3,to:9},see3t8:{from:3,to:8}};
 export function tasks(){
  const l0=lTasks().filter(t=>t.block==='L'&&t.n===0).filter((_,pi)=>pi%9!==8);
+ // (20 Dec, the two open items) With MODES_ARMS=open: base, Survival (the lone defender's probe), the Jar, and the Jar with
+ // every self-pass the men have pushed to the top of their list (a lab experiment: what really becomes of them)
+ if(process.env.MODES_ARMS==='open')return l0.flatMap(t=>[['base',{}],['survival',{mode:'survival'}],['jar',{mode:'jar'}],['jarpush',{mode:'jar',selfPush:1}]].map(([arm,x])=>({...t,id:`MS:${t.pair}:${arm}`,block:'MS',arm,...x})));
  if(process.env.MODES_ARMS==='sight')return l0.flatMap(t=>Object.entries(SIGHT_ARMS).map(([arm,s])=>({...t,id:`MS:${t.pair}:${arm}`,block:'MS',arm,
   ...(s?{mode:'jar'}:{}),...(s&&s.from!==undefined?{sight:s}:{})})));
  if(process.env.MODES_ARMS==='glass')return l0.flatMap(t=>Object.entries(GLASS_ARMS).map(([arm,g])=>({...t,id:`MS:${t.pair}:${arm}`,block:'MS',arm,

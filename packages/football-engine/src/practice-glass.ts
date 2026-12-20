@@ -191,6 +191,10 @@ export let GLASS_PROBE:null|((probe:GlassProbe)=>void)=null;
 export interface SteerRecord {id:string;side:number;role:string;x:number;y:number;vx:number;vy:number;pace:number;acceleration:number;aim:Vec;kind:string;intended:boolean}
 export let STEER_PROBE:null|((tick:{time:number;ball:MovingBall;men:SteerRecord[]})=>void)=null;
 export function setSteerProbe(f:typeof STEER_PROBE){STEER_PROBE=f;}
+/** (20 Dec; a lab experiment only, never set in a match the app plays) added to every self-pass's value, so the men play
+ * the ones they have and the lab sees what really becomes of them against what they were priced at. 0: nothing. */
+export let SELF_PUSH=0;
+export function setSelfPush(v:number){SELF_PUSH=v;}
 export function setGlassProbe(f:typeof GLASS_PROBE){GLASS_PROBE=f;}
 /** The honest glass options at this decision (glassPass to each team-mate whose straight pass is in `available`, and
  * glassSelfPass), each with whether his vision shows it now (seesGlass). Pure: reads, never changes the match. */

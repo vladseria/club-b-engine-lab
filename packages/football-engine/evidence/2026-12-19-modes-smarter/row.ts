@@ -18,7 +18,8 @@
 import {setCall,setExtra} from '../2026-10-21-engine-as-data/parity';
 import {callFor} from '../2026-11-02-tiredness-calibration/row';
 import {measure,jar,pinball} from './measure';
-import {setGlassProbe,setSteerProbe} from '../../src/practice-glass';
+import {setGlassProbe,setSteerProbe,setSelfPush} from '../../src/practice-glass';
+import {setLoneProbe} from '../../src/practice-defending';
 import {flightSamples} from '../../src/practice-flight';
 import {arrivalTime} from '../../src/practice-arrival';
 import {WORLD} from '../../src/world';
@@ -35,6 +36,8 @@ if(process.env.GLASS_PROBE==="1")setGlassProbe(g=>{
  const banks=g.banks,seen=banks.filter(b=>b.seen),risk=c.pass?.risk??Infinity;
  const better=(b:{o:any})=>b.o.score>c.score,safer=(b:{o:any})=>(b.o.pass?.risk??1)<risk;
  count('n',rd);count(`${cat}N`,rd);
+ // (20 Dec) the self-passes he played, at what risk they were priced
+ if(cat==='self'&&Number.isFinite(c.pass?.risk)){probe.selfChosen=(probe.selfChosen??0)+1;probe.selfChosenRisk=(probe.selfChosenRisk??0)+c.pass.risk;}
  count('avail',rd,banks.length>0);count('availSeen',rd,seen.length>0);
  count('better',rd,banks.some(better));count('betterSeen',rd,seen.some(better));
  // better than every option he had (the best one, not only the one his choice landed on)
@@ -108,7 +111,25 @@ if(process.env.STEER_PROBE==='1')setSteerProbe(tick=>{
    forecast:{x:r1(F.x),y:r1(F.y),t:r1(F.time)},straight:{x:r1(S.x),y:r1(S.y),t:r1(S.time)}});
  }
 });
-setCall((t:any,teams:any[])=>{probe={};steer={};const call=callFor(t,teams)??{};return {...call,...(t.arm==='base'?{}:{mode:t.mode??t.arm}),...(t.glass?{glass:t.glass}:{}),...(t.sight?{sight:t.sight}:{})};});
+// (20 Dec, the lone defender) only when asked (LONE_PROBE=1): each choice the marking solver makes for a side's only
+// outfielder, by his make (calc: lean -0.25 or less; chase: 0.25 or more; mid): by which rule (free, kept, pinned), what
+// he took and what was best for the team, whether the cover was on offer, the benefit of each (weight x (what leaving it
+// costs - what taking it costs him)), and how often the ball's man was taken while the cover was better for the team.
+let loneSolve:any={};
+if(process.env.LONE_PROBE==='1')setLoneProbe(r=>{
+ const type=r.lean<=-.25?'calc':r.lean>=.25?'chase':'mid',k=(n:string,v=1)=>{if(Number.isFinite(v))loneSolve[`${type}_${n}`]=(loneSolve[`${type}_${n}`]??0)+v;};
+ const kindOf=(id?:string)=>{const t=r.targets.find(x=>x.id===id);return t?(t.id==='#cover'?'cover':t.id==='#balance'?'balance':t.kind):'none';};
+ const benefit=(t:{weight:number;unowned:number;cost:number})=>t.weight*(t.unowned-t.cost);
+ k('n');k(`b_${r.branch}`);k(`r_${kindOf(r.result)}`);k(`f_${kindOf(r.free)}`);
+ const cover=r.targets.find(t=>t.id==='#cover'),ball=r.targets.find(t=>t.kind==='ball');
+ if(cover){k('coverOn');k('coverBenefit',benefit(cover));}
+ if(ball){k('ballOn');k('ballBenefit',benefit(ball));k('ballWeight',ball.weight);k('ballCost',ball.cost);}
+ if(cover&&ball){k('both');if(benefit(cover)>benefit(ball))k('coverBetter');if(r.result===ball.id&&kindOf(r.free)==='cover')k('ballKeptOverCover');}
+ if(r.chase!==1)k('leaned');
+ if((loneSolve.examples?.length??0)<3&&cover&&ball&&r.result===ball.id&&type==='calc')(loneSolve.examples??=[]).push({t:Math.round(r.time*10)/10,lean:r.lean,branch:r.branch,free:kindOf(r.free),
+  ball:{w:+ball.weight.toFixed(2),u:+ball.unowned.toFixed(2),c:+ball.cost.toFixed(2)},cover:{w:+cover.weight.toFixed(2),u:+cover.unowned.toFixed(2),c:+cover.cost.toFixed(2)}});
+});
+setCall((t:any,teams:any[])=>{probe={};steer={};loneSolve={};setSelfPush(t.selfPush??0);const call=callFor(t,teams)??{};return {...call,...(t.arm==='base'?{}:{mode:t.mode??t.arm}),...(t.glass?{glass:t.glass}:{}),...(t.sight?{sight:t.sight}:{})};});
 
 const r1=(x:number)=>Math.round(x*10)/10;
 export function read(runs:any[],_teams:any[],t:any){
@@ -117,6 +138,6 @@ export function read(runs:any[],_teams:any[],t:any){
  const goals=r.events.filter((e:any)=>e.kind==='goal').map((e:any)=>[r1(e.time),e.side]);
  const left=r.mode?.kind==='survival'?r.mode.departures.map((d:any)=>[d.side,d.status,r1(d.at??d.goal)]):undefined;
  const {lone,...m}=measure(r) as any;
- return {arm:t.arm,pair:t.pair,goals,left,m,lone,jar:jar(r),pin:pinball(r),rebounds:r.mode?.kind==='jar'?r.mode.rebounds:undefined,probe:t.arm==='jar'||t.mode==='jar'?probe:undefined,steer:process.env.STEER_PROBE==='1'&&(t.arm==='jar'||t.mode==='jar')?steer:undefined,played:r1(r.played??r.duration)};
+ return {arm:t.arm,pair:t.pair,goals,left,m,lone,jar:jar(r),pin:pinball(r),rebounds:r.mode?.kind==='jar'?r.mode.rebounds:undefined,probe:t.arm==='jar'||t.mode==='jar'?probe:undefined,steer:process.env.STEER_PROBE==='1'&&(t.arm==='jar'||t.mode==='jar')?steer:undefined,loneSolve:process.env.LONE_PROBE==='1'&&t.arm==='survival'?loneSolve:undefined,played:r1(r.played??r.duration)};
 }
 setExtra(read);
