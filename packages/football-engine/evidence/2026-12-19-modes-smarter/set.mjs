@@ -15,8 +15,6 @@ export const SIGHT_ARMS={base:null,jar:{},see3:{from:3,to:9},see3t8:{from:3,to:8
 export function tasks(){
  // (20 Dec, the Survival stall on the merged build, test branch only) MODES_ARMS=survival4: Survival alone at block L's seeds 0-3
  // (the same 64 pairings at each), 256 matches
- // MODES_ARMS=modes4: Survival and the Jar at block L's seeds 0-3, 512 matches (the corner step's check)
- if(process.env.MODES_ARMS==='modes4'){const L=lTasks().filter(t=>t.block==='L');return [0,1,2,3].flatMap(n=>L.filter(t=>t.n===n).filter((_,pi)=>pi%9!==8).flatMap(t=>['survival','jar'].map(m=>({...t,id:`MS:${t.pair}:${n}:${m}`,block:'MS',arm:m,mode:m}))));}
  if(process.env.MODES_ARMS==='survival4'){const L=lTasks().filter(t=>t.block==='L');return [0,1,2,3].flatMap(n=>L.filter(t=>t.n===n).filter((_,pi)=>pi%9!==8).map(t=>({...t,id:`MS:${t.pair}:${n}:survival`,block:'MS',arm:'survival',mode:'survival'})));}
  const l0=lTasks().filter(t=>t.block==='L'&&t.n===0).filter((_,pi)=>pi%9!==8);
  // (20 Dec, the two open items) With MODES_ARMS=open: base, Survival (the lone defender's probe), the Jar, and the Jar with
