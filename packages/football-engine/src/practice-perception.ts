@@ -64,7 +64,7 @@ const SKILLS_TRAITS_RISK_WEIGHT=WORLD.skills.traits.riskWeight.v;
  * same inputs give the same match; a misread persists while the situation
  * holds (a few metres, about a second) and changes as it changes, instead of
  * flickering from one tick to the next. */
-export type Read='arrival'|'lane'|'block'|'pressure'|'shot'|'race'|'carry'|'keeper'|'threat'|'numbers'|'loss'|'sight'|'trigger'|'glass';
+export type Read='arrival'|'lane'|'block'|'pressure'|'shot'|'race'|'carry'|'keeper'|'threat'|'numbers'|'loss'|'sight'|'trigger';
 /** A player as the layer reads him. Missing skills or traits (bare test
  * stubs, never a real roster) read as a perfect reader of typical temperament. */
 export interface Reader {id:string;side?:number;skills?:Partial<{reading:number;passing:number;finishing:number;control:number;keeping:number;defending:number}>;traits?:Partial<{risk:number;dribble:number;discipline:number;engagement:number;audacity:number}>}

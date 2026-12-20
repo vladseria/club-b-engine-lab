@@ -55,10 +55,6 @@ export interface ReplayHeader {
   * replays, quick matches). The whistle's second is NOT here (it would say at kickoff whether an attack was on at
   * 7:30): read it from the `half` event (halfTime below). */ interval?:number;
  teams:[ReplayTeam,ReplayTeam];players:ReplayPlayer[];
- /** (friendly modes, 19 Dec) the match was played in a mode: 'jar' (Inside the Jar: glass on all four lines, nothing goes
-  * out) or 'survival' (whoever scores leaves the pitch for good, so a side's count shrinks: frames then hold fewer
-  * positions, each named by `l`). Absent from every other replay, so the version stays 2. */
- mode?:'jar'|'survival';
 }
 /** One frame: t ms; p = [x, y, angle] per player; b = ball [x, y, z]; o = ball
  * owner (index or -1: the carrier, else the restart taker, else the keeper
@@ -106,15 +102,7 @@ export interface ReplaySwitch {k:'score'|'margin'|'half'|'always';st?:string;n?:
 /** Style moments (styles as identities, slice 2, from 22 Oct; lib/ballers/style-moments.ts): mo = the moments that end
  * at this event (a Short side's one-touch move, a Counter side's surge and what came of it). Optional, so the version
  * stays 2. */
-/** (headcount windows; friendly modes, from 19 Dec) on a `headcount` event (a = the man): c 'j' he came on as an extra man or
- * 'l' he left, on 1 he is on the pitch after it, g 1 a leave for good (Survival: he scored). With g, `on` 1 and `st` he
- * scored and STAYS, as the rule says: st 'k' a keeper, 'f' his side's last outfielder. The frame at the same instant is a
- * cut whose `l` already counts him in or out. Absent from every other replay. */
-export interface ReplayHeadcount {c:'j'|'l';on?:1;g?:1;st?:'k'|'f'}
-/** A Survival leave: he went off for good (not a scorer who stays, not a headcount window). */
-export const leftForGood=(e:Pick<ReplayEvent,'k'|'hc'>)=>e.k==='headcount'&&!!e.hc?.g&&!e.hc.on;
-export interface ReplayEvent {t:number;k:string;x:string;a?:number;g?:number;s?:0|1;lt?:number;rk?:string;sh?:{o:[number,number];a:[number,number]};sb?:ReplaySub;sw?:ReplaySwitch;q?:number;sk?:1|2|3;mo?:StyleMark[];ij?:ReplayInjury;st?:ReplayState;hc?:ReplayHeadcount;
- /** (Inside the Jar, from 19 Dec) a pass played off the glass on purpose: p to a team-mate (g), s to himself past his man. */ bk?:'p'|'s'}
+export interface ReplayEvent {t:number;k:string;x:string;a?:number;g?:number;s?:0|1;lt?:number;rk?:string;sh?:{o:[number,number];a:[number,number]};sb?:ReplaySub;sw?:ReplaySwitch;q?:number;sk?:1|2|3;mo?:StyleMark[];ij?:ReplayInjury;st?:ReplayState}
 /** `end` (the last chunk only, from the half-time build): when the whistle really went (`played`, s) and the clock's full
  * time (`fullTime`, s: the second half's kick + a full half, or the match length), present when either differs from the
  * match length. It used to be in the header, which is readable from kickoff, so it told a viewer at kickoff how long
@@ -168,9 +156,7 @@ const lerpAngle=(a:number,b:number,k:number)=>{let d=(b-a)%(2000*Math.PI);if(d>1
 export function sample(frames:ReplayFrame[],t:number){
  const i=Math.max(0,frameAt(frames,t)),a=frames[i],b=frames[i+1];
  const k=!b||b.c||b.t===a.t?0:Math.min(1,Math.max(0,(t-a.t)/(b.t-a.t)));
- // never read the next frame when not blending toward it: across a cut it may hold a different number of men (the
- // headcount trial's fix, HEADCOUNT.md §2; lerp(a,a,0) is a, so every older replay samples exactly as before)
- const other=k===0?a:b!;
+ const other=b??a;
  return {
   players:a.p.map((p,j)=>({x:lerp(p[0],other.p[j][0],k)/100,y:lerp(p[1],other.p[j][1],k)/100,a:lerpAngle(p[2],other.p[j][2],k)/1000})),
   ball:{x:lerp(a.b[0],other.b[0],k)/100,y:lerp(a.b[1],other.b[1],k)/100,z:lerp(a.b[2],other.b[2],k)/100},
@@ -227,12 +213,4 @@ export function ideaOutcome(m:{side:number;t:number;ended_at:number|null;progres
 export const COMMENTARY_KINDS=new Set(['start','goal','shot','save','block','foul','offside','half','end','beat','tackle','turnover','feint','clearance','substitution']);
 /** Who is on the pitch at a frame: player index per position. */
 export const onPitch=(l:number[]|null|undefined)=>l??[0,1,2,3,4,5,6,7,8,9];
-/** Each man's lineup slot for the match (0 the keeper): a starter's from the header, a substitute's the slot of the man
- * he replaced (nobody comes back on, so one slot each). For a frame that is not the plain ten (a Survival side a man
- * short), where a position no longer says the slot. */
-export function slotsOf(header:Pick<ReplayHeader,'players'>,events:readonly Pick<ReplayEvent,'k'|'a'|'g'>[]):Map<number,number>{
- const slot=new Map(header.players.filter(p=>!p.bench&&p.slot>=0).map(p=>[p.i,p.slot]));
- for(const e of events)if(e.k==='substitution'&&e.a!==undefined&&e.g!==undefined&&slot.has(e.g))slot.set(e.a,slot.get(e.g)!);
- return slot;
-}
 export const mmss=(seconds:number)=>{const s=Math.max(0,Math.floor(seconds));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;};
