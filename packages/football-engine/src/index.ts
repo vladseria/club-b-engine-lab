@@ -15,8 +15,6 @@ import {validateTacticsSwitches} from './practice-switch.js';
 import type {TacticsSwitch} from './practice-switch.js';
 import {validateInjuries} from './practice-injuries.js';
 import type {InjuryInput} from './practice-injuries.js';
-import {validateLaneRead} from './practice-lane-read.js';
-import type {LaneReadInput} from './practice-lane-read.js';
 export {ENGINE_BUILD};
 export const ENGINE_VERSION = PRACTICE_VERSION;
 export const INPUT_SCHEMA_VERSION = 1 as const;
@@ -55,8 +53,6 @@ interface CommonInput {
  tacticsSwitches?: TacticsSwitch[];
  /** Opt-in injuries (practice-injuries.ts, Bebe's showcase; matches only). Omitted, or on: false, changes nothing. */
  injuries?: InjuryInput;
- /** (lane-read study, lab only) Opt-in calibrated lane read (practice-lane-read.ts; matches only). Omitted changes nothing. */
- laneRead?: LaneReadInput;
 }
 export interface MatchInput extends CommonInput {kind: 'match'}
 export interface TrainingInput extends CommonInput {kind: 'training'; setup: TrainingSetup}
@@ -94,9 +90,7 @@ export function createSimulationRequest(input: SimulationInput): SimulationReque
  if(switches.some(s=>s.slots)&&(input.playbook||input.playbooks?.length))throw Error('A switch that moves men to new slots cannot run with slot-addressed plans drawn for the old places.');
  const injuries=input.injuries===undefined?undefined:validateInjuries(input.injuries,input.fixture);
  if(injuries&&input.kind!=='match')throw Error('Injuries belong to matches.');
- const laneRead=input.laneRead===undefined?undefined:validateLaneRead(input.laneRead);
- if(laneRead&&input.kind!=='match')throw Error('The lane read key belongs to matches.');
- const normalized: NormalizedInput={kind:input.kind,fixture:structuredClone(input.fixture),durationSeconds,record:input.record??true,policy:input.policy??'coordinated',substitutions:input.substitutions??'none',...(input.kind==='training'?{setup:structuredClone(input.setup)}:{}),...(input.coaching?{coaching:structuredClone(input.coaching)}:{}),...(input.playbook?{playbook:structuredClone(input.playbook)}:{}),...(input.playbooks?{playbooks:structuredClone(input.playbooks)}:{}),...(orders.length?{substitutionOrders:orders}:{}),...(switches.length?{tacticsSwitches:switches}:{}),...(injuries?{injuries}:{}),...(laneRead?{laneRead}:{})} as NormalizedInput;
+ const normalized: NormalizedInput={kind:input.kind,fixture:structuredClone(input.fixture),durationSeconds,record:input.record??true,policy:input.policy??'coordinated',substitutions:input.substitutions??'none',...(input.kind==='training'?{setup:structuredClone(input.setup)}:{}),...(input.coaching?{coaching:structuredClone(input.coaching)}:{}),...(input.playbook?{playbook:structuredClone(input.playbook)}:{}),...(input.playbooks?{playbooks:structuredClone(input.playbooks)}:{}),...(orders.length?{substitutionOrders:orders}:{}),...(switches.length?{tacticsSwitches:switches}:{}),...(injuries?{injuries}:{})} as NormalizedInput;
  return {schemaVersion:INPUT_SCHEMA_VERSION,engineBuild:ENGINE_BUILD,input:normalized};
 }
 
@@ -106,7 +100,7 @@ export function runSimulation(request: SimulationRequest, progress?: Progress): 
  if(request.engineBuild!==ENGINE_BUILD)throw Error('This match requires a different football engine build.');
  const snapshot=createSimulationRequest(request.input),input=snapshot.input;
  // A match plays out the attack in progress at full time (practice-match.ts attackAtFullTime); training ends on the clock.
- const result=simulatePractice(input.fixture,input.durationSeconds,progress,input.record,{policy:input.policy,substitutions:input.substitutions,...(input.kind==='match'?{lastAttack:true}:{}),...(input.kind==='training'?{trainingSetup:input.setup}:{}),...(input.coaching?{coaching:input.coaching}:{}),...(input.playbook?{playbook:input.playbook}:{}),...(input.playbooks?{playbooks:input.playbooks}:{}),...(input.substitutionOrders?{substitutionOrders:input.substitutionOrders}:{}),...(input.tacticsSwitches?{tacticsSwitches:input.tacticsSwitches}:{}),...(input.injuries?.on?{injuries:input.injuries}:{}),...(input.laneRead?{laneRead:input.laneRead}:{})});
+ const result=simulatePractice(input.fixture,input.durationSeconds,progress,input.record,{policy:input.policy,substitutions:input.substitutions,...(input.kind==='match'?{lastAttack:true}:{}),...(input.kind==='training'?{trainingSetup:input.setup}:{}),...(input.coaching?{coaching:input.coaching}:{}),...(input.playbook?{playbook:input.playbook}:{}),...(input.playbooks?{playbooks:input.playbooks}:{}),...(input.substitutionOrders?{substitutionOrders:input.substitutionOrders}:{}),...(input.tacticsSwitches?{tacticsSwitches:input.tacticsSwitches}:{}),...(input.injuries?.on?{injuries:input.injuries}:{})});
  return {...snapshot,engineVersion:ENGINE_VERSION,result};
 }
 export function runMatch(input: Omit<MatchInput, 'kind'>, progress?: Progress): SimulationRun {

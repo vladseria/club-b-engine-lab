@@ -58,13 +58,6 @@ import {duelGeometry,readDuel,resolveDuel,shieldTouch,turnTouch,dangerAt,TURNED_
 import {carryPace,captureControl,faceControl,steerControl,advanceControl,receivingContact,cushionControl,controlReleaseAvailable,controlStrikeReady,strikeControl,rollControlRemainder,deflectBodyBall,TouchControl,ControlContact} from './practice-control.js';
 import {READ_EVERY,READ_MARGIN,LATE_MARGIN,readHorizon,ballArrival,meetingSpeed,projectOpponents,receptionRoom,roomLate,touchTime,touchCost,firstTimeCost,projectMates,sameIntention,lateStrike,strikeLoad,READ_KEEP,ROOM_DROP,SWITCH_DEADLINE,SHAPE_MIN,LATE_POINTS,FT_PASSING,FT_FINISHING,PLAN_KEEP,COMMIT_GRACE,LANE_CLOSED,type MateJob} from './practice-receive.js';
 import {WORLD} from './world.js';
-import {LANE_PROBE} from './practice-lane-probe.js';
-export {setLaneProbe} from './practice-lane-probe.js';
-import {LANE_READ,validateLaneRead,raiseLaneRead,lowerLaneRead} from './practice-lane-read.js';
-export {LANE_READ_CURVE,raiseLaneRead,lowerLaneRead} from './practice-lane-read.js';
-/** (lane-read study, lab only) the calibrated read in force, for the probe's rows; null in every match the app plays. */
-export function currentLaneRead(){return LANE_READ;}
-import type {LaneReadInput} from './practice-lane-read.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const BALL_KICK_SHOT_BASE=WORLD.ball.kick.shotBase.v;
 const BALL_KICK_SHOT_PER=WORLD.ball.kick.shotPer.v;
@@ -392,16 +385,7 @@ export function throwIntoMan(p:Vec,aim:Vec,men:readonly (Vec&{vx?:number;vy?:num
 }
 export function foulRestartFor(attacking:Side,spot:Vec):'penalty'|'freeKick'{const x=depth(attacking,spot.x);return x>=(L-BOX_DEPTH)&&x<=L&&Math.abs(spot.y)<=BOX_HALF?'penalty':'freeKick';}
 
-/** (lane-read study, lab only: practice-lane-read.ts) A match with the opt-in `laneRead` key is played with the calibrated
- * read up for exactly its own length: raised here, lowered in `finally` whatever happens (the whole match is this one
- * synchronous call). Every other match goes straight through with nothing set. */
-export function simulatePractice(...args:Parameters<typeof playPractice>):PracticeResult{
- const lane=args[4]?.laneRead;
- if(lane===undefined)return playPractice(...args);
- raiseLaneRead(validateLaneRead(lane));
- try{return playPractice(...args);}finally{lowerLaneRead();}
-}
-function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(seconds:number)=>void,record=true,options:{policy?:'classic'|'coordinated';substitutions?:'none'|'planned';initialRestart?:{kind:RestartKind;side:Side;spot:Vec};playbook?:PlaybookConfig;playbooks?:PlaybookConfig[];trainingSetup?:TrainingSetup;coaching?:CoachingIntent;substitutionOrders?:SubstitutionOrder[];tacticsSwitches?:TacticsSwitch[];lastAttack?:boolean;injuries?:InjuryInput;laneRead?:LaneReadInput}={}):PracticeResult{
+export function simulatePractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(seconds:number)=>void,record=true,options:{policy?:'classic'|'coordinated';substitutions?:'none'|'planned';initialRestart?:{kind:RestartKind;side:Side;spot:Vec};playbook?:PlaybookConfig;playbooks?:PlaybookConfig[];trainingSetup?:TrainingSetup;coaching?:CoachingIntent;substitutionOrders?:SubstitutionOrder[];tacticsSwitches?:TacticsSwitch[];lastAttack?:boolean;injuries?:InjuryInput}={}):PracticeResult{
  if(!Number.isInteger(fixture.seed)||fixture.seed<0||fixture.seed>0xffffffff||!Number.isFinite(duration)||duration<10||duration>5400||options.substitutions!==undefined&&!['none','planned'].includes(options.substitutions))throw Error('Invalid practice duration or seed');
  if(options.initialRestart&&(!['kickoff','penalty','freeKick','indirect','throw','corner','goalKick'].includes(options.initialRestart.kind)||![0,1].includes(options.initialRestart.side)||!Number.isFinite(options.initialRestart.spot.x)||!Number.isFinite(options.initialRestart.spot.y)))throw Error('Invalid opening scenario');
  if(options.policy!==undefined&&!['classic','coordinated'].includes(options.policy))throw Error('Invalid practice policy');
@@ -711,8 +695,6 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      if(groundStrike)events.at(-1)!.pass={meetingTime:groundStrike.plan.meetingTime,weight:groundStrike.plan.weight,aim:{...aim},intendedSpeed:groundStrike.plan.speed,actualSpeed:Math.hypot(strike.vx,strike.vy),arrivalSpeed:groundStrike.plan.arrivalSpeed};
      if(loftStrike)events.at(-1)!.aerial={meetingTime:loftStrike.plan.meetingTime,kind:loftStrike.plan.kind,aim:{...aim},intendedSpeed:loftStrike.plan.speed,actualSpeed:Math.hypot(strike.vx,strike.vy),intendedVz:loftStrike.plan.vz,actualVz:strike.vz,flight:loftStrike.plan.flight,apex:loftStrike.plan.apex,risk:loftStrike.plan.risk};
      if(takingRestart){Object.assign(events.at(-1)!,{restartKind:takingRestart.kind,restartSpot:{...takingRestart.spot},restartPlayers:players.map(q=>({id:q.id,x:q.x,y:q.y,vx:q.vx,vy:q.vy}))});if(takingRestart.live){coordination=takingRestart.live.plan;if(coordination.anchors)coordination.anchors={...coordination.anchors,until:time+SET_PIECE_HOLD};}if(takingRestart.authored)playbooks.find(b=>b.config.side===takingRestart.side)?.restartTaken(time,players);restart=null;intents.clear();}
-      // (lane-read study, lab only) a read-only look at the kick as struck; null in every match the app plays
-      if(LANE_PROBE!==null)LANE_PROBE.kick?.({time,p,o,target,ground:groundStrike?.plan,loft:loftStrike?.plan,throwing,restart:takingRestart?.kind,firstTime,aerial:aerial?.technique,shot,clear,players,ball,from:strikeFrom,marks});
       return true;
      }
  };
@@ -1761,7 +1743,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      const option=rehearsed??chooseFootballOption(restartChoice??available,random,carryPlan,time);
      if(!rehearsed&&mustRelease&&restart?.routine&&(!restartChoice||restartHold(restart,option,time)))nextThink=time+.25;
      else {
-     coaching?.choose(time,p,option);playbook?.decided(time,p,option);if(LANE_PROBE!==null)LANE_PROBE.choose?.({time,p,option,players,restart:restart!==null});
+     coaching?.choose(time,p,option);playbook?.decided(time,p,option);
      if(option.carry)carryPlan=commitCarry(p,option as CarryOption,time,carryPlan);else carryPlan=null;
      actionReasons.set(p.id,option.reason);
      choices.push({time,player:rosterIndex.get(p.id)!,kind:option.kind==='feint'?'feint':option.kind==='carry'?'carry':'prepare',action:option.kind,reason:option.reason,carry:option.carry?{...option.carry,aim:{...option.aim},continuing:!!option.continuing,committedUntil:carryPlan!.until}:undefined});
@@ -2070,9 +2052,6 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     }
    }else if(exit)resolveExit(before);
   }
-  if(LANE_PROBE!==null)LANE_PROBE.tick?.({time,ball,lastTouch,releaseAt,releaseBy,restart:restart!==null,hunters:flight.hunters,meetings:flight.meetings,players,
-   nextThink,prepared:prepared?{kind:prepared.option.kind,at:prepared.at,target:prepared.option.target,hurried:prepared.option.hurried}:null,carrying:carryPlan!==null,feinting:feint!==null,firstTouch:firstTouch!==null,
-   plan:continuation?{receiver:continuation.receiver,release:continuation.release,kind:continuation.option.kind,target:continuation.option.target,first:continuation.first,room:continuation.room,since:continuation.since}:null});
   if(tick%frameStride===0||needsFrame)frame();if(tick%1800===0)progress?.(time);
  }
  for(const b of playbooks)b.end(time,'end');
