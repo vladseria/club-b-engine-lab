@@ -72,7 +72,8 @@ export function findMoments(m:MatchFrames,gap=12000):Moment[]{
  const out:Moment[]=[];let last=-Infinity;
  for(let i=1;i<m.frames.length;i++){
   const f=m.frames[i],prev=m.frames[i-1];
-  if(f.r||prev.r||f.c||f.o<0||f.ps!==m.side)continue;
+  // (Survival) a frame that is not the plain ten makes no starting position (the engine's setup needs all ten)
+  if(f.r||prev.r||f.c||f.o<0||f.ps!==m.side||f.p.length!==10)continue;
   if(labels[i]!=='build'&&labels[i]!=='attack')continue;
   const pos=f.l?f.l.indexOf(f.o):f.o;
   if(pos<m.side*5+1||pos>m.side*5+4)continue;
@@ -97,7 +98,7 @@ const STARTERS=[0,1].flatMap(side=>[1,2,3,4,5].map(number=>({side,number}))) as 
  * and kept inside the margins; a frame that still fails the engine's own
  * check is skipped (null). */
 export function setupFromFrame(f:ReplayFrame,side:0|1):TrainingSetup|null{
- const owner=f.l?f.l.indexOf(f.o):f.o;if(owner<0)return null;
+ const owner=f.l?f.l.indexOf(f.o):f.o;if(owner<0||f.p.length!==10)return null;
  const poses=f.p.map((p,pos)=>{
   const ours=side===0?pos<5:pos>=5,x=p[0]/100,y=p[1]/100,a=p[2]/1000;
   return {side:(ours?0:1) as 0|1,number:pos%5+1,x:side===0?x:L-x,y:side===0?y:-y,angle:norm(side===0?a:a+Math.PI)};
