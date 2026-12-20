@@ -1916,7 +1916,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     if(time>=nextThink&&!prepared){
      const runs=new Set(players.filter(q=>q.duty==='run').map(q=>q.id)),free=restart&&(restart.kind==='freeKick'||restart.kind==='indirect');let holdUntil=Infinity,available=footballOptions(free?setPiecePlayer({...p,...restart!.spot}):p,players,runs,lastFrom,time-receivedAt,carryPlan,time,support,observedLine(p),feintMemory.get(p.id));
      // (decide round) a kick he cannot get away before the man closing him is on him is worth less (priceCaught)
-     if(!mustRelease&&!inHands&&!restart)available=priceCaught(p,players,available,time,ball);
+     if(!mustRelease&&!inHands&&!restart)available=priceCaught(p,players,available,time);
      if(mustRelease){available=restart?.kind==='throw'?throwOptions(p,ball,players,available):free?freeKickOptions(p,players,restart!,available,f.teams[p.side].tactics):available.filter(o=>o.kind==='pass'||o.kind==='through'||o.kind==='loft');if(!available.length){const q=sidePlayers(p.side).filter(q=>q.id!==p.id).sort((a,b)=>dist(a,p)-dist(b,p))[0];available=[{kind:'pass',target:q.id,aim:q,score:1,reason:'Reia jocul cu o pasă către colegul apropiat.'}];}}
      if(inHands){
       available=available.filter(o=>o.kind==='pass'||o.kind==='through'||o.kind==='loft');

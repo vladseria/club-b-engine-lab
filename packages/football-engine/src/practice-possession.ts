@@ -7,21 +7,11 @@ import {strikeTurnTime} from './practice-striking.js';
 import {PASS_DRAG} from './practice-flight.js';
 import {nerve,perceive,daring,composure} from './practice-perception.js';
 import {turnoverPrice,deliveryLossWeight} from './practice-rest-defence.js';
-import {duelChance,bodyScreensBall} from './practice-challenge.js';
+import {duelChance} from './practice-challenge.js';
 import {controlEdge} from './practice-reception.js';
 import {PASS_POINT} from './practice-receive.js';
 import {WORLD} from './world.js';
 import {WALLS} from './practice-walls.js';
-const CHALLENGE_REACH=WORLD.contact.challenge.reach.v;
-/** (the league fix, 20 Dec 2026: evidence/2026-12-20-lane-read, CHEAP-GOALS.md and RELEASE-LEAGUE-FIX.md) The caught read
- * (caughtOnBall, priceCaught) counts a man from a challenge's reach of him (practice-challenge: he can tackle from 2.2 m)
- * when he can go in now: closing on him, or the ball not screened from him by the carrier's body (bodyScreensBall, the
- * defender's own test). A man facing a shielded ball and not closing counts from 1 m, as before (counting him from 2.2 m
- * too held a man shielding at the corner flag for 81 s; the review, REVIEW-LEAGUE-FIX.md B1). Men chose a kick read as
- * 10% caught and were tackled a median 0.25 s later. false = the engine as it was (the proof build). */
-export const CAUGHT_WHEN_ABLE=true;
-/** closing on him at more than this (m/s) is going in now */
-const CLOSING_NOW=.5;
 
 /** (walls) What a clearance into the glass costs: into a touchline's glass, into the glass behind his own goal. Far
  * above the touchline's .1 and the corner's .22, so with any other way out he takes it. */
@@ -122,22 +112,14 @@ export function readKickHorizon(p:PracticePlayer,aim:Vec,kind:Option['kind']):nu
  * only when getting it away sooner is worth more than placing it well. (A laptop check without it: pricing the
  * presser alone sent pressed men into carries and feints, and kept the ball 0.14 s longer.) */
 export const CHALLENGE_LAND=WORLD.selection.possession.CHALLENGE_LAND.v,CAUGHT_SPAN=WORLD.selection.possession.CAUGHT_SPAN.v,HURRY_SHARE=WORLD.selection.possession.HURRY_SHARE.v,HURRY_POINTS=WORLD.selection.possession.HURRY_POINTS.v;
-export function caughtOnBall(p:PracticePlayer,players:PracticePlayer[],horizon:number,time?:number,ball?:Vec):number{
- let contactTime:number;
- if(CAUGHT_WHEN_ABLE){
-  // the ball defaults to a stride in front of him where he faces
-  const b=ball??{x:p.x+Math.cos(p.angle)*.35,y:p.y+Math.sin(p.angle)*.35};
-  contactTime=Infinity;
-  for(const q of players){if(q.side===p.side||q.role==='GK')continue;
-   const gap=distance(q,p),ux=(p.x-q.x)/Math.max(.001,gap),uy=(p.y-q.y)/Math.max(.001,gap),closing=(q.vx-p.vx)*ux+(q.vy-p.vy)*uy;
-   const now=closing>CLOSING_NOW||!bodyScreensBall(q,p,b);contactTime=Math.min(contactTime,arrivalTime(q,p,now?CHALLENGE_REACH:undefined));}
- }else contactTime=possessionSafety(p,players).contactTime;
+export function caughtOnBall(p:PracticePlayer,players:PracticePlayer[],horizon:number,time?:number):number{
+ const {contactTime}=possessionSafety(p,players);
  if(!Number.isFinite(contactTime))return 0;
  const seen=Math.max(0,perceive(p,'arrival',contactTime,LOOK_SPREAD,p,{time,salt:'caught'}));
  return clamp((horizon-seen-CHALLENGE_LAND)/CAUGHT_SPAN,0,1);
 }
 const CAUGHT_KINDS:readonly Option['kind'][]=['pass','through','loft','clear'];
-export function priceCaught(p:PracticePlayer,players:PracticePlayer[],options:Option[],time?:number,ball?:Vec):Option[]{
+export function priceCaught(p:PracticePlayer,players:PracticePlayer[],options:Option[],time?:number):Option[]{
  const opponents=players.filter(q=>q.side!==p.side&&q.role!=='GK');
  if(!opponents.length)return options;
  const presser=opponents.reduce((a,b)=>arrivalTime(b,p)<arrivalTime(a,p)?b:a);
@@ -145,10 +127,10 @@ export function priceCaught(p:PracticePlayer,players:PracticePlayer[],options:Op
  const loss=deliveryLossWeight(p,turnoverPrice(p,players));
  return options.map((o):Option[]=>{
   if(!CAUGHT_KINDS.includes(o.kind))return [o];
-  const horizon=readKickHorizon(p,o.aim,o.kind),caught=caughtOnBall(p,players,horizon,time,ball);
+  const horizon=readKickHorizon(p,o.aim,o.kind),caught=caughtOnBall(p,players,horizon,time);
   if(caught<=0)return [o];
   const priced=(score:number,c:number)=>score-c*odds*(Math.max(0,score)+loss);
-  const quick=caughtOnBall(p,players,horizon-(1-HURRY_SHARE)*preparationTime(p,o.kind),time,ball),worse=1-HURRY_POINTS*PASS_POINT;
+  const quick=caughtOnBall(p,players,horizon-(1-HURRY_SHARE)*preparationTime(p,o.kind),time),worse=1-HURRY_POINTS*PASS_POINT;
   return [{...o,score:priced(o.score,caught)},{...o,hurried:true,score:priced(o.score*(o.score>0?worse:1/worse),quick),reason:o.kind==='clear'?o.reason:'Omul vine peste el: scapă repede de minge.'}];
  }).flat();
 }

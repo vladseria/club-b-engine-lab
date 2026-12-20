@@ -9,12 +9,6 @@ import {bodyScreensBall} from './practice-challenge.js';
 import {controlTouchBudget as touchBudget,cushionedVelocity,touchGap,bodyTurnRate,openBody,turnWithBall,setTolerance} from './practice-reception.js';
 import {strikeStance,fitStrikeToStance,StrikeKind} from './practice-striking.js';
 import {WORLD} from './world.js';
-/** (the corner deadlock, 20 Dec 2026: evidence/2026-12-20-lane-read/LEAGUE-FIX-V2.md §5) A man carrying the ball who stands
- * still beside a still ball steps round it as a man setting a kick does (steerControl's `repositioning`), instead of having
- * his stance pinned where he stands by the boundary-braking guard. At the corner, the ball at the byline, the guard pinned it
- * in both directions with the ball just beyond his foot, and he stood there re-choosing the carry until a kick or the
- * whistle (81 s in a league match, 218 s in Survival). false = the engine as it was (the proof build). */
-export const CORNER_STEP=true;
 
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
 const difference=(a:number,b:number)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -174,7 +168,7 @@ export function steerControl(p:PracticePlayer,ball:MovingBall,state:TouchControl
  // Once both body and ball are slow, an in-bounds step around the ball is
  // different from chasing it over the line. The braking guard must not lock
  // the player out of every useful striking stance beside a stationary ball.
- const repositioning=(preparing||CORNER_STEP)&&speed<.8&&Math.hypot(ball.vx,ball.vy)<.6&&gap<1.2;
+ const repositioning=preparing&&speed<.8&&Math.hypot(ball.vx,ball.vy)<.6&&gap<1.2;
  if(!repositioning){
   if(stop.x<.9){target.x=Math.max(target.x,p.x);}
   if(stop.x>L-.9){target.x=Math.min(target.x,p.x);}
