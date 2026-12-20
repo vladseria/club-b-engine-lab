@@ -40,20 +40,7 @@ export interface FrozenInjuries {on:boolean;salt:number;age?:[Record<string,numb
  * report each man's energy spent and the submit door to record his load; the engine never sees it. */
 export interface FrozenFitness {v:1}
 /** private.ballers_build_input() output, version 1. */
-/** (friendly modes, 19 Dec; football-engine practice-modes.ts) Inside the Jar or Survival: the engine's one optional
- * `mode` key, passed through as given. `draft` (Picking teams) is the app's own: its draft happens before the freeze, and
- * the engine plays it as a plain match (never handed a mode, no `mode` in the header). Absent from every league and
- * showcase input, which therefore compute exactly as before. */
-export type FrozenMode='jar'|'survival'|'draft';
-import {engineMode} from './modes';
-export {engineMode};
-/** (Inside the Jar, 20 Dec; DEVELOPMENT ONLY, the dev demo's `&glass=`) a livelier or deader glass: the engine's
- * optional `glass` key (football-engine practice-walls.ts GlassInput), with mode 'jar' only. Never in a stored input. */
-export interface FrozenGlass {keep:number;slide:number}
-/** (Inside the Jar, 20 Dec; DEVELOPMENT ONLY, the dev demo's `&see=`) the vision curve for glass angles: the engine's
- * optional `sight` key (football-engine practice-walls.ts SightInput), with mode 'jar' only. Never in a stored input. */
-export interface FrozenSight {from:number;to:number}
-export interface FrozenInput {v:1;match:string;seed:number;kickoff:0|1;duration:number;sides:[FrozenSide,FrozenSide];injuries?:FrozenInjuries;fitness?:FrozenFitness;mode?:FrozenMode;glass?:FrozenGlass;sight?:FrozenSight}
+export interface FrozenInput {v:1;match:string;seed:number;kickoff:0|1;duration:number;sides:[FrozenSide,FrozenSide];injuries?:FrozenInjuries;fitness?:FrozenFitness}
 
 export function engineTeam(side:FrozenSide):Team{
  // Match settings are re-read against this five (a stale taker is dropped);
@@ -158,9 +145,6 @@ export function validateInput(value:unknown):FrozenInput{
   if(j.scale!==undefined&&(typeof j.scale!=='number'||!Number.isFinite(j.scale)||j.scale<0||j.scale>10))throw Error('invalid_input');
   if(j.strength!==undefined&&(typeof j.strength!=='number'||!Number.isFinite(j.strength)||j.strength<0||j.strength>1))throw Error('invalid_input');}
  if(v.fitness!==undefined&&(!v.fitness||typeof v.fitness!=='object'||v.fitness.v!==1))throw Error('invalid_input');
- if(v.mode!==undefined&&v.mode!=='jar'&&v.mode!=='survival'&&v.mode!=='draft')throw Error('invalid_input');
- if(v.sight!==undefined&&(v.mode!=='jar'||!v.sight||typeof v.sight!=='object'||![v.sight.from,v.sight.to].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=12)||v.sight.from>=v.sight.to))throw Error('invalid_input');
- if(v.glass!==undefined&&(v.mode!=='jar'||!v.glass||typeof v.glass!=='object'||![v.glass.keep,v.glass.slide].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=.3&&n<=1)))throw Error('invalid_input');
  return v;
 }
 
@@ -184,17 +168,14 @@ export interface Computed {compact:CompactMatch;dropped:string[];engineBuild:str
 /** Runs the whole match once. Deterministic for (input, ENGINE_BUILD, o.league). */
 export function computeMatch(input:FrozenInput,progress?:(t:number)=>void,o:ComputeOptions={}):Computed{
  const teams=input.sides.map(engineTeam) as [Team,Team];
- const plans=input.sides.map(sidePlans),mode=engineMode(input.mode);
- // (friendly modes) a match in a mode plays no drawn plans (the engine refuses them together: a mode changes the pitch or
- // who is on it, which the plans were drawn without); they are dropped, named, as an unplayable plan is
- const playbooks=mode?[]:plans.flatMap((p,side)=>p.plans.length?[{side:side as 0|1,plans:p.plans,adaptive:true}]:[]) as PlaybookConfig[];
- const modeDropped=mode?plans.flatMap(p=>p.plans.length?[`plans: not played in a ${mode==='jar'?'Jar':'Survival'} match`]:[]):[];
+ const plans=input.sides.map(sidePlans);
+ const playbooks=plans.flatMap((p,side)=>p.plans.length?[{side:side as 0|1,plans:p.plans,adaptive:true}]:[]) as PlaybookConfig[];
  // No orders = the key is omitted: the engine input is byte-identical to P2's.
  const subs=sideOrders(input,teams);
  // No switch = the key is omitted: the engine input is byte-identical to before the plan switch.
  const sw=sideSwitches(input,teams);
  // Showcase only: the opt-in injury key; absent (every league input) = the engine input is byte-identical.
- const run=runMatch({fixture:{teams,seed:input.seed,kickoff:input.kickoff},durationSeconds:input.duration,policy:'coordinated',substitutions:'none',record:true,...(playbooks.length?{playbooks}:{}),...(subs.orders.length?{substitutionOrders:subs.orders}:{}),...(sw.switches.length?{tacticsSwitches:sw.switches}:{}),...(input.injuries?{injuries:input.injuries}:{}),...(mode?{mode}:{}),...(mode==='jar'&&input.glass?{glass:{keep:input.glass.keep,slide:input.glass.slide}}:{}),...(mode==='jar'&&input.sight?{sight:{from:input.sight.from,to:input.sight.to}}:{})} as Parameters<typeof runMatch>[0],progress);
+ const run=runMatch({fixture:{teams,seed:input.seed,kickoff:input.kickoff},durationSeconds:input.duration,policy:'coordinated',substitutions:'none',record:true,...(playbooks.length?{playbooks}:{}),...(subs.orders.length?{substitutionOrders:subs.orders}:{}),...(sw.switches.length?{tacticsSwitches:sw.switches}:{}),...(input.injuries?{injuries:input.injuries}:{})} as Parameters<typeof runMatch>[0],progress);
  const injuries=input.injuries?engineInjuries(input,(run.result as {injuries?:unknown}).injuries):[];
  // Ballers fitness: each man's drain, read from the recorded frames (the engine output itself is unchanged); only with
  // the marker, so an input without it computes exactly what it always did.
@@ -202,7 +183,7 @@ export function computeMatch(input:FrozenInput,progress?:(t:number)=>void,o:Comp
  const cm=compact(input,run.result as unknown as EngineResult,o);
  // each injury's type as compact picked it for the replay (the same id in the payload, so the row names what the match did)
  const typed=injuries.length?withTypes(injuries,cm):injuries;
- return {compact:cm,dropped:[...plans.flatMap(p=>p.dropped),...modeDropped,...subs.dropped,...sw.dropped],engineBuild:run.engineBuild,...(typed.length?{injuries:typed}:{}),...(energy?{energy}:{})};
+ return {compact:cm,dropped:[...plans.flatMap(p=>p.dropped),...subs.dropped,...sw.dropped],engineBuild:run.engineBuild,...(typed.length?{injuries:typed}:{}),...(energy?{energy}:{})};
 }
 
 /** The computed injuries with the type compact put on each one's replay event (`ij.t`, by his side and squad id: a man
@@ -292,15 +273,9 @@ interface EngineEvent {time:number;kind:string;text:string;actor?:string;target?
   * event (energy too) and on its `treatment` and forced `substitution`. */
  injury?:{cause:'tackle'|'fatigue';hard?:boolean;matches:number;energy?:number};
  /** A player match-state begins or ends (football-engine practice-states.ts; contracts/ENGINE.md §10). */
- state?:{id:'injured';on:boolean};
- /** (Inside the Jar) a pass played off the glass on purpose: to a team-mate, or to himself past his man. */
- bank?:'pass'|'self';
- /** (headcount windows; friendly modes) a man comes on or goes off; `forGood`: Survival's scorer leaving for good. */
- headcount?:{id:string;change:'join'|'leave';on:boolean;forGood?:boolean;stays?:'keeper'|'floor'};switch?:{order:string;trigger:SwitchTrigger;score:[number,number];formation?:string;players?:{id:string;role:string;lane:number}[]}}
+ state?:{id:'injured';on:boolean};switch?:{order:string;trigger:SwitchTrigger;score:[number,number];formation?:string;players?:{id:string;role:string;lane:number}[]}}
 interface EngineSelection {time:number;planId:string|null;name:string;status:string;endedAt?:number;endReason?:string;endDetail?:string;side?:0|1;trace?:{time:number;stepId:string;phase:string;intent?:string;actor?:string;target?:string;responsibility?:string;evidence?:{spaceId?:string}}[]}
-export interface EngineResult {duration:number;played?:number;players:{id:string;side:0|1;role:string}[];frames:EngineFrame[];events:EngineEvent[];stats:[TeamStats,TeamStats];score:[number,number];playbookSelections?:EngineSelection[];substitutionNotes?:SubstitutionNote[];switchNotes?:SwitchNote[];surges?:{side:0|1;regain:number;start:number}[];
- /** (friendly modes) present exactly when the input carried a mode (football-engine practice-modes.ts ModeRecord). */
- mode?:{kind:'jar';rebounds:number;at:number[]}|{kind:'survival';departures:{player:string;side:0|1;status:string;at?:number;why?:string}[]}}
+export interface EngineResult {duration:number;played?:number;players:{id:string;side:0|1;role:string}[];frames:EngineFrame[];events:EngineEvent[];stats:[TeamStats,TeamStats];score:[number,number];playbookSelections?:EngineSelection[];substitutionNotes?:SubstitutionNote[];switchNotes?:SwitchNote[];surges?:{side:0|1;regain:number;start:number}[]}
 
 export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):CompactMatch{
  // Engine roster ids are `${side}:${playerId}`. Replay indices: 0-9 the
@@ -337,13 +312,7 @@ export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):Co
    return {club:s.club.id,name:s.club.name,code:s.club.code,color:s.club.color,formation:s.formation,style:s.style,...(voice?{voice}:{})};}) as ReplayHeader['teams'],players};
  // Ballers fitness: each man's energy at kickoff (a substitution's line says it in words: lib/ballers/fitness.ts
  // offWords), only with the marker; without it the header is byte-identical to before.
- const header1=input.fitness?withStarts(header0,p=>input.sides[p.side].players.find(q=>q.id===p.id)?.energy):header0;
- // (friendly modes) the header names the mode (the watch screen draws the glass, counts a shrinking side, and every reader
- // that assumes normal football can tell); no mode = the key is omitted, the header byte-identical.
- const em=engineMode(input.mode),header:ReplayHeader=em?{...header1,mode:em}:header1;
- // (Inside the Jar) every tick a ball came back off the glass is kept as a frame, so the drawn ball turns AT the glass,
- // not a metre or two before it (frames are otherwise 0.2 s apart). Nothing without the Jar.
- const glassAt=r.mode?.kind==='jar'?new Set(r.mode.at):null;
+ const header=input.fitness?withStarts(header0,p=>input.sides[p.side].players.find(q=>q.id===p.id)?.energy):header0;
 
  let last=-Infinity;
  const frames:ReplayFrame[]=[];
@@ -355,7 +324,7 @@ export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):Co
   // the whistle at half-time (the frame a same-instant cut follows) is always kept: the first half ends on it, and the
   // live edge must reach it for the half-time line to show at the whistle (only the half-time has such a pair)
   const whistle=!!r.frames[n+1]?.cut&&r.frames[n+1].time===f.time;
-  const keep=n===0||f.cut||whistle||f.time>=last+FRAME_STEP-1e-9||n===r.frames.length-1||!!glassAt?.has(f.time);if(!keep)return;last=f.time;
+  const keep=n===0||f.cut||whistle||f.time>=last+FRAME_STEP-1e-9||n===r.frames.length-1;if(!keep)return;last=f.time;
   const owner=f.control?.owner??(f.restart?f.restartInfo?.taker:undefined)??f.ball.owner;
   const frame:ReplayFrame={t:ms(f.time),p:f.players.map(p=>[cm(p.x),cm(p.y),mrad(p.angle)]),b:[cm(f.ball.x),cm(f.ball.y),cm(f.ball.z)],o:idx(owner),ps:f.side,s:[f.score[0],f.score[1]]};
   if(f.restart)frame.r=1;if(f.cut)frame.c=1;
@@ -393,11 +362,6 @@ export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):Co
   // A player match-state (today: a hurt man playing on, under the injuries key as above): which, and whether it ends. A
   // match without the key never carries `state`, so its compact is byte-identical.
   if(e.state)out.st={i:e.state.id,...(e.state.on?{}:{e:1 as const})};
-  // (headcount windows, friendly modes) a man comes on or goes off (the trial's proposed payload, HEADCOUNT.md §2), g: for
-  // good (Survival's scorer). Only matches with those keys carry a `headcount` event, so every other compact is as before.
-  // (Inside the Jar) a pass off the glass on purpose (p: to a team-mate, s: to himself past his man); only the Jar has them
-  if(e.bank)out.bk=e.bank==='self'?'s':'p';
-  if(e.headcount)out.hc={c:e.headcount.change==='join'?'j':'l',...(e.headcount.on?{on:1 as const}:{}),...(e.headcount.forGood?{g:1 as const}:{}),...(e.headcount.stays?{st:e.headcount.stays==='keeper'?'k' as const:'f' as const}:{})};
   // The plan switch's marker: the trigger and the style now played (never the plan's name).
   if(e.switch&&e.side!==undefined){const t=e.switch.trigger;
    out.sw={k:t.kind,...(t.kind==='score'?{st:t.state}:t.kind==='margin'?{n:t.atLeast,d:t.direction}:{}),y:input.sides[e.side].switch?.to.style??'',
