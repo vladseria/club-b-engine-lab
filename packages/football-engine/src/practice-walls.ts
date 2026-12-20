@@ -32,6 +32,19 @@ export interface Walls {
 export const JAR_SHOT_MISS=.6;
 /** Inside the Jar: glass on all four lines. */
 export const JAR_WALLS:Readonly<Walls>=Object.freeze({touch:true,ends:true,keep:.6,slide:.85});
+/** (the owner, 20 Dec: "does a faster ball bounce off the glass more?") A livelier or deader glass for the Jar, tried on
+ * the lab and in the dev demo: how much of the speed square to the glass comes back (keep) and how much along it survives
+ * (slide), each within GLASS_RANGE. Without it the Jar is JAR_WALLS. A faster ball comes back faster, always by the same
+ * share. */
+export interface GlassInput {keep:number;slide:number}
+export const GLASS_RANGE:readonly [number,number]=[.3,1];
+export function validateGlass(value:unknown):GlassInput{
+ const g=value as GlassInput,ok=(n:unknown)=>typeof n==='number'&&Number.isFinite(n)&&n>=GLASS_RANGE[0]&&n<=GLASS_RANGE[1];
+ if(!g||typeof g!=='object'||!ok(g.keep)||!ok(g.slide)||Object.keys(g).some(k=>k!=='keep'&&k!=='slide'))throw Error('Invalid glass.');
+ return {keep:g.keep,slide:g.slide};
+}
+/** The Jar's walls with this glass (JAR_WALLS when none is given). */
+export const jarWalls=(glass?:GlassInput):Readonly<Walls>=>glass?Object.freeze({...JAR_WALLS,keep:glass.keep,slide:glass.slide}):JAR_WALLS;
 
 /** The walls of the match being played, or null (every match without a mode). Read in the ball's step. */
 export let WALLS:Readonly<Walls>|null=null;

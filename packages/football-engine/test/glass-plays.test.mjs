@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {JAR_WALLS,raiseWalls,lowerWalls} from '../dist/practice-walls.js';
+import {JAR_WALLS,raiseWalls,lowerWalls,jarWalls} from '../dist/practice-walls.js';
 import {glassPoint,unfold,bankSpeed,glassPass,glassSelfPass,glassSight,seesGlass} from '../dist/practice-glass.js';
 import {groundOptions,passPricing} from '../dist/practice-passing.js';
 import {advanceFlight} from '../dist/practice-flight.js';
 import {laneRisk} from '../dist/practice.js';
+import {strikePowerLimit} from '../dist/practice-striking.js';
 import {W} from '../dist/pitch.js';
 
 // Inside the Jar, the glass plays (practice-glass.ts; MODES-SMARTER.md (a), (b); priced, not rationed, 20 Dec): the
@@ -64,6 +65,29 @@ test('the glass pass is priced as the straight pass is: offered wherever a ball 
   const blocked=glassPass(p,q,[...players,block],straight.pass,JAR_WALLS,laneRisk,passPricing(p,q,[...players,block],false,p));
   assert(!blocked||blocked.pass.risk>o.pass.risk,'a man at the glass point is in its way');
  }finally{lowerWalls();}
+});
+
+test('a glass pass is struck for its real path and what the glass takes, within his power (the owner, 20 Dec)',()=>{
+ // the case where the ball off the glass is the better one: a man right in front of him in the straight lane
+ const p=man('0:p',0,14,4),q=man('0:q',0,22,5),d=man('1:d',1,16,4,{role:'CB'}),e=man('1:e',1,36,-6,{role:'W'}),k=man('1:k',1,47,0,{role:'GK'});
+ const players=[p,q,d,e,k],straight=groundOptions(p,q,players,false,undefined,p,laneRisk)[0];
+ const struck=walls=>{
+  raiseWalls(walls);
+  try{
+   const o=glassPass(p,q,players,straight.pass,walls,laneRisk,passPricing(p,q,players,false,p));
+   // the real ball, struck at its point beyond the glass at its speed: does it reach its man at the planned speed?
+   const len=Math.hypot(o.pass.aim.x-p.x,o.pass.aim.y-p.y),b={x:p.x,y:p.y,z:0,vx:(o.pass.aim.x-p.x)/len*o.pass.speed,vy:(o.pass.aim.y-p.y)/len*o.pass.speed,vz:0,owner:null,mode:'pass'};
+   let best=Infinity,at=0;for(let t=0;t<o.pass.flight+1;t+=1/60){advanceFlight(b);const g=Math.hypot(b.x-o.bank.to.x,b.y-o.bank.to.y);if(g<best){best=g;at=Math.hypot(b.vx,b.vy);}}
+   return {o,best,at};
+  }finally{lowerWalls();}
+ };
+ const today=struck(JAR_WALLS),lively=struck(jarWalls({keep:.85,slide:.9}));
+ for(const {o,best,at} of [today,lively]){
+  assert(best<.5,`it reaches its man (${best.toFixed(2)} m)`);assert(Math.abs(at-o.pass.arrivalSpeed)<1,`at the planned speed (${at.toFixed(1)} against ${o.pass.arrivalSpeed.toFixed(1)} m/s)`);
+  assert(o.pass.speed<=strikePowerLimit(p,p,o.pass.aim)+1e-9,'within his power');
+ }
+ assert(today.o.pass.speed>straight.pass.speed,`struck harder than the straight ball (${today.o.pass.speed.toFixed(1)} against ${straight.pass.speed.toFixed(1)} m/s)`);
+ assert(lively.o.pass.speed<today.o.pass.speed,'a livelier glass takes less, so less is needed');
 });
 
 test('the self-pass is priced as a pass to himself beyond the man in front, wherever that man stands',()=>{

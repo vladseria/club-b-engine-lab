@@ -129,6 +129,11 @@ export function measure(r:any){
      if(['out','goal','foul','half','end'].includes(y.kind))break;}
     add(a,`${what}N`,1);if(kept){add(a,`${what}Kept`,1);add(a,`${what}Gain`,gain);}if(shot)add(a,`${what}Shot`,1);
     if(what!=='gp'){add(a,`${what}N_r${rd}`,1);if(kept){add(a,`${what}Kept_r${rd}`,1);add(a,`${what}Gain_r${rd}`,gain);}if(shot)add(a,`${what}Shot_r${rd}`,1);}
+    // (20 Dec) how hard it was struck, against its way to its man (a glass pass's aim is its point beyond the glass, so its
+    // way is both legs): by tens of metres of that way, so a glass pass sits beside ground passes of the same length
+    if(x.pass){const way=dist(f.ball,x.pass.aim),bin=Math.min(3,Math.floor(way/10));
+     add(a,`${what}Spd`,x.pass.intendedSpeed);add(a,`${what}Arr`,x.pass.arrivalSpeed);add(a,`${what}Way`,way);add(a,`${what}Struck`,1);
+     add(a,`${what}Spd_w${bin}`,x.pass.intendedSpeed);add(a,`${what}Arr_w${bin}`,x.pass.arrivalSpeed);add(a,`${what}Struck_w${bin}`,1);}
    }
    const on=onPitch(f),slotOf=new Map(on.map((i,s)=>[i,s]));
    const ri=x.target?idOf.get(x.target):undefined,pi=idOf.get(x.actor)!;
@@ -183,6 +188,46 @@ export function measure(r:any){
 /** The Jar: what became of each ball that met the glass. Keyed by what last touched it (pass, clearance, shot, save,
  * block, other) and who next had it: `mine` (the side that last touched it), `theirs`, `target` (a pass: the man it was
  * meant for), or `dead` (a stoppage first). Also the seconds to that next touch. */
+/** (20 Dec, the livelier glass's arms) The Jar as pinball: live time and its spells between stoppages (each spell's
+ * length, the longest, spells of a minute or more); every ball off the glass, and those no pass sent there (a clearance,
+ * shot, save, block or a loose ball); rebounds that run on 20 m or more, or 24 m along the pitch (half its length), before
+ * anyone touches them; clearances, those that met the glass before anyone touched them, and those the other side then had
+ * at once (straight back). */
+export function pinball(r:any){
+ if(r.mode?.kind!=='jar')return null;
+ const ev=r.events as any[],frames=r.frames as any[],o:Acc={};
+ const fIdx=(t:number)=>{let lo=0,hi=frames.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(frames[m].time<=t+1e-9)lo=m;else hi=m-1;}return lo;};
+ let spell=0;
+ const close=()=>{if(spell>0){add(o,'spells',1);add(o,'spellT',spell);o.spellMax=Math.max(o.spellMax??0,spell);if(spell>=60)add(o,'spells60',1);}spell=0;};
+ for(let k=0;k<frames.length;k++){
+  const f=frames[k],dt=Math.min(.5,Math.max(0,(frames[k+1]?.time??f.time)-f.time));
+  if(f.restart){close();continue;}
+  add(o,'live',dt);spell+=dt;
+ }
+ close();
+ const TOUCH=['receive','turnover','save','goal','foul','half','end','stoppage','tackle','block','clearance','shot','pass'];
+ for(const t of r.mode.at as number[]){
+  add(o,'hits',1);
+  const before=[...ev].reverse().find(e=>e.time<=t+1e-9&&e.actor&&['pass','clearance','shot','save','block','tackle','turnover','receive','feint','restart'].includes(e.kind));
+  if(before?.kind!=='pass')add(o,'loose',1);
+  const next=ev.find(e=>e.time>t+1e-9&&TOUCH.includes(e.kind));
+  const a=frames[fIdx(t)].ball,b=frames[fIdx(next?next.time:t)].ball,run=dist(a,b);
+  if(run>=20)add(o,'long20',1);if(Math.abs(a.x-b.x)>=24)add(o,'along24',1);
+ }
+ const at=r.mode.at as number[];
+ for(let e=0;e<ev.length;e++){
+  const x=ev[e];if(x.kind!=='clearance'||!x.actor)continue;
+  add(o,'clears',1);
+  const hit=at.find(t=>t>x.time+1e-9),touch=ev.slice(e+1).find(y=>['receive','turnover','save','goal','foul','half','end','stoppage','tackle','block'].includes(y.kind));
+  if(hit===undefined||hit>x.time+4||(touch&&touch.time<hit))continue;
+  add(o,'clearGlass',1);
+  const nextHas=ev.slice(e+1).find(y=>y.time>hit&&['receive','turnover','save'].includes(y.kind)&&y.actor);
+  if(nextHas&&nextHas.time-x.time<6&&sideOf(nextHas.actor)!==sideOf(x.actor))add(o,'clearBack',1);
+ }
+ for(const k of Object.keys(o))o[k]=Math.round(o[k]*1000)/1000;
+ return o;
+}
+
 export function jar(r:any){
  if(r.mode?.kind!=='jar')return null;
  const ev=r.events as any[],out:Record<string,Acc>={};

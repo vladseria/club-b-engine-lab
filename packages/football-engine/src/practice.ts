@@ -47,7 +47,8 @@ import {Cards,validateCards} from './practice-cards.js';
 import type {CardInput,CardMark,CardRecord} from './practice-cards.js';
 import {Headcount,validateHeadcount,pickJoiners,pickLeavers,extraSlot,coverFor,forwardRank} from './practice-headcount.js';
 import type {HeadcountInput,HeadcountMark,HeadcountRecord,HeadcountWindow} from './practice-headcount.js';
-import {JAR_WALLS,WALLS,JAR_SHOT_MISS,raiseWalls,lowerWalls,wallAt,backOffWall} from './practice-walls.js';
+import {WALLS,JAR_SHOT_MISS,raiseWalls,lowerWalls,wallAt,backOffWall,jarWalls,validateGlass} from './practice-walls.js';
+import type {GlassInput} from './practice-walls.js';
 import {Departures,SURVIVAL_FLOOR,smallSideRoles,creditedScorer} from './practice-departures.js';
 import type {DepartureMark} from './practice-departures.js';
 import {validateMode} from './practice-modes.js';
@@ -419,13 +420,14 @@ export function foulRestartFor(attacking:Side,spot:Vec):'penalty'|'freeKick'{con
  * here, lowered in `finally` whatever happens, never across an `await` (the whole match is this one synchronous call).
  * Every other match goes straight through with nothing set. */
 export function simulatePractice(...args:Parameters<typeof playPractice>):PracticeResult{
- const mode=args[4]?.mode;
+ const mode=args[4]?.mode,glass=args[4]?.glass;
+ if(glass!==undefined&&mode!=='jar')throw Error('Glass belongs to the Jar.');
  if(mode===undefined)return playPractice(...args);
  if(validateMode(mode)!=='jar')return playPractice(...args);
- raiseWalls(JAR_WALLS);
+ raiseWalls(jarWalls(glass===undefined?undefined:validateGlass(glass)));
  try{return playPractice(...args);}finally{lowerWalls();}
 }
-function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(seconds:number)=>void,record=true,options:{policy?:'classic'|'coordinated';substitutions?:'none'|'planned';initialRestart?:{kind:RestartKind;side:Side;spot:Vec};playbook?:PlaybookConfig;playbooks?:PlaybookConfig[];trainingSetup?:TrainingSetup;coaching?:CoachingIntent;substitutionOrders?:SubstitutionOrder[];tacticsSwitches?:TacticsSwitch[];lastAttack?:boolean;injuries?:InjuryInput;cards?:CardInput[];headcount?:HeadcountInput[];/** (friendly modes) one optional key; absent, a plain match. */mode?:MatchMode}={}):PracticeResult{
+function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(seconds:number)=>void,record=true,options:{policy?:'classic'|'coordinated';substitutions?:'none'|'planned';initialRestart?:{kind:RestartKind;side:Side;spot:Vec};playbook?:PlaybookConfig;playbooks?:PlaybookConfig[];trainingSetup?:TrainingSetup;coaching?:CoachingIntent;substitutionOrders?:SubstitutionOrder[];tacticsSwitches?:TacticsSwitch[];lastAttack?:boolean;injuries?:InjuryInput;cards?:CardInput[];headcount?:HeadcountInput[];/** (friendly modes) one optional key; absent, a plain match. */mode?:MatchMode;/** (Inside the Jar, the lab and the dev demo) a livelier or deader glass (practice-walls.ts GlassInput); absent: JAR_WALLS. */glass?:GlassInput}={}):PracticeResult{
  if(!Number.isInteger(fixture.seed)||fixture.seed<0||fixture.seed>0xffffffff||!Number.isFinite(duration)||duration<10||duration>5400||options.substitutions!==undefined&&!['none','planned'].includes(options.substitutions))throw Error('Invalid practice duration or seed');
  if(options.initialRestart&&(!['kickoff','penalty','freeKick','indirect','throw','corner','goalKick'].includes(options.initialRestart.kind)||![0,1].includes(options.initialRestart.side)||!Number.isFinite(options.initialRestart.spot.x)||!Number.isFinite(options.initialRestart.spot.y)))throw Error('Invalid opening scenario');
  if(options.policy!==undefined&&!['classic','coordinated'].includes(options.policy))throw Error('Invalid practice policy');

@@ -530,10 +530,8 @@ export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
   const targets:Target[]=live.map(r=>({id:r.id,r,weight:input.lone&&r.matter==='ball'?r.weight*chase:r.weight,unowned:r.matter==='ball'?UNOWNED.ball:watchCost+(UNOWNED.danger-watchCost)*r.danger,spot:(q:PracticePlayer)=>takeSpot(q,r,defending)}));
   // the cover, unless a dangerous man stands on his spot (his marker covers there)
   // (threat round: the cover keeps his role until the man is COVER_SHARE_KEEP m nearer the spot than that)
-  // (Survival) his side's only outfielder has no team-mate marking that man: the cover stays his to take (run 4, 20 Dec:
-  // with two to four of them round the ball one usually stood near it, so a calculating man never had the choice)
   const covering=memory.men[d.id]?.target===COVER;
-  if(cover&&(input.lone||!live.some(r=>r.matter==='danger'&&distance(r.v,cover)<COVER_SHARE-(covering?COVER_SHARE_KEEP:0)))){
+  if(cover&&!live.some(r=>r.matter==='danger'&&distance(r.v,cover)<COVER_SHARE-(covering?COVER_SHARE_KEEP:0))){
    const far=clamp((WORLD.geometry.defending.coverFarFrom.v-depth(defending,carrier!.x))/WORLD.geometry.defending.coverFarSpan.v,.3,1);
    // ("On losing it": Regroup's delayer always keeps a cover behind him)
    // (threat round) a carrier who can shoot or drive at goal makes the cover behind his presser matter more

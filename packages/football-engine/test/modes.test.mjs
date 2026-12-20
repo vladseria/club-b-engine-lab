@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {withBench} from './constructed-scenes.mjs';
 import {runMatch,createSimulationRequest} from '../dist/index.js';
-import {JAR_WALLS,WALLS,raiseWalls,lowerWalls,offTheGlass,wallAt,backOffWall} from '../dist/practice-walls.js';
+import {JAR_WALLS,WALLS,raiseWalls,lowerWalls,offTheGlass,wallAt,backOffWall,jarWalls} from '../dist/practice-walls.js';
 import {Departures,smallSideRoles,creditedScorer,loneLean} from '../dist/practice-departures.js';
 import {slotsPlaceable,applyTacticsSwitch} from '../dist/practice-switch.js';
 import {forwardRank} from '../dist/practice-headcount.js';
@@ -26,6 +26,20 @@ test('mode input: carried only when set, refused where it does not belong',()=>{
   {mode:'survival',headcount:[{id:'h',side:0,change:'join',count:1,trigger:{kind:'always'},seconds:30}]},
   {mode:'jar',coaching:{side:0,focus:'press'}}])assert.throws(()=>createSimulationRequest({kind:'match',fixture:f,...extra}));
  assert.throws(()=>createSimulationRequest({kind:'training',fixture:f,setup:{},mode:'jar'}),/match|setup/);
+});
+
+test('glass input: the Jar\'s keep and slide, carried only when set, the Jar only, each 0.3..1',()=>{
+ // If this fails: the lab's livelier-glass arms or the dev demo's &glass= reach the engine wrong (20 Dec).
+ const f=withBench(1);
+ assert(!('glass' in createSimulationRequest({kind:'match',fixture:f,mode:'jar'}).input),'no key, no glass');
+ assert.deepEqual(createSimulationRequest({kind:'match',fixture:f,mode:'jar',glass:{keep:.75,slide:.9}}).input.glass,{keep:.75,slide:.9});
+ for(const extra of [{glass:{keep:.75,slide:.85}},{mode:'survival',glass:{keep:.75,slide:.85}},{mode:'jar',glass:{keep:1.2,slide:.85}},
+  {mode:'jar',glass:{keep:.75}},{mode:'jar',glass:{keep:.75,slide:.85,bounce:2}},{mode:'jar',glass:{keep:'x',slide:.85}}])
+  assert.throws(()=>createSimulationRequest({kind:'match',fixture:f,...extra}),/glass|Glass/);
+ assert.equal(jarWalls(),JAR_WALLS,'no glass: the Jar\'s own');
+ const w=jarWalls({keep:.85,slide:.9});assert.equal(w.keep,.85);assert.equal(w.slide,.9);assert(w.touch&&w.ends);
+ // a livelier glass gives more of the ball back square to it, the same share whatever its speed
+ for(const v of [6,18]){const b=ball({x:20,y:W/2+.1,vx:0,vy:v});offTheGlass(b,20,W/2-.3,0,w);assert(Math.abs(Math.abs(b.vy)-.85*v)<1e-9,'85% back');}
 });
 
 test('the glass: a ball through a line comes back, the goal mouth stays open',()=>{

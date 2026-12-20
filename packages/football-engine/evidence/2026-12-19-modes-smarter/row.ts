@@ -17,7 +17,7 @@
 // reading too (`_r<n>`).
 import {setCall,setExtra} from '../2026-10-21-engine-as-data/parity';
 import {callFor} from '../2026-11-02-tiredness-calibration/row';
-import {measure,jar} from './measure';
+import {measure,jar,pinball} from './measure';
 import {setGlassProbe} from '../../src/practice-glass';
 export {init,setDry,play} from '../2026-10-21-engine-as-data/parity';
 
@@ -50,7 +50,8 @@ if(process.env.GLASS_PROBE==="1")setGlassProbe(g=>{
  if(cat==='carry'||cat==='feint'){const s=g.self;count('cN',rd);count('cSelf',rd,!!s);count('cSelfBetter',rd,!!s&&s.o.score>c.score);count('cSelfBetterSeen',rd,!!s&&s.seen&&s.o.score>c.score);}
  if(g.self){count('selfAvail',rd);count('selfBetter',rd,g.self.o.score>c.score);count('selfBetterSeen',rd,g.self.seen&&g.self.o.score>c.score);}
 });
-setCall((t:any,teams:any[])=>{probe={};const call=callFor(t,teams)??{};return {...call,...(t.arm==='base'?{}:{mode:t.arm})};});
+// (20 Dec) the glass arms (set.mjs, MODES_ARMS=glass) carry their own mode and, but for today's Jar, the engine's `glass` key
+setCall((t:any,teams:any[])=>{probe={};const call=callFor(t,teams)??{};return {...call,...(t.arm==='base'?{}:{mode:t.mode??t.arm}),...(t.glass?{glass:t.glass}:{})};});
 
 const r1=(x:number)=>Math.round(x*10)/10;
 export function read(runs:any[],_teams:any[],t:any){
@@ -59,6 +60,6 @@ export function read(runs:any[],_teams:any[],t:any){
  const goals=r.events.filter((e:any)=>e.kind==='goal').map((e:any)=>[r1(e.time),e.side]);
  const left=r.mode?.kind==='survival'?r.mode.departures.map((d:any)=>[d.side,d.status,r1(d.at??d.goal)]):undefined;
  const {lone,...m}=measure(r) as any;
- return {arm:t.arm,pair:t.pair,goals,left,m,lone,jar:jar(r),rebounds:r.mode?.kind==='jar'?r.mode.rebounds:undefined,probe:t.arm==='jar'?probe:undefined,played:r1(r.played??r.duration)};
+ return {arm:t.arm,pair:t.pair,goals,left,m,lone,jar:jar(r),pin:pinball(r),rebounds:r.mode?.kind==='jar'?r.mode.rebounds:undefined,probe:t.arm==='jar'?probe:undefined,played:r1(r.played??r.duration)};
 }
 setExtra(read);
