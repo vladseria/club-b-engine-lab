@@ -14,7 +14,7 @@ import {WORLD} from './world.js';
  * his stance pinned where he stands by the boundary-braking guard. At the corner, the ball at the byline, the guard pinned it
  * in both directions with the ball just beyond his foot, and he stood there re-choosing the carry until a kick or the
  * whistle (81 s in a league match, 218 s in Survival). false = the engine as it was (the proof build). */
-export const CORNER_STEP=false;
+export const CORNER_STEP=true;
 
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
 const difference=(a:number,b:number)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));

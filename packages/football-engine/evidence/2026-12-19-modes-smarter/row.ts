@@ -138,6 +138,39 @@ export function read(runs:any[],_teams:any[],t:any){
  const goals=r.events.filter((e:any)=>e.kind==='goal').map((e:any)=>[r1(e.time),e.side]);
  const left=r.mode?.kind==='survival'?r.mode.departures.map((d:any)=>[d.side,d.status,r1(d.at??d.goal)]):undefined;
  const {lone,...m}=measure(r) as any;
- return {arm:t.arm,pair:t.pair,goals,left,m,lone,jar:jar(r),pin:pinball(r),rebounds:r.mode?.kind==='jar'?r.mode.rebounds:undefined,probe:t.arm==='jar'||t.mode==='jar'?probe:undefined,steer:process.env.STEER_PROBE==='1'&&(t.arm==='jar'||t.mode==='jar')?steer:undefined,loneSolve:process.env.LONE_PROBE==='1'&&t.arm==='survival'?loneSolve:undefined,played:r1(r.played??r.duration)};
+ // (20 Dec, the league fix's review: REVIEW-LEAGUE-FIX.md S1) spells on the ball: one man's unbroken time on it in live play
+ // (frames, a restart breaks it): the longest (s, who), and how many over 8 s and over 15 s
+ let cur:any=null,start=0,last=0,longest=0,who:any=null,o8=0,o15=0,from=0;
+ const close=(end:number)=>{if(cur==null)return;const d=end-start;if(d>longest){longest=d;who=cur;from=start;}if(d>8)o8++;if(d>15)o15++;};
+ for(const f of r.frames){const o=f.restart?null:(f.ball.owner??null);if(o!==cur){close(f.time);cur=o;start=f.time;}last=f.time;}
+ close(last);
+ const spell=[r1(longest),o8,o15,who];
+ // (20 Dec, the v3 review's S2) the ball at a corner, whoever owns it: the longest unbroken stretch of live play with the
+ // ball within 2 m of one corner flag (a restart breaks it), which corner, and how many owners it had; a re-gather or a
+ // loose ball nobody claims shows here though no one man's spell is long. Over 15 s, traced every 2 s like a spell.
+ let cc:number|null=null,cs=0,cl=0,best=0,bestAt=0,bestC:number|null=null,owners=new Set<string>(),bestOwners=0;
+ const near=(b:any)=>{const k=[[0,-W/2],[0,W/2],[L,-W/2],[L,W/2]].findIndex(([x,y])=>Math.hypot(b.x-x,b.y-y)<=2);return k<0?null:k;};
+ const shut=(end:number)=>{if(cc!==null&&end-cs>best){best=end-cs;bestAt=cs;bestC=cc;bestOwners=owners.size;}};
+ for(const f of r.frames as any[]){const k=f.restart?null:near(f.ball);if(k!==cc){shut(f.time);cc=k;cs=f.time;owners=new Set();}if(k!==null&&f.ball.owner)owners.add(f.ball.owner);cl=f.time;}
+ shut(cl);
+ const corner=[r1(best),bestC,bestOwners];
+ let cornerStall:any;
+ if(best>15){const P=r.players as any[],fr:any[]=[];let next=bestAt;
+  for(const f of r.frames as any[]){if(f.time<next-1e-9||f.time>bestAt+best+1e-9)continue;next=f.time+2;const on=f.lineup??P.slice(0,f.players.length).map((_:any,i:number)=>i);
+   fr.push([r1(f.time),[r1(f.ball.x),r1(f.ball.y),f.ball.owner?P.find((p:any)=>p.id===f.ball.owner)?.role??'?':null],on.map((i:number,slot:number)=>{const q=f.players[slot];return [P[i].side,P[i].role,r1(q.x),r1(q.y),r1(q.vx),r1(q.vy),q.duty??null,f.ball.owner===P[i].id?1:0];})]);}
+  cornerStall={from:r1(bestAt),to:r1(bestAt+best),corner:bestC,owners:bestOwners,frames:fr.slice(0,160)};}
+ // (20 Dec, the Survival stall on the merged build) a spell over 15 s, traced: who (side, role, how many men each side has),
+ // his on-ball choices in it (time, action, reason; a run of the same one kept once with its count), and every 2 s each man
+ // on the pitch (side, role, x, y, vx, vy, duty) and the ball, so the picture can be read without watching
+ let stall:any;
+ if(longest>15){
+  const P=r.players as any[],wi=P.findIndex((p:any)=>p.id===who),to=from+longest,cs:any[]=[];
+  for(const c of r.choices as any[]){if(c.player!==wi||c.time<from-1e-9||c.time>to+1e-9)continue;const a=c.action??c.kind,last=cs[cs.length-1];if(last&&last[1]===a&&last[2]===c.reason){last[3]++;continue;}cs.push([r1(c.time),a,c.reason,1]);}
+  const fr:any[]=[];let next=from;
+  for(const f of r.frames as any[]){if(f.time<next-1e-9||f.time>to+1e-9)continue;next=f.time+2;const on=f.lineup??P.slice(0,f.players.length).map((_:any,i:number)=>i);
+   fr.push([r1(f.time),[r1(f.ball.x),r1(f.ball.y)],on.map((i:number,slot:number)=>{const q=f.players[slot];return [P[i].side,P[i].role,r1(q.x),r1(q.y),r1(q.vx),r1(q.vy),q.duty??null,i===wi?1:0];})]);}
+  stall={side:P[wi]?.side,role:P[wi]?.role,from:r1(from),to:r1(to),choices:cs.slice(0,200),frames:fr.slice(0,160)};
+ }
+ return {arm:t.arm,pair:t.pair,goals,left,m,lone,spell,stall,corner,cornerStall,jar:jar(r),pin:pinball(r),rebounds:r.mode?.kind==='jar'?r.mode.rebounds:undefined,probe:t.arm==='jar'||t.mode==='jar'?probe:undefined,steer:process.env.STEER_PROBE==='1'&&(t.arm==='jar'||t.mode==='jar')?steer:undefined,loneSolve:process.env.LONE_PROBE==='1'&&t.arm==='survival'?loneSolve:undefined,played:r1(r.played??r.duration)};
 }
 setExtra(read);
