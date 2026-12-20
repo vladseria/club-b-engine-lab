@@ -673,7 +673,11 @@ export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
  // team-mate (nobody has heard a call yet), the nearest one free to go (on a role, nobody, or a man who does not
  // matter much) goes. Before, a choice where every defender read the carrier as another's could leave him unpressed
  // until the calls were heard (more often once a role tie-break separates near-equal pictures).
- if(input.carrier&&carrier===input.carrier&&!fixed.size&&![...Object.values(memory.men)].some(m=>m.target===carrier.id)){
+ // (Survival) ... except a side's only outfielder who chose to get back to the cover (his make, the ball past him): with
+ // no team-mate there is no call to miss, so his choice stands (the solver probe, lab run 50565979890: he chose the cover
+ // in 29% of his choices, and this rule sent him straight back to the man on the ball)
+ const holding=!!input.lone&&choosing.length===1&&memory.men[choosing[0].id]?.target===COVER;
+ if(!holding&&input.carrier&&carrier===input.carrier&&!fixed.size&&![...Object.values(memory.men)].some(m=>m.target===carrier.id)){
   const go=choosing.filter(q=>!busy.has(q.id)&&(()=>{const t=memory.men[q.id]?.target;if(!t||isRole(t))return true;const a=open.find(o=>o.id===t);return !a||readMan(q,a,input,ref,true).danger<.5;})())
    .sort((a,b)=>arrivalTime(a,carrier)-arrivalTime(b,carrier)||a.id.localeCompare(b.id))[0];
   if(go)call(go.id,carrier.id);

@@ -155,7 +155,10 @@ export function glassSelfPass(p:PracticePlayer,players:PracticePlayer[],walls:Re
  const mine=reachableFlightMeeting(p,flying,0,flightSamples(flying,Math.min(2.4,ball.flight+.6)).filter(q=>q.time>=ball.glass));
  if(!mine)return null;
  const pricing=pricingToward(base,p,img),d1=dist(p,via),d2=dist(via,mine.aim);
- const read=glassRisk(p,via,mine.aim,null,pricing.defenders,ball,pricing),risk=read.risk;
+ // its man is himself, running on: the second leg ends where he can first be on it (the lane read's receiver's end), not
+ // at the far point the forecast picked (lab run 50565979890: priced with no receiver's end, the self-passes the men were
+ // pushed to play read 0.74 risky and 68% of them were won)
+ const read=glassRisk(p,via,mine.aim,p,pricing.defenders,ball,pricing),risk=read.risk;
  const plan:GroundPass={aim:mine.aim,speed:ball.speed,flight:mine.time,arrivalSpeed:ball.arrival,risk,controlRisk:0,reachMargin:0,weight:'measured'};
  const priced=priceGroundPass(p,p,players,plan,false,undefined,pricing,laneRisk,'',0,context,d1+d2,glassObstruction(p,p,via,mine.aim,players,{flight:mine.time,glass:ball.glass}));
  return {...priced,kind:'pass',target:p.id,aim:img,reason:'O trimite în sticlă, pe lângă omul din fața lui, și pleacă după ea.',
