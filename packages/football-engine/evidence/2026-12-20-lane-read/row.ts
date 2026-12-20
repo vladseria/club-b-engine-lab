@@ -308,13 +308,38 @@ function possessions(r:any,end:number){
  }
  return {rows,ex};
 }
+/** (the owner's reason, 20 Dec) Where each goal came from, read from the frames (every 0.1 s): the scoring side's possession
+ * began where the engine's possession side last turned to it before the goal. That moment was a restart of theirs
+ * (a set piece, a throw, a goal kick, a kick-off: restartInfo), or a regain (the ball won from the other side), placed
+ * where the ball was. Within 8 s of the goal it is the goal's origin: 'high' = won in the conceding side's own third (the
+ * cheap goal: a ball lost near their goal), 'mid' = a regain elsewhere, 'restart' = a set piece or restart (its kind);
+ * beyond 8 s it is 'settled' (a possession built up). Each goal: [side, origin, seconds from the origin, restart kind or
+ * the regain's depth in m from the scoring side's own line]. */
+function goalOrigins(r:any){
+ const F=r.frames as any[],out:any[]=[];let i=0;
+ for(const e of r.events as any[]){
+  if(e.kind!=='goal')continue;const S=e.side;
+  while(i<F.length-1&&F[i+1].time<=e.time)i++;
+  let j=i;while(j>0&&!(F[j].side===S&&F[j-1].side!==S))j--;
+  const f=F[j],dt=e.time-f.time;
+  if(j===0){out.push([S,'settled',r1(dt),null]);continue;}
+  const restart=f.restart||F[j-1].restart;
+  if(dt>8){out.push([S,'settled',r1(dt),restart?(f.restartInfo?.kind??F[j-1].restartInfo?.kind??'restart'):r1(depth(S,f.ball.x))]);continue;}
+  if(restart){out.push([S,'restart',r1(dt),f.restartInfo?.kind??F[j-1].restartInfo?.kind??'restart']);continue;}
+  const d=depth(S,f.ball.x);out.push([S,d>=L*2/3?'high':'mid',r1(dt),r1(d)]);
+ }
+ return out;
+}
 export function read(runs:any[],teams:any[],t:any){
  const r=runs[0];
  if(!r.frames.length)return {arm:t.arm??'base',dry:true};
  const match={arm:t.arm??'base',pair:t.pair,n:t.n,score:r.score,styles:teams.map((x:any)=>x.tactics.style??'balanced'),stats:r.stats,
   goals:r.events.filter((e:any)=>e.kind==='goal').map((e:any)=>[r1(e.time),e.side]),played:r1(r.played??r.duration),
   // every shot: side, the shot's quality as anyone reads it from outside (practice-football assessShot), distance
-  shots:r.events.filter((e:any)=>e.kind==='shot').map((e:any)=>[e.side,r2(e.shot?.assessment?.quality??NaN),r1(e.shot?.assessment?.distance??NaN),r1(e.time)])};
+  shots:r.events.filter((e:any)=>e.kind==='shot').map((e:any)=>[e.side,r2(e.shot?.assessment?.quality??NaN),r1(e.shot?.assessment?.distance??NaN),r1(e.time)]),
+  goalsBy:goalOrigins(r)};
+ // LANE_GOALS=1 (the goal-origin run): the match read only
+ if(process.env.LANE_GOALS==='1')return {match};
  if(!setProbe)return {match};
  if(K.pend&&!K.pend.closed){if(!K.pend.o)resolveKick(K.pend,'n',undefined,r.played??r.duration);if(!K.pend.ps)K.pend.ps='-';K.pend.closed=true;closeKick(K.pend);}
  for(const [,c] of K.chooseP){c.s=0;delete c.tg;}
