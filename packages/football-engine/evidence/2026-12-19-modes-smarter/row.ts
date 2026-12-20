@@ -19,6 +19,7 @@ import {setCall,setExtra} from '../2026-10-21-engine-as-data/parity';
 import {callFor} from '../2026-11-02-tiredness-calibration/row';
 import {measure,jar,pinball} from './measure';
 import {setGlassProbe} from '../../src/practice-glass';
+import {actionWeights} from '../../src/practice-selection';
 export {init,setDry,play} from '../2026-10-21-engine-as-data/parity';
 
 let probe:Record<string,number>={};
@@ -46,6 +47,25 @@ if(process.env.GLASS_PROBE==="1")setGlassProbe(g=>{
   add('sScoreGap',b.o.score-s.score);add('sFlightRatio',(b.o.pass?.flight??0)/Math.max(.05,s.pass!.flight));
   add('sRiskBank',b.o.pass?.risk??0);add('sRiskStraight',s.pass!.risk);add('sCtlBank',b.o.pass?.controlRisk??0);add('sCtlStraight',s.pass!.controlRisk);
   add('sArrBank',b.o.pass?.arrivalSpeed??0);add('sArrStraight',s.pass!.arrivalSpeed);
+ }
+ // (20 Dec, why a livelier glass gave fewer glass passes) each glass option he had in his list (seen), and every one there
+ // was (seen or not): how hard it is struck, its time to the glass and from it to its man, its risk and value, its gap to
+ // his best option, and its chance in his draw (practice-selection actionWeights over what he had, the same draw he makes)
+ {
+  const add=(k:string,v:number)=>{if(Number.isFinite(v))probe[k]=(probe[k]??0)+v;};
+  const avail=g.available??[],w=avail.length?actionWeights(avail as any[]):[],total=w.reduce((s,x)=>s+x.weight,0)||1;
+  const chance=new Map<any,number>();for(const x of w)chance.set(x.option,(chance.get(x.option)??0)+x.weight/total);
+  const mine=avail.filter((o:any)=>o.bank&&!o.bank.self);
+  add('dN',1);if(['pass','bank','loft'].includes(cat))add('dPass',1);if(mine.length)add('dWithGlass',1);add('dGlassSeen',mine.length);
+  let pGlass=0;
+  for(const o of mine as any[]){
+   const p=chance.get(o)??0;pGlass+=p;
+   add('cN',1);add('cSpd',o.pass.speed);add('cT1',o.bank.glass??NaN);add('cT2',o.pass.flight-(o.bank.glass??NaN));add('cFlight',o.pass.flight);
+   add('cArr',o.pass.arrivalSpeed);add('cRisk',o.pass.risk);add('cScore',o.score);add('cGap',g.best-o.score);add('cChance',p);
+   if(c.bank&&!c.bank.self&&c.target===o.target)add('cChosen',1);
+  }
+  add('dChance',pGlass);
+  for(const b of banks as any[]){add('aN',1);add('aSpd',b.o.pass.speed);add('aT1',b.o.bank.glass??NaN);add('aT2',b.o.pass.flight-(b.o.bank.glass??NaN));add('aArr',b.o.pass.arrivalSpeed);add('aRisk',b.o.pass.risk);add('aGap',g.best-b.o.score);}
  }
  if(cat==='carry'||cat==='feint'){const s=g.self;count('cN',rd);count('cSelf',rd,!!s);count('cSelfBetter',rd,!!s&&s.o.score>c.score);count('cSelfBetterSeen',rd,!!s&&s.seen&&s.o.score>c.score);}
  if(g.self){count('selfAvail',rd);count('selfBetter',rd,g.self.o.score>c.score);count('selfBetterSeen',rd,g.self.seen&&g.self.o.score>c.score);}

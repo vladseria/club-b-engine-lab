@@ -124,7 +124,7 @@ export function glassPass(p:PracticePlayer,q:PracticePlayer,players:PracticePlay
  const {plan,s:{to,via,d1,d2,ball}}=best;
  const priced=priceGroundPass(p,q,players,plan,false,undefined,pricing,laneRisk,lastFrom,held,context,d1+d2,glassObstruction(p,q,via,to,players,ball));
  const img=unfold(p,via,to);
- return {...priced,aim:img,reason:'Vede unghiul: joacă mingea prin sticlă, la coleg.',pass:{...plan,aim:img,meetingTime:plan.flight},bank:{to,via,speed:ball.speed}};
+ return {...priced,aim:img,reason:'Vede unghiul: joacă mingea prin sticlă, la coleg.',pass:{...plan,aim:img,meetingTime:plan.flight},bank:{to,via,speed:ball.speed,glass:ball.glass}};
 }
 /** His strongest pass that way (practice-striking strikePowerLimit), cut to the ball's top speed. */
 const strikePower=(p:PracticePlayer,aim:Vec):number=>Math.min(STRONGEST,strikePowerLimit(p,p,aim));
@@ -153,7 +153,7 @@ export function glassSelfPass(p:PracticePlayer,players:PracticePlayer[],walls:Re
  const plan:GroundPass={aim:mine.aim,speed:ball.speed,flight:mine.time,arrivalSpeed:ball.arrival,risk,controlRisk:0,reachMargin:0,weight:'measured'};
  const priced=priceGroundPass(p,p,players,plan,false,undefined,pricing,laneRisk,'',0,context,d1+d2,glassObstruction(p,p,via,mine.aim,players,{flight:mine.time,glass:ball.glass}));
  return {...priced,kind:'pass',target:p.id,aim:img,reason:'O trimite în sticlă, pe lângă omul din fața lui, și pleacă după ea.',
-  pass:{...plan,aim:img,meetingTime:mine.time},bank:{to:mine.aim,via,speed:ball.speed,self:true}};
+  pass:{...plan,aim:img,meetingTime:mine.time},bank:{to:mine.aim,via,speed:ball.speed,self:true,glass:ball.glass}};
 }
 
 // ---- the probe (measurement only; never set in a match the app plays) ----------------------------------------------

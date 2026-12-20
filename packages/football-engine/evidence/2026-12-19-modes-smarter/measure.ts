@@ -224,6 +224,36 @@ export function pinball(r:any){
   const nextHas=ev.slice(e+1).find(y=>y.time>hit&&['receive','turnover','save'].includes(y.kind)&&y.actor);
   if(nextHas&&nextHas.time-x.time<6&&sideOf(nextHas.actor)!==sideOf(x.actor))add(o,'clearBack',1);
  }
+ // (20 Dec, where the Jar's goals come from) shots that meet the glass before anyone touches them: how far the ball then
+ // runs along the pitch before the next touch, and whether the shooting side has it next (a second chance) and shoots
+ // again within 8 s
+ const SHOT_TOUCH=['receive','turnover','save','goal','foul','half','end','stoppage','tackle','block','clearance'];
+ for(let e=0;e<ev.length;e++){
+  const x=ev[e];if(x.kind!=='shot'||!x.actor)continue;
+  add(o,'shots',1);
+  const hit=at.find(t=>t>x.time+1e-9),touch=ev.slice(e+1).find(y=>SHOT_TOUCH.includes(y.kind));
+  if(hit===undefined||hit>x.time+3||(touch&&touch.time<hit))continue;
+  add(o,'shotGlass',1);
+  const next=ev.slice(e+1).find(y=>y.time>hit&&['receive','turnover','save'].includes(y.kind)&&y.actor);
+  const a=frames[fIdx(hit)].ball,b=frames[fIdx(next?next.time:hit)].ball;add(o,'shotBackRun',Math.abs(a.x-b.x));
+  if(next&&sideOf(next.actor)===sideOf(x.actor)){add(o,'shotBackMine',1);
+   if(ev.slice(e+1).some(y=>y.kind==='shot'&&y.time>next.time&&y.time-next.time<8&&sideOf(y.actor)===sideOf(x.actor)))add(o,'shotAgain',1);}
+ }
+ // each goal by where it came from (the last 10 s of its side's play): a shot of theirs that met the glass and came back
+ // to them; a glass pass of theirs; another ball off the glass they then had; or no glass at all
+ for(const g of ev.filter(e=>e.kind==='goal'&&e.side!==undefined)){
+  const s=g.side,back=ev.filter(e=>e.time<g.time&&e.time>=g.time-10);
+  const lostAt=Math.max(-Infinity,...back.filter(e=>(e.kind==='receive'||e.kind==='turnover')&&e.actor&&sideOf(e.actor)!==s).map(e=>e.time));
+  const ours=back.filter(e=>e.time>lostAt);
+  const shotsBefore=ours.filter(e=>e.kind==='shot'&&sideOf(e.actor)===s);
+  const shotBack=shotsBefore.slice(0,-1).some(sh=>at.some(t=>t>sh.time&&t<sh.time+3));
+  const glassPass=ours.some(e=>e.kind==='pass'&&e.bank&&sideOf(e.actor)===s);
+  const anyGlass=at.some(t=>t>lostAt&&t>=g.time-10&&t<g.time);
+  add(o,shotBack?'goalShotBack':glassPass?'goalGlassPass':anyGlass?'goalOtherGlass':'goalNoGlass',1);
+ }
+ // possessions: the side on the ball changes (a frame with an owner of the other side); settled ones last 6 s or more
+ let side=-1,since=0;
+ for(const f of frames){if(f.restart||!f.ball.owner)continue;const sd=sideOf(f.ball.owner);if(sd!==side){if(side>=0){add(o,'poss',1);if(f.time-since>=6)add(o,'poss6',1);}side=sd;since=f.time;}}
  for(const k of Object.keys(o))o[k]=Math.round(o[k]*1000)/1000;
  return o;
 }
