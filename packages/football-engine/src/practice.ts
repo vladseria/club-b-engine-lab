@@ -60,6 +60,8 @@ import {READ_EVERY,READ_MARGIN,LATE_MARGIN,readHorizon,ballArrival,meetingSpeed,
 import {WORLD} from './world.js';
 import {LANE_PROBE} from './practice-lane-probe.js';
 export {setLaneProbe} from './practice-lane-probe.js';
+import {LANE_READ,validateLaneRead,raiseLaneRead,lowerLaneRead} from './practice-lane-read.js';
+import type {LaneReadInput} from './practice-lane-read.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const BALL_KICK_SHOT_BASE=WORLD.ball.kick.shotBase.v;
 const BALL_KICK_SHOT_PER=WORLD.ball.kick.shotPer.v;
@@ -387,7 +389,16 @@ export function throwIntoMan(p:Vec,aim:Vec,men:readonly (Vec&{vx?:number;vy?:num
 }
 export function foulRestartFor(attacking:Side,spot:Vec):'penalty'|'freeKick'{const x=depth(attacking,spot.x);return x>=(L-BOX_DEPTH)&&x<=L&&Math.abs(spot.y)<=BOX_HALF?'penalty':'freeKick';}
 
-export function simulatePractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(seconds:number)=>void,record=true,options:{policy?:'classic'|'coordinated';substitutions?:'none'|'planned';initialRestart?:{kind:RestartKind;side:Side;spot:Vec};playbook?:PlaybookConfig;playbooks?:PlaybookConfig[];trainingSetup?:TrainingSetup;coaching?:CoachingIntent;substitutionOrders?:SubstitutionOrder[];tacticsSwitches?:TacticsSwitch[];lastAttack?:boolean;injuries?:InjuryInput}={}):PracticeResult{
+/** (lane-read study, lab only: practice-lane-read.ts) A match with the opt-in `laneRead` key is played with the calibrated
+ * read up for exactly its own length: raised here, lowered in `finally` whatever happens (the whole match is this one
+ * synchronous call). Every other match goes straight through with nothing set. */
+export function simulatePractice(...args:Parameters<typeof playPractice>):PracticeResult{
+ const lane=args[4]?.laneRead;
+ if(lane===undefined)return playPractice(...args);
+ raiseLaneRead(validateLaneRead(lane));
+ try{return playPractice(...args);}finally{lowerLaneRead();}
+}
+function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(seconds:number)=>void,record=true,options:{policy?:'classic'|'coordinated';substitutions?:'none'|'planned';initialRestart?:{kind:RestartKind;side:Side;spot:Vec};playbook?:PlaybookConfig;playbooks?:PlaybookConfig[];trainingSetup?:TrainingSetup;coaching?:CoachingIntent;substitutionOrders?:SubstitutionOrder[];tacticsSwitches?:TacticsSwitch[];lastAttack?:boolean;injuries?:InjuryInput;laneRead?:LaneReadInput}={}):PracticeResult{
  if(!Number.isInteger(fixture.seed)||fixture.seed<0||fixture.seed>0xffffffff||!Number.isFinite(duration)||duration<10||duration>5400||options.substitutions!==undefined&&!['none','planned'].includes(options.substitutions))throw Error('Invalid practice duration or seed');
  if(options.initialRestart&&(!['kickoff','penalty','freeKick','indirect','throw','corner','goalKick'].includes(options.initialRestart.kind)||![0,1].includes(options.initialRestart.side)||!Number.isFinite(options.initialRestart.spot.x)||!Number.isFinite(options.initialRestart.spot.y)))throw Error('Invalid opening scenario');
  if(options.policy!==undefined&&!['classic','coordinated'].includes(options.policy))throw Error('Invalid practice policy');

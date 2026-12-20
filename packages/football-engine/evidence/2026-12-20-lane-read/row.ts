@@ -29,6 +29,7 @@ import {groundPassRisk,passFlightTime} from '../../src/practice-passing';
 import {arrivalTime} from '../../src/practice-arrival';
 import {steer} from '../../src/movement';
 import {takeOnRead} from '../../src/practice-feints';
+import {launchRisk} from '../../src/practice-possession';
 import {WORLD} from '../../src/world';
 import {L,BOX_DEPTH,BOX_HALF} from '../../src/pitch';
 export {init,setDry} from '../2026-10-21-engine-as-data/parity';
@@ -62,7 +63,7 @@ function laneEnd(from:any,dx:number,dy:number,length:number,speed:number,receive
 function terms(from:any,aim:any,p:any,speed:number,end:number,cfg:Cfg){
  const dx=aim.x-from.x,dy=aim.y-from.y,length=Math.hypot(dx,dy);
  const projection=clamp(((p.x-from.x)*dx+(p.y-from.y)*dy)/(length*length),.06,end);
- let reachT=0,bodyT=0,best:{f:number;t:number;gap:number}|null=null;
+ let reachT=0,bodyT=0,best:{f:number;t:number;gap:number}|null=null,margin=-Infinity,bodyR=Infinity;
  const pace=p.pace*cfg.paceK;
  for(const fraction of [projection,Math.min(end,projection+.15)]){
   const flight=passFlightTime(length*fraction,speed),available=Math.max(0,flight-cfg.react);
@@ -75,8 +76,10 @@ function terms(from:any,aim:any,p:any,speed:number,end:number,cfg:Cfg){
   const a=clamp((reach+(hands?cfg.marginGK:cfg.margin)-gap)/2,0,1),b=cfg.bodyOn?clamp(1-bodyGap/Math.max(.3,hands?cfg.bodyGK:cfg.body),0,1):0;
   if(a>reachT||!best)best={f:fraction,t:flight,gap};
   reachT=Math.max(reachT,a);bodyT=Math.max(bodyT,b);
+  // (run 2) the reach margin before the ramp (m: reach + catch margin - gap) and the body gap over its limit
+  margin=Math.max(margin,reach+(hands?cfg.marginGK:cfg.margin)-gap);bodyR=Math.min(bodyR,bodyGap/Math.max(.3,hands?cfg.bodyGK:cfg.body));
  }
- return {reachT,bodyT,...best!};
+ return {reachT,bodyT,margin,bodyR,...best!};
 }
 function variantRisk(from:any,aim:any,opps:any[],speed:number,end:number,cfg:Cfg,marks:ReadonlyMap<string,string>,intended:string){
  let risk=0;
@@ -124,10 +127,16 @@ const probe={
   if(k.ground){
    const speed=k.ground.speed;
    kk.er=r2(groundPassRisk(from,aim,opps,speed,target));
+   // (run 2) the launch read at the strike (a foot in the first metres, practice-possession launchRisk, exact) and the
+   // lane read of the ball actually struck (its direction and pace after the execution error): how far that ball
+   // ended from the planned aim (m, sideways) and its pace over the plan's
+   kk.lr=r2(launchRisk(p,aim,k.players as any,0,4));
+   const bs=Math.hypot(k.ball.vx,k.ball.vy);
+   if(bs>.1){const real={x:from.x+k.ball.vx/bs*len,y:from.y+k.ball.vy/bs*len};kk.ar=r2(groundPassRisk(from,real,opps,bs,target));kk.dev=r2(Math.hypot(real.x-aim.x,real.y-aim.y));kk.sv=r2(bs/speed);}
    const dx=aim.x-from.x,dy=aim.y-from.y,end=laneEnd(from,dx,dy,len,speed,target);
    kk.end=r2(end);
    kk.v=Object.fromEntries([['base',{}],...Object.entries(VARIANTS)].map(([n,c])=>[n,r2(variantRisk(from,aim,opps,speed,end,{...BASE,...c as any},k.marks,target.id))]));
-   kk.op=opps.map((q:any)=>{const t=terms(from,aim,q,speed,end,BASE);return [idx(q.id),q.role==='GK'?1:0,r2(t.reachT),r2(t.bodyT),r2(t.t),r1(t.gap),k.marks.has(q.id)?(k.marks.get(q.id)===target.id?2:1):0];});
+   kk.op=opps.map((q:any)=>{const t=terms(from,aim,q,speed,end,BASE);return [idx(q.id),q.role==='GK'?1:0,r2(t.reachT),r2(t.bodyT),r2(t.t),r1(t.gap),k.marks.has(q.id)?(k.marks.get(q.id)===target.id?2:1):0,r2(t.margin),r2(t.bodyR)];});
   }
   kk.track=opps.map((q:any)=>({id:q.id,i:idx(q.id),h:null,m:dist(q,k.ball)}));
   // the choice this kick came from (the man's read when he chose it)
@@ -219,7 +228,9 @@ export function read(runs:any[],teams:any[],t:any){
  const r=runs[0];
  if(!r.frames.length)return {arm:t.arm??'base',dry:true};
  const match={arm:t.arm??'base',pair:t.pair,n:t.n,score:r.score,styles:teams.map((x:any)=>x.tactics.style??'balanced'),stats:r.stats,
-  goals:r.events.filter((e:any)=>e.kind==='goal').map((e:any)=>[r1(e.time),e.side]),played:r1(r.played??r.duration)};
+  goals:r.events.filter((e:any)=>e.kind==='goal').map((e:any)=>[r1(e.time),e.side]),played:r1(r.played??r.duration),
+  // every shot: side, the shot's quality as anyone reads it from outside (practice-football assessShot), distance
+  shots:r.events.filter((e:any)=>e.kind==='shot').map((e:any)=>[e.side,r2(e.shot?.assessment?.quality??NaN),r1(e.shot?.assessment?.distance??NaN),r1(e.time)])};
  if(!setProbe)return {match};
  if(K.pend&&!K.pend.closed){if(!K.pend.o)resolveKick(K.pend,'n',undefined,r.played??r.duration);if(!K.pend.ps)K.pend.ps='-';K.pend.closed=true;closeKick(K.pend);}
  for(const [,c] of K.chooseP){c.s=0;delete c.tg;}
