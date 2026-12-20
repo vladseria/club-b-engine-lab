@@ -188,7 +188,7 @@ export function computeMatch(input:FrozenInput,progress?:(t:number)=>void,o:Comp
  // (friendly modes) a match in a mode plays no drawn plans (the engine refuses them together: a mode changes the pitch or
  // who is on it, which the plans were drawn without); they are dropped, named, as an unplayable plan is
  const playbooks=mode?[]:plans.flatMap((p,side)=>p.plans.length?[{side:side as 0|1,plans:p.plans,adaptive:true}]:[]) as PlaybookConfig[];
- const modeDropped=mode?plans.flatMap(p=>p.plans.length?[`plans: not played in a ${mode==='jar'?'Glass House':'Survival'} match`]:[]):[];
+ const modeDropped=mode?plans.flatMap(p=>p.plans.length?[`plans: not played in a ${mode==='jar'?'Jar':'Survival'} match`]:[]):[];
  // No orders = the key is omitted: the engine input is byte-identical to P2's.
  const subs=sideOrders(input,teams);
  // No switch = the key is omitted: the engine input is byte-identical to before the plan switch.
