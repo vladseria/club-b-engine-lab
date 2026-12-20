@@ -138,6 +138,13 @@ export function read(runs:any[],_teams:any[],t:any){
  const goals=r.events.filter((e:any)=>e.kind==='goal').map((e:any)=>[r1(e.time),e.side]);
  const left=r.mode?.kind==='survival'?r.mode.departures.map((d:any)=>[d.side,d.status,r1(d.at??d.goal)]):undefined;
  const {lone,...m}=measure(r) as any;
- return {arm:t.arm,pair:t.pair,goals,left,m,lone,jar:jar(r),pin:pinball(r),rebounds:r.mode?.kind==='jar'?r.mode.rebounds:undefined,probe:t.arm==='jar'||t.mode==='jar'?probe:undefined,steer:process.env.STEER_PROBE==='1'&&(t.arm==='jar'||t.mode==='jar')?steer:undefined,loneSolve:process.env.LONE_PROBE==='1'&&t.arm==='survival'?loneSolve:undefined,played:r1(r.played??r.duration)};
+ // (20 Dec, the league fix's review: REVIEW-LEAGUE-FIX.md S1) spells on the ball: one man's unbroken time on it in live play
+ // (frames, a restart breaks it): the longest (s, who), and how many over 8 s and over 15 s
+ let cur:any=null,start=0,last=0,longest=0,who:any=null,o8=0,o15=0;
+ const close=(end:number)=>{if(cur==null)return;const d=end-start;if(d>longest){longest=d;who=cur;}if(d>8)o8++;if(d>15)o15++;};
+ for(const f of r.frames){const o=f.restart?null:(f.ball.owner??null);if(o!==cur){close(f.time);cur=o;start=f.time;}last=f.time;}
+ close(last);
+ const spell=[r1(longest),o8,o15,who];
+ return {arm:t.arm,pair:t.pair,goals,left,m,lone,spell,jar:jar(r),pin:pinball(r),rebounds:r.mode?.kind==='jar'?r.mode.rebounds:undefined,probe:t.arm==='jar'||t.mode==='jar'?probe:undefined,steer:process.env.STEER_PROBE==='1'&&(t.arm==='jar'||t.mode==='jar')?steer:undefined,loneSolve:process.env.LONE_PROBE==='1'&&t.arm==='survival'?loneSolve:undefined,played:r1(r.played??r.duration)};
 }
 setExtra(read);
