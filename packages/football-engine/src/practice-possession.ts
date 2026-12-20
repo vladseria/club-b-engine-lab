@@ -11,15 +11,9 @@ import {duelChance,bodyScreensBall} from './practice-challenge.js';
 import {controlEdge} from './practice-reception.js';
 import {PASS_POINT} from './practice-receive.js';
 import {WORLD} from './world.js';
+import {LANE_READ,launchCalibrated} from './practice-lane-read.js';
 const CHALLENGE_REACH=WORLD.contact.challenge.reach.v;
-/** (the league fix, 20 Dec 2026: evidence/2026-12-20-lane-read, CHEAP-GOALS.md and RELEASE-LEAGUE-FIX.md) The caught read
- * (caughtOnBall, priceCaught) counts a man from a challenge's reach of him (practice-challenge: he can tackle from 2.2 m)
- * when he can go in now: closing on him, or the ball not screened from him by the carrier's body (bodyScreensBall, the
- * defender's own test). A man facing a shielded ball and not closing counts from 1 m, as before (counting him from 2.2 m
- * too held a man shielding at the corner flag for 81 s; the review, REVIEW-LEAGUE-FIX.md B1). Men chose a kick read as
- * 10% caught and were tackled a median 0.25 s later. false = the engine as it was (the proof build). */
-export const CAUGHT_WHEN_ABLE=true;
-/** closing on him at more than this (m/s) is going in now */
+/** (lane-read study, caughtNow) closing on him at more than this (m/s) is going in now */
 const CLOSING_NOW=.5;
 
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -119,15 +113,24 @@ export function readKickHorizon(p:PracticePlayer,aim:Vec,kind:Option['kind']):nu
  * presser alone sent pressed men into carries and feints, and kept the ball 0.14 s longer.) */
 export const CHALLENGE_LAND=WORLD.selection.possession.CHALLENGE_LAND.v,CAUGHT_SPAN=WORLD.selection.possession.CAUGHT_SPAN.v,HURRY_SHARE=WORLD.selection.possession.HURRY_SHARE.v,HURRY_POINTS=WORLD.selection.possession.HURRY_POINTS.v;
 export function caughtOnBall(p:PracticePlayer,players:PracticePlayer[],horizon:number,time?:number,ball?:Vec):number{
- let contactTime:number;
- if(CAUGHT_WHEN_ABLE){
-  // the ball defaults to a stride in front of him where he faces
+ // (lane-read study, lab only: practice-lane-read.ts `caughtNow`, v2 after the review's corner stall) a man counts from a
+ // challenge's reach (2.2 m) only when he can go in now: closing on him, or the ball not screened from him by his body
+ // (practice-challenge bodyScreensBall, the defender's own test); a man facing a shielded ball, not closing, counts from
+ // arrivalTime's 1 m as before. `ball` defaults to a stride in front of him where he faces.
+ if(LANE_READ!==null&&LANE_READ.caughtNow){
   const b=ball??{x:p.x+Math.cos(p.angle)*.35,y:p.y+Math.sin(p.angle)*.35};
-  contactTime=Infinity;
+  let contact=Infinity;
   for(const q of players){if(q.side===p.side||q.role==='GK')continue;
    const gap=distance(q,p),ux=(p.x-q.x)/Math.max(.001,gap),uy=(p.y-q.y)/Math.max(.001,gap),closing=(q.vx-p.vx)*ux+(q.vy-p.vy)*uy;
-   const now=closing>CLOSING_NOW||!bodyScreensBall(q,p,b);contactTime=Math.min(contactTime,arrivalTime(q,p,now?CHALLENGE_REACH:undefined));}
- }else contactTime=possessionSafety(p,players).contactTime;
+   const now=closing>CLOSING_NOW||!bodyScreensBall(q,p,b);contact=Math.min(contact,arrivalTime(q,p,now?CHALLENGE_REACH:undefined));}
+  if(!Number.isFinite(contact))return 0;
+  const seen=Math.max(0,perceive(p,'arrival',contact,LOOK_SPREAD,p,{time,salt:'caught'}));
+  return clamp((horizon-seen-CHALLENGE_LAND)/CAUGHT_SPAN,0,1);
+ }
+ // (lane-read study, lab only: practice-lane-read.ts `caught`, v1) the man is read as able to tackle once he is within a
+ // challenge's reach of him (practice-challenge: 2.2 m), not when he is on him (arrivalTime's 1 m); null in every match the
+ // app plays, so the contact time is possessionSafety's as before
+ const contactTime=LANE_READ!==null&&LANE_READ.caught?Math.min(...players.filter(q=>q.side!==p.side&&q.role!=='GK').map(q=>arrivalTime(q,p,CHALLENGE_REACH))):possessionSafety(p,players).contactTime;
  if(!Number.isFinite(contactTime))return 0;
  const seen=Math.max(0,perceive(p,'arrival',contactTime,LOOK_SPREAD,p,{time,salt:'caught'}));
  return clamp((horizon-seen-CHALLENGE_LAND)/CAUGHT_SPAN,0,1);
@@ -308,7 +311,9 @@ export function securePossessionOptions(p:PracticePlayer,players:PracticePlayer[
   // Own-goal danger separately prices the consequence of losing it here.
   if(o.kind==='pass'||o.kind==='through'||o.kind==='loft'){
    // (honest-reads round) the launch is read over his own estimate of when the ball is away, not his set time
-   const delay=releaseTime(p,o.aim,o.kind),blocked=launchRisk(p,o.aim,players,readKickHorizon(p,o.aim,o.kind),4,read);
+   const delay=releaseTime(p,o.aim,o.kind),blockRead=launchRisk(p,o.aim,players,readKickHorizon(p,o.aim,o.kind),4,read);
+   // (lane-read study, lab only: practice-lane-read.ts `launch`) the price on the measured line; null in every match the app plays
+   const blocked=LANE_READ!==null&&LANE_READ.launch?launchCalibrated(blockRead):blockRead;
    // (step-across round) a blocked kick is lost where he stands: priced as a loss there, as the pass's own risk is
    score-=blocked*(.8+safety.danger*.15+lossHere);
    const delivery=o.pass??o.loft;
