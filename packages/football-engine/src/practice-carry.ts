@@ -18,7 +18,7 @@ const REACTION_DEFENDER_REACTION=WORLD.reaction.defender.reaction.v;
  * already read the man closing him. Before, it moved each opponent on his momentum for at most 0.3 s and then froze him,
  * so a carry into a presser read as safe and men kept the ball and were tackled with a pass on. false = the engine as it
  * was (the proof build's switch; its 498-match parity run is the proof that only this changed). */
-export const PURSUIT=false;
+export const PURSUIT=true;
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const GEOMETRY_CARRY_OWN_GOAL_DEPTH=WORLD.geometry.carry.ownGoalDepth.v;
 const GEOMETRY_CARRY_OWN_GOAL_WIDE=WORLD.geometry.carry.ownGoalWide.v;
