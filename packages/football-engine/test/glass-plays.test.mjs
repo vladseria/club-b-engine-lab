@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JAR_WALLS,raiseWalls,lowerWalls,jarWalls} from '../dist/practice-walls.js';
-import {glassPoint,unfold,bankSpeed,glassPass,glassSelfPass,glassSight,seesGlass,glassReception} from '../dist/practice-glass.js';
+import {glassPoint,unfold,bankSpeed,glassPass,glassSelfPass,glassSight,seesGlass,glassReception,glassReaim} from '../dist/practice-glass.js';
 import {assignFlight} from '../dist/practice-defense.js';
 import {receptionTarget} from '../dist/decisions.js';
-import {groundOptions,passPricing} from '../dist/practice-passing.js';
+import {groundOptions,passPricing,groundPass} from '../dist/practice-passing.js';
 import {advanceFlight,flightSamples} from '../dist/practice-flight.js';
 import {laneRisk} from '../dist/practice.js';
 import {strikePowerLimit} from '../dist/practice-striking.js';
@@ -101,6 +101,30 @@ test('a glass pass is struck for its real path and what the glass takes, within 
  }
  assert(today.o.pass.speed>straight.pass.speed,`struck harder than the straight ball (${today.o.pass.speed.toFixed(1)} against ${straight.pass.speed.toFixed(1)} m/s)`);
  assert(lively.o.pass.speed<today.o.pass.speed,'a livelier glass takes less, so less is needed');
+});
+
+// (21 Dec, GLASS-PASS.md) while he set a glass pass, the prepared pass's refresh re-planned it every tick as a straight
+// ground pass (groundPass), so it was struck at the man's feet with the glass pass's label: now it is re-aimed off its glass
+test('a glass pass he is setting is re-aimed off its glass at the moving man, never turned into a straight pass',()=>{
+ const p=man('0:p',0,16,0),q={...man('0:q',0,27,8),vx:2.5,vy:.5},d=man('1:d',1,21,3.5,{role:'CB'}),e=man('1:e',1,34,-4,{role:'W'}),k=man('1:k',1,47,0,{role:'GK'});
+ const players=[p,q,d,e,k],straight=groundOptions(p,q,players,false,undefined,p,laneRisk)[0],ball={x:p.x+.3,y:p.y};
+ raiseWalls(JAR_WALLS);
+ try{
+  const o=glassPass(p,q,players,straight.pass,JAR_WALLS,laneRisk,passPricing(p,q,players,false,p));
+  assert(o&&Math.abs(o.pass.aim.y)>W/2,'he chose a ball off the glass');
+  // a tick on, his team-mate has moved: the refresh's two readings of the same option
+  const q2={...q,x:q.x+q.vx/60,y:q.y+q.vy/60},old=groundPass(p,q2,false,undefined,ball,[d,e,k],undefined,o.pass.meetingTime,o.pass.weight);
+  const r=glassReaim(p,ball,q2,o.pass,o.bank,JAR_WALLS);
+  assert(Math.abs(old.aim.y)<W/2,'the old refresh: a straight ball at his feet');
+  assert(r&&Math.abs(r.aim.y)>W/2&&r.aim===r.pass.aim&&Math.sign(r.bank.via.y)===Math.sign(o.bank.via.y),'re-aimed: still beyond the same glass');
+  assert(r.pass.weight===o.pass.weight&&Math.abs(r.pass.arrivalSpeed-o.pass.arrivalSpeed)<.5,'at the weight he chose');
+  // the real ball, struck so: it meets the glass, then comes to where the man is going
+  const len=Math.hypot(r.aim.x-ball.x,r.aim.y-ball.y),b={x:ball.x,y:ball.y,z:0,vx:(r.aim.x-ball.x)/len*r.pass.speed,vy:(r.aim.y-ball.y)/len*r.pass.speed,vz:0,owner:null,mode:'pass'};
+  let glass=null,best=Infinity;for(let t=1/60;t<r.pass.flight+1;t+=1/60){const vy=b.vy;advanceFlight(b);if(glass===null&&b.vy*vy<0)glass=t;if(glass!==null)best=Math.min(best,Math.hypot(b.x-r.bank.to.x,b.y-r.bank.to.y));}
+  assert(glass!==null&&glass<r.pass.flight,`it meets the glass first (${glass?.toFixed(2)} s)`);assert(best<.5,`then reaches his lead (${best.toFixed(2)} m)`);
+  // a man who has gone where no ball off this glass can reach him: no re-aim (the plan he has stands, his re-check decides)
+  assert.equal(glassReaim(p,ball,{...q2,x:47.5,y:-14},o.pass,o.bank,JAR_WALLS),null);
+ }finally{lowerWalls();}
 });
 
 test('the self-pass is priced as a pass to himself beyond the man in front, wherever that man stands',()=>{

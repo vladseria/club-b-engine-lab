@@ -39,7 +39,7 @@ if(process.env.BANK_PROBE==='1')setSteerProbe(tick=>{
 setCall((t:any,teams:any[])=>{ticks=[];const call=callFor(t,teams)??{};return {...call,...(t.arm==='jar'?{mode:'jar'}:{})};});
 
 /** One glass pass, as an array: the columns, in order. */
-export const BANK_COLS=['t','kind','side','reading','fate','dt','tGlass','hitDt','along','fromGlass','legGap','rGap','rToGlass','rToVia','d1','speed','kept','contact','aimLeg1','aimLeg1Last','rKindLast','legDist','at'] as const;
+export const BANK_COLS=['t','kind','side','reading','fate','dt','tGlass','hitDt','along','fromGlass','legGap','rGap','rToGlass','rToVia','d1','speed','kept','contact','aimLeg1','aimLeg1Last','rKindLast','legDist','at','labelled','after','afterDt'] as const;
 // fate: 'glass' (the ball met the glass before any man touched it), 'target' (its man, before the glass), 'mate' (another
 // team-mate), 'opp' (an outfield opponent), 'gk' (a keeper of either side), 'none' (nothing within 4 s).
 // dt: strike to the first touch (s; the glass's own time when it met the glass first). tGlass: the planned time to the glass
@@ -53,6 +53,9 @@ export const BANK_COLS=['t','kind','side','reading','fate','dt','tGlass','hitDt'
 // the touch (1 leg one, 0 after the glass). rKindLast: his duty then (receive, intercept, ...). legDist: at that last tick,
 // his distance from the ball's path before the glass (m). at: [the strike frame's time, the ball there (x, y), the aim
 // (x, y), the glass point (x, y), the intended receiver (x, y), the first touch's point (x, y)], for reading cases.
+// labelled: the event still says it went off the glass at full time (`bank`; since 21 Dec only when it met the glass first;
+// `bankTry` is what was struck). after / afterDt: a glass pass that met the glass, the first man to touch it then (target,
+// mate, opp, gk, none within 4 s) and how long after the glass (s).
 
 export function read(runs:any[],_teams:any[],t:any){
  const r=runs[0];
@@ -78,7 +81,7 @@ export function read(runs:any[],_teams:any[],t:any){
  const segGap=(p:{x:number;y:number},a:{x:number;y:number},b:{x:number;y:number})=>{const dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l2));return {gap:Math.hypot(a.x+dx*u-p.x,a.y+dy*u-p.y),u};};
  const banks:any[]=[];
  for(let e=0;e<ev.length;e++){
-  const x=ev[e];if(x.kind!=='pass'||!x.bank||!x.actor||!x.pass)continue;
+  const x=ev[e],struck=x.bankTry??x.bank;if(x.kind!=='pass'||!struck||!x.actor||!x.pass)continue;
   const t0=x.time,f0=frames[fIdx(t0)],o={x:f0.ball.x,y:f0.ball.y},img=x.pass.aim;
   // the glass point: where the line from the strike to its aim (the point beyond the glass) crosses the touchline
   const edge=Math.sign(img.y||1)*EDGE,s=Math.abs(img.y-o.y)>1e-6?(edge-o.y)/(img.y-o.y):1,via={x:o.x+(img.x-o.x)*s,y:edge};
@@ -118,10 +121,17 @@ export function read(runs:any[],_teams:any[],t:any){
    }finally{lowerWalls();}
    aimLeg1=r2(leg1/mine.length);
   }
+  // after the glass (a glass pass that met it): the first man to touch it then, and how long after the glass
+  let after:string|null=null,afterDt:number|null=null;
+  if(fate==='glass'){
+   const c2=contacts.find(q=>q.time>hit!+1e-9),e2=ev.slice(e+1).find(q=>q.time>hit!+1e-9&&TOUCH.has(q.kind));
+   let w:string|undefined,t2=Infinity;if(c2){w=c2.actor;t2=c2.time;}if(e2&&e2.time<t2-1e-9){w=e2.actor;t2=e2.time;}
+   if(w&&t2-hit!<=4){const i=idOf.get(w),gk=i!==undefined&&P[i].role==='GK';after=w===x.target?'target':gk?'gk':sideOf(w)===sideOf(x.actor)?'mate':'opp';afterDt=r2(t2-hit!);}else after='none';
+  }
   const reading=P[idOf.get(x.actor)!]?.skills?.reading??null;
-  banks.push([r2(t0),x.bank,sideOf(x.actor),reading,fate,r2((fate==='glass'?hit!:tt)-t0),Number.isFinite(tGlass)?r2(tGlass):null,hit!==undefined?r2(hit-t0):null,
+  banks.push([r2(t0),struck,sideOf(x.actor),reading,fate,r2((fate==='glass'?hit!:tt)-t0),Number.isFinite(tGlass)?r2(tGlass):null,hit!==undefined?r2(hit-t0):null,
    tp?r2(tp.u):null,point&&fate!=='glass'?r2(EDGE-Math.abs(point.y)):null,tp?r2(tp.gap):null,rg?r2(rg.gap):null,rp?r2(EDGE-Math.abs(rp.y)):null,rp?r2(dist(rp,via)):null,r2(d1),r2(u0),kept,contact,aimLeg1,aimLeg1Last,rKindLast,legDist,
-   [r2(f0.time),r1(o.x),r1(o.y),r1(img.x),r1(img.y),r1(via.x),r1(via.y),rp?r1(rp.x):null,rp?r1(rp.y):null,point?r1(point.x):null,point?r1(point.y):null]]);
+   [r2(f0.time),r1(o.x),r1(o.y),r1(img.x),r1(img.y),r1(via.x),r1(via.y),rp?r1(rp.x):null,rp?r1(rp.y):null,point?r1(point.x):null,point?r1(point.y):null],x.bank?1:0,after,afterDt]);
  }
  out.banks=banks;
  return out;
