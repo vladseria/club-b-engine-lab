@@ -11,11 +11,12 @@ import {duelChance} from './practice-challenge.js';
 import {controlEdge} from './practice-reception.js';
 import {PASS_POINT} from './practice-receive.js';
 import {WORLD} from './world.js';
-import {WALLS} from './practice-walls.js';
+const CHALLENGE_REACH=WORLD.contact.challenge.reach.v;
+/** (the league fix, 20 Dec 2026: evidence/2026-12-20-lane-read, CHEAP-GOALS.md) The caught read (caughtOnBall, priceCaught)
+ * times the man closing him to a challenge's reach of him (practice-challenge: he can tackle from 2.2 m), not to 1 m: men
+ * chose a kick read as 10% caught and were tackled a median 0.25 s later. false = the engine as it was (the proof build). */
+export const CAUGHT_FROM_REACH=false;
 
-/** (walls) What a clearance into the glass costs: into a touchline's glass, into the glass behind his own goal. Far
- * above the touchline's .1 and the corner's .22, so with any other way out he takes it. */
-const GLASS_TOUCH_COST=.6,GLASS_CORNER_COST=1;
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
 const depth=(p:PracticePlayer,x=p.x)=>p.side===0?x:L-x;
 const difference=(a:number,b:number)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -113,7 +114,7 @@ export function readKickHorizon(p:PracticePlayer,aim:Vec,kind:Option['kind']):nu
  * presser alone sent pressed men into carries and feints, and kept the ball 0.14 s longer.) */
 export const CHALLENGE_LAND=WORLD.selection.possession.CHALLENGE_LAND.v,CAUGHT_SPAN=WORLD.selection.possession.CAUGHT_SPAN.v,HURRY_SHARE=WORLD.selection.possession.HURRY_SHARE.v,HURRY_POINTS=WORLD.selection.possession.HURRY_POINTS.v;
 export function caughtOnBall(p:PracticePlayer,players:PracticePlayer[],horizon:number,time?:number):number{
- const {contactTime}=possessionSafety(p,players);
+ const contactTime=CAUGHT_FROM_REACH?Math.min(...players.filter(q=>q.side!==p.side&&q.role!=='GK').map(q=>arrivalTime(q,p,CHALLENGE_REACH))):possessionSafety(p,players).contactTime;
  if(!Number.isFinite(contactTime))return 0;
  const seen=Math.max(0,perceive(p,'arrival',contactTime,LOOK_SPREAD,p,{time,salt:'caught'}));
  return clamp((horizon-seen-CHALLENGE_LAND)/CAUGHT_SPAN,0,1);
@@ -377,16 +378,12 @@ export function securePossessionOptions(p:PracticePlayer,players:PracticePlayer[
   // A lofted clearance is over a foot within a stride or so; a driven one is not.
   const lofted=exit==='long'||exit==='channel'||exit==='mate';
   const delay=releaseTime(p,aim,'clear'),blocked=launchRisk(p,aim,players,delay,lofted?1.6:4);
-  // (walls, practice-walls.ts; Inside the Jar) into touch, or behind for a corner, is safe only because play stops
-  // there. Against glass the ball comes straight back, at pace, near his own goal: it keeps nothing and stops nothing,
-  // so it is priced as the worst clearance there is (re-priced only; no option is added or removed).
-  const glass=WALLS!==null&&(exit==='corner'?WALLS.ends:exit==='touchline'&&WALLS.touch);
-  const cost=glass?(exit==='corner'?GLASS_CORNER_COST:GLASS_TOUCH_COST):exit==='corner'?.22:exit==='touchline'?.1:0;
+  const cost=exit==='corner'?.22:exit==='touchline'?.1:0;
   // An in-play clearance is worth what it keeps: who reaches its landing first.
   const inPlay=exit==='channel'||exit==='mate';
   const retention=inPlay?clamp(margin(aim)/1.2,-1,1):0;
   const score=-.12+urgency*(1.15-adventure*.3)-blocked*.95-delay*.22-cost+retention*.14;
-  adjusted.push({kind:'clear',aim,clearance:exit,score,reason:glass?'Nu mai are altă scăpare: o trimite în sticlă și speră.':exit==='corner'?'Nu poate întoarce în siguranță; acceptă cornerul ca să îndepărteze pericolul.':exit==='touchline'?'Presiunea e prea aproape de poartă; caută tușa ca să oprească pericolul.':exit==='mate'?'Degajează din prima zonă, spre un coleg liber mai sus.':exit==='channel'?'Degajează pe lângă tușă, în teren, unde pot ajunge colegii.':'Nu riscă încă un duel lângă poartă; degajează departe de presiune.'});
+  adjusted.push({kind:'clear',aim,clearance:exit,score,reason:exit==='corner'?'Nu poate întoarce în siguranță; acceptă cornerul ca să îndepărteze pericolul.':exit==='touchline'?'Presiunea e prea aproape de poartă; caută tușa ca să oprească pericolul.':exit==='mate'?'Degajează din prima zonă, spre un coleg liber mai sus.':exit==='channel'?'Degajează pe lângă tușă, în teren, unde pot ajunge colegii.':'Nu riscă încă un duel lângă poartă; degajează departe de presiune.'});
  }
  return adjusted;
 }
