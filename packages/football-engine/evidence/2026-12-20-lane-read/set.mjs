@@ -16,6 +16,9 @@ export const ARMS={
  cal:{},
  // the same curve, the kick at its worst opponent as today (does the union matter?)
  calmax:{combine:'max'},
+ // (A/B 2) today's read with only the measured ceilings put on it (reach 0.44, keepers 0.55, body 0.36), worst opponent as
+ // today: the pessimism at the top taken out, the low end left as it is (the owner's question on its own)
+ capped:{shape:'capped',combine:'max'},
 };
 export function tasks(){
  const seeds=Number(process.env.LANE_SEEDS??4);
