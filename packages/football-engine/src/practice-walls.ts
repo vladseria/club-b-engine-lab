@@ -27,7 +27,7 @@ export interface Walls {
  /** Share of the speed square to the glass that comes back. */ keep:number;
  /** Share of the speed along the glass that survives the knock. */ slide:number;
  /** (the Jar's settings, 20 Dec) how the men see glass angles: never at reading `from` or less, evenly up to every look at
-  * `to` (practice-glass.ts glassSight). Absent: from 4 to 10. */ sight?:Readonly<SightInput>;
+  * `to` (practice-glass.ts glassSight). Absent: the Jar's own, from 3 to 8. */ sight?:Readonly<SightInput>;
 }
 /** (the owner, 20 Dec: "what if we moved how often they see it more? Reading 6 sees 50%") The vision curve for the Jar,
  * tried on the lab and in the dev demo: the reading at which a man never sees a glass angle, and the one at which he sees

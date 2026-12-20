@@ -85,7 +85,7 @@ interface CommonInput {
   * (practice-walls.ts GlassInput, each 0.3..1). Omitted: the Jar's own glass (keep 0.6, slide 0.85). */
  glass?: GlassInput;
  /** Opt-in, with mode 'jar' only (20 Dec; the lab's arms and the dev demo): how the men see glass angles, never at reading
-  * `from`, every look at `to` (practice-walls.ts SightInput). Omitted: reading 4 never to 10 always. */
+  * `from`, every look at `to` (practice-walls.ts SightInput). Omitted: the Jar's own, reading 3 never to 8 always. */
  sight?: SightInput;
 }
 export interface MatchInput extends CommonInput {kind: 'match'}

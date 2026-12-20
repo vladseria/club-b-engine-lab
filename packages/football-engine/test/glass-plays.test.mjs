@@ -33,7 +33,7 @@ test('the glass geometry: a mirror, the glass point, a kick that reaches its man
 // (20 Dec, the owner: "way too rare") the honest glass plays: priced, not rationed
 test('vision on another curve (the Jar\'s sight setting): reading 3 never to 9 always sees about half the looks at 6',()=>{
  assert.equal(glassSight(3,{from:3,to:9}),0);assert.equal(glassSight(9,{from:3,to:9}),1);assert(Math.abs(glassSight(6,{from:3,to:9})-.5)<1e-9);
- assert.equal(glassSight(7),.5,'the default curve unchanged');
+ assert.equal(glassSight(5.5),.5,'the Jar\'s own curve (3 to 8) otherwise');
  raiseWalls(jarWalls(undefined,{from:3,to:9}));
  try{
   let n=0,k=0;for(let i=0;i<40;i++)for(let t=0;t<60;t+=.25){if(seesGlass(man(`0:m${i}`,0,10+i%20,(i%7)-3,{reading:6}),'0:q',t))k++;n++;}
@@ -42,13 +42,13 @@ test('vision on another curve (the Jar\'s sight setting): reading 3 never to 9 a
  }finally{lowerWalls();}
 });
 
-test('vision is a scale: never at reading 4, always at 10, about half the looks at 7, steady from look to look',()=>{
- assert.equal(glassSight(4),0);assert.equal(glassSight(10),1);assert(Math.abs(glassSight(7)-.5)<1e-9);assert(Math.abs(glassSight(8)-2/3)<1e-9);
+test('vision is a scale (the owner\'s pick): never at reading 3, always from 8, three looks in five at 6, steady from look to look',()=>{
+ assert.equal(glassSight(3),0);assert.equal(glassSight(8),1);assert.equal(glassSight(9),1);assert(Math.abs(glassSight(6)-.6)<1e-9);assert(Math.abs(glassSight(4)-.2)<1e-9);
  const seen=r=>{let n=0,k=0,flips=0,last;for(let i=0;i<40;i++)for(let t=0;t<60;t+=.25){const p=man(`0:m${i}`,0,10+i%20,(i%7)-3,{reading:r});const s=seesGlass(p,'0:q',t);n++;if(s)k++;if(last!==undefined&&s!==last)flips++;last=s;}return {share:k/n,flips:flips/n};};
- assert.equal(seen(4).share,0);assert.equal(seen(10).share,1);
- const at7=seen(7),at5=seen(5);
- assert(at7.share>.35&&at7.share<.65,`reading 7 sees ${at7.share.toFixed(2)}`);assert(at5.share<at7.share,'a poorer reader sees fewer');
- assert(at7.flips<.15,`the angle he sees stays seen (changes at ${at7.flips.toFixed(2)} of looks)`);
+ assert.equal(seen(3).share,0);assert.equal(seen(8).share,1);
+ const at6=seen(6),at4=seen(4);
+ assert(at6.share>.45&&at6.share<.75,`reading 6 sees ${at6.share.toFixed(2)}`);assert(at4.share<at6.share,'a poorer reader sees fewer');
+ assert(at6.flips<.15,`the angle he sees stays seen (changes at ${at6.flips.toFixed(2)} of looks)`);
 });
 
 test('the glass pass is priced as the straight pass is: offered wherever a ball off the glass exists, its risk its two legs',()=>{

@@ -24,7 +24,7 @@ import {WORLD} from './world.js';
  *    longer ball. So he plays it when it is the better ball, safer or a better outcome for the risk.
  *  - the self-pass (glassSelfPass): beside his take-on and his carries, a knock into the glass past the man in front of
  *    him, priced as a pass to himself where one short forecast says he meets it.
- *  - vision: he sees a glass angle on glassSight of his looks (never at reading 4, always at 10), steady from look to look.
+ *  - vision: he sees a glass angle on glassSight of his looks (never at reading 3, always from 8), steady from look to look.
  * Both are ground passes in every other way (the struck ball, its receiver's reception, the stats); the men read where
  * it comes back on the shared forecast (the ball step every forecast shares; the chase and the receiver's run since 20 Dec).
  */
@@ -56,10 +56,11 @@ type Lane=(from:Vec,to:Vec,defenders:PracticePlayer[],speed?:number)=>number;
 
 const GROUND_MAX=WORLD.ball.pass.groundMax.v,MIN_ARRIVAL=WORLD.ball.pass.minArrival.v,WEIGHT_BAND=WORLD.ball.pass.weightBand.v,SOFT_MIN=WORLD.ball.pass.softMin.v,SOFT_BELOW=WORLD.ball.pass.softBelow.v;
 const bound=(v:Vec):Vec=>({x:clamp(v.x,.8,L-.8),y:clamp(v.y,-(W/2-1),W/2-1)});
-/** How reliably a man sees an angle off the glass: vision as a scale, not a cliff (the owner, 20 Dec). Never at reading 4
- * or less, then evenly up to every look at 10: reading 5 one look in six, 6 one in three, 7 one in two, 8 two in three,
- * 9 five in six. */
-export const GLASS_SIGHT_FROM=4,GLASS_SIGHT_SPAN=6;
+/** How reliably a man sees an angle off the glass: vision as a scale, not a cliff (the owner, 20 Dec). Never at reading 3
+ * or less, then evenly up to every look at 8 and above: reading 4 one look in five, 5 two in five, 6 three in five, 7 four
+ * in five. (The owner's pick of 20 Dec, after lab run 50563554851: the first curve, 4 never to 10 always, gave 7.0 glass
+ * passes a match; this one 10.7, of the same quality, goals and CPU alike.) */
+export const GLASS_SIGHT_FROM=3,GLASS_SIGHT_SPAN=5;
 /** The same scale on another curve (the Jar's `sight` setting, practice-walls.ts SightInput: never at `from`, every look at
  * `to`), for the lab and the dev demo. */
 export const glassSight=(reading:number,curve?:Readonly<SightInput>)=>curve?clamp((reading-curve.from)/(curve.to-curve.from),0,1):clamp((reading-GLASS_SIGHT_FROM)/GLASS_SIGHT_SPAN,0,1);
