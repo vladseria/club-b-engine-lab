@@ -2070,7 +2070,9 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     }
    }else if(exit)resolveExit(before);
   }
-  if(LANE_PROBE!==null)LANE_PROBE.tick?.({time,ball,lastTouch,releaseAt,releaseBy,restart:restart!==null,hunters:flight.hunters,meetings:flight.meetings,players});
+  if(LANE_PROBE!==null)LANE_PROBE.tick?.({time,ball,lastTouch,releaseAt,releaseBy,restart:restart!==null,hunters:flight.hunters,meetings:flight.meetings,players,
+   nextThink,prepared:prepared?{kind:prepared.option.kind,at:prepared.at,target:prepared.option.target,hurried:prepared.option.hurried}:null,carrying:carryPlan!==null,feinting:feint!==null,firstTouch:firstTouch!==null,
+   plan:continuation?{receiver:continuation.receiver,release:continuation.release,kind:continuation.option.kind,target:continuation.option.target,first:continuation.first,room:continuation.room,since:continuation.since}:null});
   if(tick%frameStride===0||needsFrame)frame();if(tick%1800===0)progress?.(time);
  }
  for(const b of playbooks)b.end(time,'end');

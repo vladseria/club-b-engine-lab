@@ -13,7 +13,12 @@ export interface LaneKick {time:number;p:PracticePlayer;o:Option;target:Practice
  marks:ReadonlyMap<string,string>}
 export interface LaneChoice {time:number;p:PracticePlayer;option:Option;players:readonly PracticePlayer[];restart:boolean}
 export interface LaneTick {time:number;ball:MovingBall;lastTouch:string;releaseAt:number;releaseBy:string;restart:boolean;hunters:readonly string[];
- meetings:Readonly<Record<string,Vec>>;players:readonly PracticePlayer[]}
+ meetings:Readonly<Record<string,Vec>>;players:readonly PracticePlayer[];
+ /** (follow-up: losing it right after receiving) the man on the ball's state this tick: when he next looks, the kick he is
+  * setting (and when it is due), a carry or a take-on under way, a first touch still to settle, and the reception plan
+  * read in flight (the receiver, the option, first time or not, the room he read). */
+ nextThink:number;prepared:{kind:string;at:number;target?:string;hurried?:boolean}|null;carrying:boolean;feinting:boolean;firstTouch:boolean;
+ plan:{receiver:string;release:number;kind:string;target?:string;first:boolean;room:number;since:number}|null}
 export interface LaneProbe {kick?:(k:LaneKick)=>void;choose?:(c:LaneChoice)=>void;tick?:(t:LaneTick)=>void}
 export let LANE_PROBE:LaneProbe|null=null;
 export function setLaneProbe(p:LaneProbe|null){LANE_PROBE=p;}

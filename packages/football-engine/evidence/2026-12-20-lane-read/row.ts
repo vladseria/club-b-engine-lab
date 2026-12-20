@@ -25,11 +25,11 @@
 import {setCall,setExtra,play as play0} from '../2026-10-21-engine-as-data/parity';
 import {callFor} from '../2026-11-02-tiredness-calibration/row';
 import * as P from '../../src/practice';
-import {groundPassRisk,passFlightTime} from '../../src/practice-passing';
+import {groundPassRisk,passFlightTime,groundPassCandidates} from '../../src/practice-passing';
 import {arrivalTime} from '../../src/practice-arrival';
 import {steer} from '../../src/movement';
 import {takeOnRead} from '../../src/practice-feints';
-import {launchRisk} from '../../src/practice-possession';
+import {launchRisk,readKickHorizon,kickHorizon,caughtOnBall,possessionSafety} from '../../src/practice-possession';
 import {WORLD} from '../../src/world';
 import {L,BOX_DEPTH,BOX_HALF} from '../../src/pitch';
 export {init,setDry} from '../2026-10-21-engine-as-data/parity';
@@ -102,16 +102,65 @@ function resolveKick(kk:any,o:string,who:string|undefined,time:number){
 function closeKick(kk:any){
  // the defenders' response while the ball was out, then nothing more is tracked
  kk.ip=kk.track.map((x:any)=>[x.i,x.h===null?-1:r2(x.h),r1(x.m)]);
- delete kk.track;delete kk.tid;delete kk.kid;
+ delete kk.track;
+}
+// ------------------------------------------------------------------ possessions (follow-up, 20 Dec: losing it right after receiving)
+// Every spell a man has the ball: how it began (a team-mate's pass he received, a regain, other), the picture at its start
+// (the nearest opponent, his arrival, the plan read in flight, the safe passes he had there), what he did tick by tick
+// (settling before his first decision, thinking between decisions, setting a kick, carrying, a take-on), and how it ended.
+const DT=1/60;
+function census(p:any,players:readonly any[]){
+ const opps=players.filter((q:any)=>q.side!==p.side);let safe=0,safeF=0,best=1;
+ for(const q of players){if(q.side!==p.side||q.id===p.id||q.role==='GK')continue;const d=dist(p,q);if(d<3||d>30)continue;
+  const c=groundPassCandidates(p,q,false,undefined,p,opps)[0];if(!c)continue;best=Math.min(best,c.risk);
+  if(c.risk<.1){safe++;if(depth(p.side,c.aim.x)-depth(p.side,p.x)>=3)safeF++;}}
+ return {safe,safeF,best};
+}
+function startPoss(t:any,id:string,firstTime=false){
+ const p=t.players.find((q:any)=>q.id===id);if(!p)return null;
+ const pk=K.pend,last=K.lastSide;
+ const fromPass=!!pk&&pk.kid!==id&&K.pl.get(pk.kid)?.side===p.side&&pk.w===idx(id)&&t.time-pk.t<6;
+ const src=fromPass?'pass':last!==undefined&&last!==p.side?'regain':'other';
+ const opps=t.players.filter((q:any)=>q.side!==p.side&&q.role!=='GK');
+ let near=Infinity,arr=Infinity,nq:any=null;for(const q of opps){const d=dist(q,p);if(d<near){near=d;nq=q;}arr=Math.min(arr,arrivalTime(q,p));}
+ const plan=t.plan&&t.plan.receiver===id&&pk&&Math.abs(t.plan.release-pk.t)<.011?t.plan:null;
+ const c=firstTime?{safe:-1,safeF:-1,best:NaN}:census(p,t.players);
+ return {id,side:p.side,t0:t.time,src,ft:firstTime?1:0,role:p.role,rd:p.skills.reading,ct:p.skills.control,
+  plan:plan?{k:plan.kind,f:plan.first?1:0,room:r2(plan.room),held:r2(t.time-plan.since)}:null,prep0:t.prepared?.kind??0,car0:t.carrying?1:0,nt0:r2(t.nextThink-t.time),
+  near0:r1(near),arr0:r2(arr),safe:c.safe,safeF:c.safeF,best:r2(c.best),ph:{s:0,t:0,p:0,w:0,c:0,f:0},tDec:null,decK:null,kickT:null,kickK:null,kick:null,tOn:null,
+  at:{x:r1(p.x),y:r1(p.y),ox:nq?r1(nq.x):null,oy:nq?r1(nq.y):null,oid:nq?.id??null}};
+}
+function endPoss(rec:any,t:any,how:string){rec.end=how;rec.dur=r2(t.time-rec.t0);K.poss.push(rec);if(how==='knocked'||how==='loose')K.lossCheck=rec;}
+function trackPoss(t:any){
+ const own=t.ball.owner,cur=K.cur;
+ if(K.lossCheck){if(own){K.lossCheck.next=K.pl.get(own)?.side===K.lossCheck.side?'k':'l';K.lossCheck=null;}else if(t.restart){K.lossCheck.next='-';K.lossCheck=null;}}
+ if(cur&&own!==cur.id){
+  if(cur.kickT!==null&&Math.abs(cur.kickT-t.time)<.009)endPoss(cur,t,'kick');
+  else if(own&&K.pl.get(own)?.side!==cur.side)endPoss(cur,t,'taken');
+  else if(!own&&t.restart)endPoss(cur,t,'dead');
+  else if(!own)endPoss(cur,t,K.pl.get(t.lastTouch)?.side!==cur.side?'knocked':'loose');
+  else endPoss(cur,t,'mate');
+  K.cur=null;K.lastSide=cur.side;
+ }
+ if(own&&(!K.cur||K.cur.id!==own)){for(const q of t.players)if(!K.pl.has(q.id))K.pl.set(q.id,{side:q.side,role:q.role});K.cur=startPoss(t,own);}
+ const c=K.cur;if(!c||own!==c.id)return;
+ // a kick being set: winding up until it is due (p), then waiting on his stance and the ball (w)
+ const ph=t.prepared?(t.time<t.prepared.at?'p':'w'):t.feinting?'f':t.carrying?'c':c.tDec===null?'s':'t';c.ph[ph]+=DT;
+ if(c.tOn===null){const p=t.players.find((q:any)=>q.id===c.id);if(p&&t.players.some((q:any)=>q.side!==c.side&&q.role!=='GK'&&dist(q,p)<1))c.tOn=r2(t.time-c.t0);}
 }
 const probe={
  kick(k:any){
-  if(k.shot||k.clear)return;
+  // (possessions) the spell this kick ends; a first-time ball is a spell of its own with no time on the ball
+  if(K.cur&&K.cur.id===k.p.id){K.cur.kickT=k.time;K.cur.kickK=k.shot?'shot':k.clear?'clear':k.o.kind;}
+  const firstSpell=k.firstTime&&!(K.cur&&K.cur.id===k.p.id);
+  if(k.shot||k.clear){if(firstSpell){const rec=startPoss({time:k.time,players:k.players,plan:null,prepared:null,carrying:false,nextThink:k.time},k.p.id,true);if(rec){rec.plan={k:k.o.kind,f:1,room:null,held:null};rec.kickT=k.time;rec.kickK=k.shot?'shot':'clear';endPoss(rec,{time:k.time},'kick');}}return;}
   const o=k.o,p=k.p,target=k.target;if(!target)return;
   const pend=K.pend;
   if(pend&&!pend.o)resolveKick(pend,pend.kid===p.id?'s':(K.pl.get(p.id)?.side===pend.side?'m':'o'),p.id,k.time);
   if(pend&&!pend.ps)pend.ps=p.id===pend.kid||p.side===pend.side?'k':'l';
   if(pend&&!pend.closed){pend.closed=true;closeKick(pend);}
+  // (possessions) a first-time ball: a spell of its own, with no time on the ball (after the last kick's first touch is known)
+  if(firstSpell){const rec=startPoss({time:k.time,players:k.players,plan:null,prepared:null,carrying:false,nextThink:k.time},p.id,true);if(rec){rec.plan={k:o.kind,f:1,room:null,held:null};rec.kickT=k.time;rec.kickK=o.kind;K.ftRec=rec;}}
   for(const q of k.players)K.pl.set(q.id,{side:q.side,role:q.role});
   const kind=KIND(o,k),opps=k.players.filter((q:any)=>q.side!==p.side);
   const plan=k.ground??k.loft,aim=plan?.aim??o.aim,from=k.from,len=dist(from,aim);
@@ -145,12 +194,19 @@ const probe={
   const c=K.chooseP.get(p.id);
   if(c){K.chooseP.delete(p.id);c.s=c.tg===target.id&&c.k===kind?1:2;c.d=r2(k.time-c.t);c.sd=kk.dr;delete c.tg;}
   K.kicks.push(kk);K.pend=kk;
+  if(K.cur&&K.cur.id===p.id)K.cur.kick=kk;
+  if(K.ftRec){K.ftRec.kick=kk;endPoss(K.ftRec,{time:k.time},'kick');K.ftRec=null;}
  },
  choose(c:any){
   const o=c.option,p=c.p,prev=K.chooseP.get(p.id);
+  if(K.cur&&K.cur.id===p.id&&K.cur.tDec===null){K.cur.tDec=r2(c.time-K.cur.t0);K.cur.decK=o.kind+(o.hurried?'!':'');
+   // his read of when a kick chosen now is away, the engine's own figure, the man closing him (exact) and how caught he reads the kick
+   if(['pass','through','loft','clear','shoot'].includes(o.kind)){const hz=readKickHorizon(p,o.aim,o.kind);K.cur.hz=r2(hz);K.cur.hzE=r2(kickHorizon(p,o.aim,o.kind));K.cur.ct0=r2(possessionSafety(p,c.players as any).contactTime);K.cur.caught=r2(caughtOnBall(p,c.players as any,hz,c.time));}}
   if(prev){K.chooseP.delete(p.id);prev.s=0;delete prev.tg;}
   if(o.kind==='pass'||o.kind==='through'||o.kind==='loft'){
-   const r={t:r2(c.time),k:o.kind==='loft'?'l':o.kind==='through'?'t':'p',r:r2(o.pass?.risk??o.loft?.risk??NaN),sp:o.receivingSpace?1:0,tg:o.target,s:-1,rs:c.restart?1:0};
+   const r={t:r2(c.time),k:o.kind==='loft'?'l':o.kind==='through'?'t':'p',r:r2(o.pass?.risk??o.loft?.risk??NaN),sp:o.receivingSpace?1:0,tg:o.target,s:-1,rs:c.restart?1:0,
+    // (follow-up) his read of when it is away, the engine's figure, and the man closing him (exact contact time)
+    hz:r2(readKickHorizon(p,o.aim,o.kind)),he:r2(kickHorizon(p,o.aim,o.kind)),ct:r2(possessionSafety(p,c.players as any).contactTime),hu:o.hurried?1:0};
    K.choices.push(r);K.chooseP.set(p.id,r);
   }else if(o.kind==='feint'){
    const m=c.players.find((q:any)=>q.id===o.target);if(!m)return;
@@ -161,6 +217,10 @@ const probe={
  tick(t:any){
   // a choice dropped: he no longer has the ball and never struck it
   for(const [id,c] of K.chooseP)if(t.ball.owner!==id){K.chooseP.delete(id);c.s=0;delete c.tg;}
+  trackKick(t);trackPoss(t);
+ },
+};
+function trackKick(t:any){
   const kk=K.pend;if(!kk||kk.closed)return;
   const age=t.time-kk.t;
   if(!kk.o){
@@ -179,13 +239,12 @@ const probe={
    else if(t.restart||age>8)kk.ps='-';
   }
   if(kk.o&&kk.ps){kk.closed=true;closeKick(kk);}
- },
-};
+}
 const setProbe=(P as any).setLaneProbe as undefined|((p:any)=>void);
 
 // ------------------------------------------------------------------ the call
 setCall((t:any,teams:any[])=>{
- K={ids:new Map(),pl:new Map(),kicks:[],choices:[],feints:[],chooseP:new Map(),pend:null};
+ K={ids:new Map(),pl:new Map(),kicks:[],choices:[],feints:[],chooseP:new Map(),pend:null,cur:null,poss:[],lossCheck:null,lastSide:undefined,ftRec:null};
  if(setProbe)setProbe(process.env.LANE_NOPROBE==='1'?null:probe);
  const call=callFor(t,teams)??{};
  return {...call,...(t.lane?{laneRead:t.lane}:{})};
@@ -226,6 +285,27 @@ function carries(r:any){
  }
  return out;
 }
+/** The spells, as arrays (POSS_COLS), and a few quick losses after a reception spelled out (names, places). */
+export const POSS_COLS=['src','ft','role','rd','ct','planK','planFirst','planRoom','planHeld','prep0','car0','nt0','near0','arr0','safe','safeF','best','settle','think','prepare','wait','carry','feint','tDec','decK','kickT','tOn','dur','out','end','hz','hzE','contact','caught'];
+function possessions(r:any,end:number){
+ if(K.cur){K.cur.end='open';K.cur.dur=r2(end-K.cur.t0);K.poss.push(K.cur);K.cur=null;}
+ if(K.lossCheck){K.lossCheck.next='-';K.lossCheck=null;}
+ const name=new Map((r.players as any[]).map((p:any)=>[p.id,p.name]));
+ const outOf=(c:any)=>{
+  if(c.end==='kick'){if(c.kickK==='shot')return 'shot';if(c.kickK==='clear')return 'clear';const k=c.kick;if(!k)return 'kick?';return k.o==='o'?(k.wt<.12?'blocked':'cut'):k.o==='x'?'out':'kept';}
+  if(c.end==='taken')return 'tackled';if(c.end==='knocked')return c.next==='l'?'tackled':c.next==='k'?'kept':'dead';
+  if(c.end==='loose')return c.next==='l'?'miscontrol':c.next==='k'?'kept':'dead';if(c.end==='dead')return 'dead';return 'kept';
+ };
+ const rows:any[]=[],ex:any[]=[];
+ for(const c of K.poss){
+  const out=outOf(c);
+  rows.push([c.src,c.ft,c.role,c.rd,c.ct,c.plan?.k??0,c.plan?.f??null,c.plan?.room??null,c.plan?.held??null,c.prep0,c.car0,c.nt0,c.near0,c.arr0,c.safe,c.safeF,c.best,
+   r2(c.ph.s),r2(c.ph.t),r2(c.ph.p),r2(c.ph.w),r2(c.ph.c),r2(c.ph.f),c.tDec,c.decK,c.kickT===null?null:r2(c.kickT-c.t0),c.tOn,c.dur,out,c.end,c.hz??null,c.hzE??null,c.ct0??null,c.caught??null]);
+  if(c.src==='pass'&&!c.ft&&c.dur<=1.5&&['tackled','blocked','cut','miscontrol'].includes(out)&&ex.length<4)
+   ex.push({t:r2(c.t0),who:name.get(c.id),role:c.role,at:c.at,opp:c.at.oid?name.get(c.at.oid):null,near0:c.near0,arr0:c.arr0,plan:c.plan,prep0:c.prep0,nt0:c.nt0,tDec:c.tDec,decK:c.decK,kickT:c.kickT===null?null:r2(c.kickT-c.t0),tOn:c.tOn,dur:c.dur,out,safe:c.safe,best:c.best,ph:Object.fromEntries(Object.entries(c.ph).map(([k,v])=>[k,r2(v as number)]))});
+ }
+ return {rows,ex};
+}
 export function read(runs:any[],teams:any[],t:any){
  const r=runs[0];
  if(!r.frames.length)return {arm:t.arm??'base',dry:true};
@@ -237,7 +317,8 @@ export function read(runs:any[],teams:any[],t:any){
  if(K.pend&&!K.pend.closed){if(!K.pend.o)resolveKick(K.pend,'n',undefined,r.played??r.duration);if(!K.pend.ps)K.pend.ps='-';K.pend.closed=true;closeKick(K.pend);}
  for(const [,c] of K.chooseP){c.s=0;delete c.tg;}
  feintOutcomes(r);
- return {match,kicks:K.kicks,choices:K.choices.map((c:any)=>[c.k,c.r,c.s,c.d??null,c.sd??null,c.sp,c.rs]),feints:K.feints.map((f:any)=>[f.st,f.fa,f.co,f.ot,f.o]),carries:carries(r)};
+ const ps=possessions(r,r.played??r.duration);
+ return {match,poss:ps.rows,possEx:ps.ex,kicks:K.kicks.map((k:any)=>{const {kid:_a,tid:_b,closed:_c,...rest}=k;return rest;}),choices:K.choices.map((c:any)=>[c.k,c.r,c.s,c.d??null,c.sd??null,c.sp,c.rs,c.hz,c.he,c.ct,c.hu]),feints:K.feints.map((f:any)=>[f.st,f.fa,f.co,f.ot,f.o]),carries:carries(r)};
 }
 setExtra(read);
 
