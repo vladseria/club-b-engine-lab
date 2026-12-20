@@ -13,6 +13,9 @@ import {commitBounds,commitmentPrice,constrains,establishedAttack,isRest} from '
 export interface JobCandidate {job:FootballJob;score:number}
 type Risk=(from:Vec,to:Vec,defenders:PracticePlayer[],speed?:number)=>number;
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
+/** (headcount windows) the most arrangements the search tries with more than four team-mates: about a five-a-side's
+ * own worst case (a keeper's 4 and three outfielders' 12 each, rounded up). */
+const SEARCH_BUDGET=12**4;
 
 /** Compare available responsibilities together. No quota for runners, outlets
  * or covering players. The coach/physical commitments are fixed candidates;
@@ -62,6 +65,11 @@ export function selectPossessionJobs(players:PracticePlayer[],focus:PracticePlay
   return selected;
  });
  if(rows.some(r=>!r.length))return [];
+ // (headcount windows, practice-headcount.ts) More than four team-mates means extra men on the pitch. The search below
+ // tries every combination of every man's candidates, so it grows as (candidates) ^ (men): eight men made a match 3.5x
+ // slower. Each man then keeps only his first few (his best, one per direction first), so the product stays near a
+ // five-a-side's. A five-a-side never has more than four team-mates here: it is untouched.
+ if(rows.length>4){const keep=Math.max(3,Math.floor(Math.pow(SEARCH_BUDGET,1/rows.length)));for(let i=0;i<rows.length;i++)rows[i]=rows[i].slice(0,keep);}
  type Row=typeof rows[number][number];
  const pair=(a:Row,b:Row)=>{
   const initial=distance(a.start,b.start);
