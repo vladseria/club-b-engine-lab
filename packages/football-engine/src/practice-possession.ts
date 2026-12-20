@@ -12,6 +12,7 @@ import {controlEdge} from './practice-reception.js';
 import {PASS_POINT} from './practice-receive.js';
 import {WORLD} from './world.js';
 import {LANE_READ,launchCalibrated} from './practice-lane-read.js';
+const CHALLENGE_REACH=WORLD.contact.challenge.reach.v;
 
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
 const depth=(p:PracticePlayer,x=p.x)=>p.side===0?x:L-x;
@@ -110,7 +111,10 @@ export function readKickHorizon(p:PracticePlayer,aim:Vec,kind:Option['kind']):nu
  * presser alone sent pressed men into carries and feints, and kept the ball 0.14 s longer.) */
 export const CHALLENGE_LAND=WORLD.selection.possession.CHALLENGE_LAND.v,CAUGHT_SPAN=WORLD.selection.possession.CAUGHT_SPAN.v,HURRY_SHARE=WORLD.selection.possession.HURRY_SHARE.v,HURRY_POINTS=WORLD.selection.possession.HURRY_POINTS.v;
 export function caughtOnBall(p:PracticePlayer,players:PracticePlayer[],horizon:number,time?:number):number{
- const {contactTime}=possessionSafety(p,players);
+ // (lane-read study, lab only: practice-lane-read.ts `caught`) the man is read as able to tackle once he is within a
+ // challenge's reach of him (practice-challenge: 2.2 m), not when he is on him (arrivalTime's 1 m); null in every match the
+ // app plays, so the contact time is possessionSafety's as before
+ const contactTime=LANE_READ!==null&&LANE_READ.caught?Math.min(...players.filter(q=>q.side!==p.side&&q.role!=='GK').map(q=>arrivalTime(q,p,CHALLENGE_REACH))):possessionSafety(p,players).contactTime;
  if(!Number.isFinite(contactTime))return 0;
  const seen=Math.max(0,perceive(p,'arrival',contactTime,LOOK_SPREAD,p,{time,salt:'caught'}));
  return clamp((horizon-seen-CHALLENGE_LAND)/CAUGHT_SPAN,0,1);

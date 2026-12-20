@@ -28,6 +28,9 @@ export const ARMS={
  frozen:{lane:false,pursuit:false},
  // (follow-up 2) pursuit with only the man who would get to the carrier first coming after him (practice-lane-read.ts presser)
  presser:{lane:false,pursuit:true,presser:true},
+ // (follow-up 2) the honest caught read (a tackle from a challenge's reach) on today's engine, and with pursuit
+ caught:{lane:false,pursuit:false,caught:true},
+ combo:{lane:false,pursuit:true,caught:true},
 };
 export function tasks(){
  const seeds=Number(process.env.LANE_SEEDS??4);
