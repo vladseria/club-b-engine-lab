@@ -11,7 +11,7 @@ import {arrivalTime} from './practice-defense.js';
 import {duelChance} from './practice-challenge.js';
 import {perceive,daring} from './practice-perception.js';
 import {WORLD} from './world.js';
-import {LANE_READ} from './practice-lane-read.js';
+import {LANE_READ,PURSUIT_DEFAULT} from './practice-lane-read.js';
 const REACTION_DEFENDER_REACTION=WORLD.reaction.defender.reaction.v;
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const GEOMETRY_CARRY_OWN_GOAL_DEPTH=WORLD.geometry.carry.ownGoalDepth.v;
@@ -138,9 +138,9 @@ export const dribbleConfidence=(p:PracticePlayer)=>clamp(p.traits.dribble*.45+p.
 export function readDribbleRoute(p:PracticePlayer,aim:Vec,players:PracticePlayer[],duelOpponent?:string):{contactRisk:number;nearbyChallenges:number;endPressure:number;opponent?:string}{
  const opponents=players.filter(q=>q.side!==p.side&&q.id!==duelOpponent),preview={...p};
  const gaps=new Map(opponents.map(q=>[q.id,distance(p,q)]));
- // (lane-read study, lab only: practice-lane-read.ts `pursuit`) every opponent read as coming after him; null in every match
- // the app plays, so the loop below is the read as it was
- if(LANE_READ!==null&&LANE_READ.pursuit){
+ // (lane-read study: practice-lane-read.ts `pursuit`, the engine's default PURSUIT_DEFAULT unless a match's laneRead key says)
+ // every opponent read as coming after him; off, the loop below is the read as it was
+ if(LANE_READ!==null?LANE_READ.pursuit:PURSUIT_DEFAULT){
   const chase=(q:PracticePlayer,at:Vec,t:number)=>{
    const r=Math.min(t,REACTION_DEFENDER_REACTION),dx={x:q.x+q.vx*r,y:q.y+q.vy*r},gap=distance(at,dx);if(gap<1e-6)return 0;
    const towards=clamp(((at.x-dx.x)*q.vx+(at.y-dx.y)*q.vy)/gap,-q.pace,q.pace),available=Math.max(0,t-REACTION_DEFENDER_REACTION);

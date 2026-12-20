@@ -32,7 +32,11 @@
 export interface LaneReadInput {cap?:number;mid?:number;width?:number;capGK?:number;midGK?:number;widthGK?:number;capBody?:number;bodyFar?:number;combine?:'union'|'max';shape?:'curve'|'capped';lane?:boolean;pursuit?:boolean;launch?:boolean;loft?:boolean}
 export interface LaneRead {cap:number;mid:number;width:number;capGK:number;midGK:number;widthGK:number;capBody:number;bodyFar:number;combine:'union'|'max';shape:'curve'|'capped';lane:boolean;pursuit:boolean;launch:boolean;loft:boolean}
 /** The study's curve (fitted on run 2's strike-time margins: evidence/2026-12-20-lane-read/fit.mjs CAL). */
-export const LANE_READ_CURVE:LaneRead={cap:.44,mid:.45,width:.33,capGK:.55,midGK:.6,widthGK:.5,capBody:.36,bodyFar:1.6,combine:'union',shape:'curve',lane:true,pursuit:false,launch:false,loft:false};
+/** (lane-read follow-up, 20 Dec: pursuit as the league default) Whether the carry's route read has every opponent come after
+ * the carrier when a match sets no laneRead key: the engine's default. `laneRead: {lane: false, pursuit: false}` (or this
+ * false) is the engine as it was before. The key's own default follows it, so `laneRead: {}` keeps the engine's carry read. */
+export const PURSUIT_DEFAULT=false;
+export const LANE_READ_CURVE:LaneRead={cap:.44,mid:.45,width:.33,capGK:.55,midGK:.6,widthGK:.5,capBody:.36,bodyFar:1.6,combine:'union',shape:'curve',lane:true,pursuit:PURSUIT_DEFAULT,launch:false,loft:false};
 export let LANE_READ:LaneRead|null=null;
 const NUMBERS=['cap','mid','width','capGK','midGK','widthGK','capBody','bodyFar'] as const;
 export function validateLaneRead(x:unknown):LaneRead{

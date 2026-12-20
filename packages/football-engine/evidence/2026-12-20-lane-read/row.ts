@@ -128,9 +128,11 @@ function startPoss(t:any,id:string,firstTime=false){
  return {id,side:p.side,t0:t.time,src,ft:firstTime?1:0,role:p.role,rd:p.skills.reading,ct:p.skills.control,
   plan:plan?{k:plan.kind,f:plan.first?1:0,room:r2(plan.room),held:r2(t.time-plan.since)}:null,prep0:t.prepared?.kind??0,car0:t.carrying?1:0,nt0:r2(t.nextThink-t.time),
   near0:r1(near),arr0:r2(arr),safe:c.safe,safeF:c.safeF,best:r2(c.best),ph:{s:0,t:0,p:0,w:0,c:0,f:0},tDec:null,decK:null,kickT:null,kickK:null,kick:null,tOn:null,
-  at:{x:r1(p.x),y:r1(p.y),ox:nq?r1(nq.x):null,oy:nq?r1(nq.y):null,oid:nq?.id??null}};
+  at:{x:r1(p.x),y:r1(p.y),ox:nq?r1(nq.x):null,oy:nq?r1(nq.y):null,oid:nq?.id??null},d0:depth(p.side,p.x)};
 }
-function endPoss(rec:any,t:any,how:string){rec.end=how;rec.dur=r2(t.time-rec.t0);K.poss.push(rec);if(how==='knocked'||how==='loose')K.lossCheck=rec;}
+function endPoss(rec:any,t:any,how:string){rec.end=how;rec.dur=r2(t.time-rec.t0);
+ // (confirmation) the ground he gained on the ball in the spell (m towards their goal)
+ const p=t.players?.find((q:any)=>q.id===rec.id);rec.gain=p?r1(depth(rec.side,p.x)-rec.d0):0;K.poss.push(rec);if(how==='knocked'||how==='loose')K.lossCheck=rec;}
 function trackPoss(t:any){
  const own=t.ball.owner,cur=K.cur;
  if(K.lossCheck){if(own){K.lossCheck.next=K.pl.get(own)?.side===K.lossCheck.side?'k':'l';K.lossCheck=null;}else if(t.restart){K.lossCheck.next='-';K.lossCheck=null;}}
@@ -286,9 +288,9 @@ function carries(r:any){
  return out;
 }
 /** The spells, as arrays (POSS_COLS), and a few quick losses after a reception spelled out (names, places). */
-export const POSS_COLS=['src','ft','role','rd','ct','planK','planFirst','planRoom','planHeld','prep0','car0','nt0','near0','arr0','safe','safeF','best','settle','think','prepare','wait','carry','feint','tDec','decK','kickT','tOn','dur','out','end','hz','hzE','contact','caught'];
+export const POSS_COLS=['src','ft','role','rd','ct','planK','planFirst','planRoom','planHeld','prep0','car0','nt0','near0','arr0','safe','safeF','best','settle','think','prepare','wait','carry','feint','tDec','decK','kickT','tOn','dur','out','end','hz','hzE','contact','caught','gain'];
 function possessions(r:any,end:number){
- if(K.cur){K.cur.end='open';K.cur.dur=r2(end-K.cur.t0);K.poss.push(K.cur);K.cur=null;}
+ if(K.cur){K.cur.end='open';K.cur.dur=r2(end-K.cur.t0);K.cur.gain=0;K.poss.push(K.cur);K.cur=null;}
  if(K.lossCheck){K.lossCheck.next='-';K.lossCheck=null;}
  const name=new Map((r.players as any[]).map((p:any)=>[p.id,p.name]));
  const outOf=(c:any)=>{
@@ -300,7 +302,7 @@ function possessions(r:any,end:number){
  for(const c of K.poss){
   const out=outOf(c);
   rows.push([c.src,c.ft,c.role,c.rd,c.ct,c.plan?.k??0,c.plan?.f??null,c.plan?.room??null,c.plan?.held??null,c.prep0,c.car0,c.nt0,c.near0,c.arr0,c.safe,c.safeF,c.best,
-   r2(c.ph.s),r2(c.ph.t),r2(c.ph.p),r2(c.ph.w),r2(c.ph.c),r2(c.ph.f),c.tDec,c.decK,c.kickT===null?null:r2(c.kickT-c.t0),c.tOn,c.dur,out,c.end,c.hz??null,c.hzE??null,c.ct0??null,c.caught??null]);
+   r2(c.ph.s),r2(c.ph.t),r2(c.ph.p),r2(c.ph.w),r2(c.ph.c),r2(c.ph.f),c.tDec,c.decK,c.kickT===null?null:r2(c.kickT-c.t0),c.tOn,c.dur,out,c.end,c.hz??null,c.hzE??null,c.ct0??null,c.caught??null,c.gain??0]);
   if(c.src==='pass'&&!c.ft&&c.dur<=1.5&&['tackled','blocked','cut','miscontrol'].includes(out)&&ex.length<4)
    ex.push({t:r2(c.t0),who:name.get(c.id),role:c.role,at:c.at,opp:c.at.oid?name.get(c.at.oid):null,near0:c.near0,arr0:c.arr0,plan:c.plan,prep0:c.prep0,nt0:c.nt0,tDec:c.tDec,decK:c.decK,kickT:c.kickT===null?null:r2(c.kickT-c.t0),tOn:c.tOn,dur:c.dur,out,safe:c.safe,best:c.best,ph:Object.fromEntries(Object.entries(c.ph).map(([k,v])=>[k,r2(v as number)]))});
  }
@@ -318,7 +320,9 @@ export function read(runs:any[],teams:any[],t:any){
  for(const [,c] of K.chooseP){c.s=0;delete c.tg;}
  feintOutcomes(r);
  const ps=possessions(r,r.played??r.duration);
- return {match,poss:ps.rows,possEx:ps.ex,kicks:K.kicks.map((k:any)=>{const {kid:_a,tid:_b,closed:_c,...rest}=k;return rest;}),choices:K.choices.map((c:any)=>[c.k,c.r,c.s,c.d??null,c.sd??null,c.sp,c.rs,c.hz,c.he,c.ct,c.hu]),feints:K.feints.map((f:any)=>[f.st,f.fa,f.co,f.ot,f.o]),carries:carries(r)};
+ return {match,poss:ps.rows,possEx:ps.ex,kicks:K.kicks.map((k:any)=>{const {kid:_a,tid:_b,closed:_c,...rest}=k;
+  // LANE_LITE=1 (the confirmation runs): only what the A/B reads of a kick
+  return process.env.LANE_LITE==='1'?{k:rest.k,ae:rest.ae,rs:rest.rs,ft:rest.ft,sp:rest.sp,fd:rest.fd,ad:rest.ad,len:rest.len,o:rest.o,wt:rest.wt,dr:rest.dr,sr:rest.sr}:rest;}),choices:K.choices.map((c:any)=>[c.k,c.r,c.s,c.d??null,c.sd??null,c.sp,c.rs,c.hz,c.he,c.ct,c.hu]),feints:K.feints.map((f:any)=>[f.st,f.fa,f.co,f.ot,f.o]),carries:carries(r)};
 }
 setExtra(read);
 
