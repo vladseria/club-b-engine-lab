@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JAR_WALLS,raiseWalls,lowerWalls,jarWalls} from '../dist/practice-walls.js';
-import {glassPoint,unfold,bankSpeed,glassPass,glassSelfPass,glassSight,seesGlass} from '../dist/practice-glass.js';
+import {glassPoint,unfold,bankSpeed,glassPass,glassSelfPass,glassSight,seesGlass,glassReception} from '../dist/practice-glass.js';
+import {assignFlight} from '../dist/practice-defense.js';
+import {receptionTarget} from '../dist/decisions.js';
 import {groundOptions,passPricing} from '../dist/practice-passing.js';
-import {advanceFlight} from '../dist/practice-flight.js';
+import {advanceFlight,flightSamples} from '../dist/practice-flight.js';
 import {laneRisk} from '../dist/practice.js';
 import {strikePowerLimit} from '../dist/practice-striking.js';
 import {W} from '../dist/pitch.js';
@@ -103,4 +105,19 @@ test('the self-pass is priced as a pass to himself beyond the man in front, wher
   assert(!a||!b||a.pass.risk>=b.pass.risk,'a man near the rebound\'s way makes it riskier');
   assert.equal(glassSelfPass(p,[p,k],JAR_WALLS,laneRisk,passPricing(p,p,[p,k],false,p)),null,'nobody in front: no');
  }finally{lowerWalls();}
+});
+
+// (20 Dec, the owner: "I also see them running towards where the ball is when it's aimed towards the glass")
+test('a ball heading into the glass is read where it comes back: the chase and the receiver run on the shared forecast',()=>{
+ const ball={x:20,y:W/2-4,z:0,vx:2,vy:9,vz:0,owner:null,mode:'pass'};
+ // his team-mate stands where the ball comes back off the touchline glass, about a second after it meets it
+ const q=man('0:q',0,23,W/2-6),p=man('0:p',0,14,0),d=man('1:d',1,34,-6),k=man('1:k',1,47,0,{role:'GK'}),players=[p,q,d,k];
+ const read=()=>assignFlight(players,ball,0,new Set(),{intended:q.id,passer:p.id}).meetings[q.id];
+ const without=read(),without2=receptionTarget(q,ball);
+ raiseWalls(JAR_WALLS);
+ let inJar,inJar2,samples;try{inJar=read();inJar2=glassReception(q,ball);samples=flightSamples(ball,2.6,.05);}finally{lowerWalls();}
+ // where on the ball's real way each point is: coming back off the glass (moving away from it) or not
+ const back=v=>samples.reduce((b,x)=>Math.hypot(x.x-v.x,x.y-v.y)<Math.hypot(b.x-v.x,b.y-v.y)?x:b).vy<0;
+ assert(without.y>q.y+2.5&&without2.y>q.y+2.5,`on the straight line the ball has nowhere to go past the glass: he runs at it (${without.y.toFixed(1)}, ${without2.y.toFixed(1)})`);
+ assert(back(inJar)&&back(inJar2),`in the Jar he meets it coming back off the glass (${inJar.y.toFixed(1)}, ${inJar2.y.toFixed(1)})`);
 });

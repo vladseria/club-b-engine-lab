@@ -22,6 +22,7 @@ import {setGlassProbe,setSteerProbe} from '../../src/practice-glass';
 import {flightSamples} from '../../src/practice-flight';
 import {arrivalTime} from '../../src/practice-arrival';
 import {WORLD} from '../../src/world';
+import {L,W} from '../../src/pitch';
 import {actionWeights} from '../../src/practice-selection';
 export {init,setDry,play} from '../2026-10-21-engine-as-data/parity';
 
@@ -90,7 +91,7 @@ if(process.env.STEER_PROBE==='1')setSteerProbe(tick=>{
  steer.ticks=(steer.ticks??0)+1;
  const ux=b.vx/speed,uy=b.vy/speed,drag=WORLD.ball.flight.PASS_DRAG.v,half=WORLD.ball.flight.halfDrag.v;
  const straight=[0,.05,.1,...Array.from({length:16},(_,i)=>.15*(i+1))].map(time=>{const moving=Math.min(time,speed/drag),travel=speed*moving-half*moving*moving;return {time,x:b.x+ux*Math.max(0,travel),y:b.y+uy*Math.max(0,travel)};})
-  .filter(q=>q.x>=0&&q.x<=48&&Math.abs(q.y)<=10);
+  .filter(q=>q.x>=0&&q.x<=L&&Math.abs(q.y)<=W/2);
  const r1=(v:number)=>Math.round(v*10)/10;
  for(const m of tick.men){
   if(m.kind!=='receive'&&m.kind!=='intercept')continue;

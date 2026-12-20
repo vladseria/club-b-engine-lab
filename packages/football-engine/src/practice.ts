@@ -18,6 +18,11 @@ import {coordinateFootball,CoordinationPlan,FootballJob} from './practice-coordi
 import {Fixture,Player,Role,Side,Skills,Traits,Tactics,clamp,rng,shapes} from './model.js';
 import {MovingPlayer,MovingBall,Vec,steer,steerMotion,contact,STEP} from './movement.js';
 import {receptionTarget} from './decisions.js';
+import {glassReception} from './practice-glass.js';
+/** Where a man runs to meet a ball in play: on its straight line (decisions.ts receptionTarget), or, inside the Jar, on the
+ * shared forecast with the glass in it (practice-glass.ts glassReception), so a ball heading into the glass is met where
+ * it comes back. */
+const meetOnFlight=(p:import('./movement.js').MovingPlayer,ball:import('./movement.js').MovingBall)=>WALLS!==null?glassReception(p,ball):receptionTarget(p,ball);
 import {practiceFixture} from './practice-data.js';
 import {carryOptions,chooseFootballOption,commitCarry,CarryPlan,CarryAssessment,CarryOption} from './practice-carry.js';
 import type {ShotAssessment} from './practice-football.js';
@@ -1448,7 +1453,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   };
   if(!owner&&!restart&&ball.mode!=='shot'&&time-releaseAt>.05){
    const r=ball.mode==='pass'&&flight.receiver&&!playbook?.strictTeachingActive?get(flight.receiver):undefined,receiver=r?.side===side?r:undefined;
-   const rMeet=receiver?flight.meetings[receiver.id]??receptionTarget(receiver,ball):undefined,rArrive=rMeet?ballArrival(ball,rMeet):Infinity;
+   const rMeet=receiver?flight.meetings[receiver.id]??meetOnFlight(receiver,ball):undefined,rArrive=rMeet?ballArrival(ball,rMeet):Infinity;
    const defender=flight.hunters.map(get).find(q=>q.side!==side&&q.role!=='GK'),dMeet=defender?flight.meetings[defender.id]:undefined,dArrive=dMeet?ballArrival(ball,dMeet):Infinity;
    // one read a tick, by whichever of them the ball reaches first
    const cutting=!!defender&&!!dMeet&&dArrive<rArrive;
@@ -1613,8 +1618,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     const recoveringStep=recovering.get(p.id);
     if(recoveringStep&&time<recoveringStep.until&&p.side!==side){aim=recoveryPosition(p,get(recoveringStep.opponent));kind='recover';reason='A ratat intrarea; își reface poziția înainte să încerce din nou.';trackingVelocity=undefined;}
     if(challenge?.defender===p.id){aim=challenge.aim;trackingVelocity=challenge.velocity;kind='challenge';reason=challenge.read.reason;limit=p.pace*.94;}
-    if(ball.mode==='pass'&&flight.receiver===p.id&&hunters.includes(p.id)&&time-releaseAt>REACTION_PASSING_RECEIVER_REACTION){if(!reception||time>=receptionAt){reception=aerialDelivery?flightMeeting(p,ball).aim:receptionTarget(p,ball);receptionAt=time+.2;}aim=reception;limit=p.pace;kind='receive';reason=p.id===intended?'Ajustează cursa la traiectoria reală a pasei.':'Preia cursa spre pasă; colegul poate oferi următoarea soluție.';}
-    else if(!owner&&kind!=='block'&&hunters.includes(p.id)&&time-releaseAt>.2){let meeting=intercepts.get(p.id);if(!meeting||time>=meeting.at){meeting={at:time+.25,aim:flight.meetings[p.id]??(aerialDelivery?flightMeeting(p,ball).aim:receptionTarget(p,ball))};intercepts.set(p.id,meeting);}aim=meeting.aim;limit=p.pace*.93;kind='intercept';reason='Caută un punct de întâlnire cu mingea, în loc să alerge în urma ei.';}
+    if(ball.mode==='pass'&&flight.receiver===p.id&&hunters.includes(p.id)&&time-releaseAt>REACTION_PASSING_RECEIVER_REACTION){if(!reception||time>=receptionAt){reception=aerialDelivery?flightMeeting(p,ball).aim:meetOnFlight(p,ball);receptionAt=time+.2;}aim=reception;limit=p.pace;kind='receive';reason=p.id===intended?'Ajustează cursa la traiectoria reală a pasei.':'Preia cursa spre pasă; colegul poate oferi următoarea soluție.';}
+    else if(!owner&&kind!=='block'&&hunters.includes(p.id)&&time-releaseAt>.2){let meeting=intercepts.get(p.id);if(!meeting||time>=meeting.at){meeting={at:time+.25,aim:flight.meetings[p.id]??(aerialDelivery?flightMeeting(p,ball).aim:meetOnFlight(p,ball))};intercepts.set(p.id,meeting);}aim=meeting.aim;limit=p.pace*.93;kind='intercept';reason='Caută un punct de întâlnire cu mingea, în loc să alerge în urma ei.';}
     const read=p.role==='GK'?readKeeperFlight(p,ball,time-releaseAt,edgeOf(p)):null;
     // A ball his own side played (a back-pass, a throw, a clearance gone astray)
     // is received, not saved: he gets in line with it and never dives at it.

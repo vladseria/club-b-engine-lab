@@ -1,6 +1,7 @@
 import {L,W} from './pitch.js';
 import {clamp} from './model.js';
-import type {Vec,MovingBall} from './movement.js';
+import type {Vec,MovingBall,MovingPlayer} from './movement.js';
+import {steer} from './movement.js';
 import type {Option,PracticePlayer} from './practice.js';
 import {flightSamples,reachableFlightMeeting,PASS_DRAG,preferredArrival} from './practice-flight.js';
 import type {Walls} from './practice-walls.js';
@@ -154,6 +155,25 @@ export function glassSelfPass(p:PracticePlayer,players:PracticePlayer[],walls:Re
  const priced=priceGroundPass(p,p,players,plan,false,undefined,pricing,laneRisk,'',0,context,d1+d2,glassObstruction(p,p,via,mine.aim,players,{flight:mine.time,glass:ball.glass}));
  return {...priced,kind:'pass',target:p.id,aim:img,reason:'O trimite în sticlă, pe lângă omul din fața lui, și pleacă după ea.',
   pass:{...plan,aim:img,meetingTime:mine.time},bank:{to:mine.aim,via,speed:ball.speed,self:true,glass:ball.glass}};
+}
+
+/** (Inside the Jar, 20 Dec) receptionTarget on the shared forecast: the first point of the ball's real way (the glass in
+ * it, flightSamples) that a man running at it from now gets within 0.65 m of in time, the nearest miss otherwise, at the
+ * same leads (every 0.15 s to 2.55 s) and by the same running preview. On the straight line a ball heading into the glass
+ * had no point past the line, so its man ran at the glass. */
+export function glassReception(p:MovingPlayer,ball:MovingBall):Vec{
+ const samples=flightSamples(ball,2.6,.05);
+ let best={x:ball.x,y:ball.y},bestGap=Infinity;
+ for(let i=3;i*.05<=2.55+1e-9;i+=3){
+  const lead=i*.05,s=samples.find(q=>Math.abs(q.time-lead)<.026);if(!s)continue;
+  const aim={x:s.x,y:s.y};if(aim.x<.3||aim.x>L-.3||Math.abs(aim.y)>W/2-.3)continue;
+  const preview={...p};
+  for(let t=0;t<lead;t+=.05)steer(preview,aim,Math.min(.05,lead-t),p.pace);
+  const gap=dist(preview,aim);
+  if(gap<bestGap){best=aim;bestGap=gap;}
+  if(gap<.65)break;
+ }
+ return best;
 }
 
 // ---- the probe (measurement only; never set in a match the app plays) ----------------------------------------------

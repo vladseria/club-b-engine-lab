@@ -6,6 +6,7 @@ import type {PracticePlayer,Duty} from './practice.js';
 import {steerMotion} from './movement.js';
 import type {Vec} from './movement.js';
 import {flightSamples,flightMeeting} from './practice-flight.js';
+import {WALLS} from './practice-walls.js';
 import {markingDeparture} from './practice-shape.js';
 import type {TeamShape,Sight} from './practice-shape.js';
 
@@ -243,10 +244,14 @@ export function assignFlight(players:PracticePlayer[],ball:import('./movement.js
  if(ball.owner||ball.mode==='shot')return result;
  const airborne=ball.z>.05||Math.abs(ball.vz)>.5,samples=airborne?flightSamples(ball):undefined;
  const speed=Math.hypot(ball.vx,ball.vy),ux=ball.vx/Math.max(.001,speed),uy=ball.vy/Math.max(.001,speed);
- const points=[0,.05,.1,...Array.from({length:16},(_,i)=>.15*(i+1))].map(time=>{
+ // (Inside the Jar, 20 Dec) a ground ball is read on the shared forecast, the glass in it (practice-flight flightSamples, at
+ // the same moments): the straight-line read below ends at the line, so nobody could read where a ball comes back off the
+ // glass, and the men ran at the glass instead (the owner, watching; the steer probe, run 8)
+ const onGlass=WALLS!==null&&!airborne?flightSamples(ball,2.4,.05).filter(s=>s.time<=.1+1e-9||Math.abs(s.time/.15-Math.round(s.time/.15))<1e-6):null;
+ const points=(onGlass?onGlass.map(s=>({time:s.time,x:s.x,y:s.y,z:s.z})):[0,.05,.1,...Array.from({length:16},(_,i)=>.15*(i+1))].map(time=>{
   const moving=Math.min(time,speed/WORLD.ball.flight.PASS_DRAG.v),travel=speed*moving-WORLD.ball.flight.halfDrag.v*moving*moving;
   return {time,x:ball.x+ux*Math.max(0,travel),y:ball.y+uy*Math.max(0,travel),z:Math.max(0,ball.z+ball.vz*time-WORLD.ball.flight.halfGravity.v*time*time)};
- }).filter(q=>q.x>=0&&q.x<=L&&Math.abs(q.y)<=W/2&&q.z<1.1);
+ })).filter(q=>q.x>=0&&q.x<=L&&Math.abs(q.y)<=W/2&&q.z<1.1);
  if(!points.length&&!airborne)return result;
  // Read the opposition's interception opportunity before deciding whether a
  // teammate should rescue a pass addressed to somebody else.
