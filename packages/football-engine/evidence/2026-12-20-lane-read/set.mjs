@@ -24,6 +24,8 @@ export const ARMS={
  set:{pursuit:true,launch:true,loft:true},
  // the pursuit alone (today's lane, launch and loft reads): the carry read's mechanism on its own
  pursuit:{lane:false,pursuit:true},
+ // (pursuit as the default) the engine as it was before, on a build where pursuit is the default
+ frozen:{lane:false,pursuit:false},
 };
 export function tasks(){
  const seeds=Number(process.env.LANE_SEEDS??4);

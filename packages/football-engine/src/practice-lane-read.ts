@@ -35,7 +35,7 @@ export interface LaneRead {cap:number;mid:number;width:number;capGK:number;midGK
 /** (lane-read follow-up, 20 Dec: pursuit as the league default) Whether the carry's route read has every opponent come after
  * the carrier when a match sets no laneRead key: the engine's default. `laneRead: {lane: false, pursuit: false}` (or this
  * false) is the engine as it was before. The key's own default follows it, so `laneRead: {}` keeps the engine's carry read. */
-export const PURSUIT_DEFAULT=false;
+export const PURSUIT_DEFAULT=true;
 export const LANE_READ_CURVE:LaneRead={cap:.44,mid:.45,width:.33,capGK:.55,midGK:.6,widthGK:.5,capBody:.36,bodyFar:1.6,combine:'union',shape:'curve',lane:true,pursuit:PURSUIT_DEFAULT,launch:false,loft:false};
 export let LANE_READ:LaneRead|null=null;
 const NUMBERS=['cap','mid','width','capGK','midGK','widthGK','capBody','bodyFar'] as const;
