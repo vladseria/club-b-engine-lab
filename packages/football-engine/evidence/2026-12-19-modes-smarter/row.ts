@@ -138,6 +138,25 @@ export function read(runs:any[],_teams:any[],t:any){
  const goals=r.events.filter((e:any)=>e.kind==='goal').map((e:any)=>[r1(e.time),e.side]);
  const left=r.mode?.kind==='survival'?r.mode.departures.map((d:any)=>[d.side,d.status,r1(d.at??d.goal)]):undefined;
  const {lone,...m}=measure(r) as any;
- return {arm:t.arm,pair:t.pair,goals,left,m,lone,jar:jar(r),pin:pinball(r),rebounds:r.mode?.kind==='jar'?r.mode.rebounds:undefined,probe:t.arm==='jar'||t.mode==='jar'?probe:undefined,steer:process.env.STEER_PROBE==='1'&&(t.arm==='jar'||t.mode==='jar')?steer:undefined,loneSolve:process.env.LONE_PROBE==='1'&&t.arm==='survival'?loneSolve:undefined,played:r1(r.played??r.duration)};
+ // (20 Dec, the league fix's review: REVIEW-LEAGUE-FIX.md S1) spells on the ball: one man's unbroken time on it in live play
+ // (frames, a restart breaks it): the longest (s, who), and how many over 8 s and over 15 s
+ let cur:any=null,start=0,last=0,longest=0,who:any=null,o8=0,o15=0,from=0;
+ const close=(end:number)=>{if(cur==null)return;const d=end-start;if(d>longest){longest=d;who=cur;from=start;}if(d>8)o8++;if(d>15)o15++;};
+ for(const f of r.frames){const o=f.restart?null:(f.ball.owner??null);if(o!==cur){close(f.time);cur=o;start=f.time;}last=f.time;}
+ close(last);
+ const spell=[r1(longest),o8,o15,who];
+ // (20 Dec, the Survival stall on the merged build) a spell over 15 s, traced: who (side, role, how many men each side has),
+ // his on-ball choices in it (time, action, reason; a run of the same one kept once with its count), and every 2 s each man
+ // on the pitch (side, role, x, y, vx, vy, duty) and the ball, so the picture can be read without watching
+ let stall:any;
+ if(longest>15){
+  const P=r.players as any[],wi=P.findIndex((p:any)=>p.id===who),to=from+longest,cs:any[]=[];
+  for(const c of r.choices as any[]){if(c.player!==wi||c.time<from-1e-9||c.time>to+1e-9)continue;const a=c.action??c.kind,last=cs[cs.length-1];if(last&&last[1]===a&&last[2]===c.reason){last[3]++;continue;}cs.push([r1(c.time),a,c.reason,1]);}
+  const fr:any[]=[];let next=from;
+  for(const f of r.frames as any[]){if(f.time<next-1e-9||f.time>to+1e-9)continue;next=f.time+2;const on=f.lineup??P.map((_:any,i:number)=>i);
+   fr.push([r1(f.time),[r1(f.ball.x),r1(f.ball.y)],on.map((i:number,slot:number)=>{const q=f.players[slot];return [P[i].side,P[i].role,r1(q.x),r1(q.y),r1(q.vx),r1(q.vy),q.duty??null,i===wi?1:0];})]);}
+  stall={side:P[wi]?.side,role:P[wi]?.role,from:r1(from),to:r1(to),choices:cs.slice(0,200),frames:fr.slice(0,160)};
+ }
+ return {arm:t.arm,pair:t.pair,goals,left,m,lone,spell,stall,jar:jar(r),pin:pinball(r),rebounds:r.mode?.kind==='jar'?r.mode.rebounds:undefined,probe:t.arm==='jar'||t.mode==='jar'?probe:undefined,steer:process.env.STEER_PROBE==='1'&&(t.arm==='jar'||t.mode==='jar')?steer:undefined,loneSolve:process.env.LONE_PROBE==='1'&&t.arm==='survival'?loneSolve:undefined,played:r1(r.played??r.duration)};
 }
 setExtra(read);
