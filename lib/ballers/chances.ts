@@ -60,10 +60,8 @@ export const tableBuilds=(table:ChanceTable=CHANCE_TABLE):readonly string[]=>tab
 
 /** Both sides' good chances in one match, [side 0, side 1]; null unless the
  * match was played on a build the table holds for and every shot carries a read. */
-export function matchChances(events:readonly Pick<ReplayEvent,'k'|'q'|'sk'|'s'|'a'>[],header:Pick<ReplayHeader,'players'>&{mode?:string},build:string|null|undefined,table:ChanceTable=CHANCE_TABLE):[number,number]|null{
+export function matchChances(events:readonly Pick<ReplayEvent,'k'|'q'|'sk'|'s'|'a'>[],header:Pick<ReplayHeader,'players'>,build:string|null|undefined,table:ChanceTable=CHANCE_TABLE):[number,number]|null{
  if(!build||!tableBuilds(table).includes(build))return null;
- // (friendly modes) the table was measured on ordinary football: a match played in a mode shows no chances rather than wrong ones
- if(header.mode)return null;
  const sum:[number,number]=[0,0];
  for(const e of events){
   if(e.k!=='shot')continue;
