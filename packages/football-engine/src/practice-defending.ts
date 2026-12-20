@@ -10,6 +10,7 @@ import {readThreat,carrierThreat,threatSource} from './practice-threat.js';
 import {stepInWillingness,dangerAt} from './practice-duel.js';
 import type {ThreatPicture} from './practice-threat.js';
 import {WORLD} from './world.js';
+import {loneLean,LONE_PULL,LONE_BEHIND} from './practice-departures.js';
 
 /** Defending rebuild (2026-10-03, evidence/2026-10-03-defending-rebuild).
  *
@@ -295,6 +296,9 @@ export interface DefendInput {
  view:View;memory?:DefendMemory;
  /** The presser's intent after a loss ("On losing it"): delay (Regroup) or engage (a counter-press). */
  intent?:'delay'|'engage';
+ /** (Survival) The side is down to one outfielder: whether he chases the man on the ball or holds goal-side of him is his
+  * own make (practice-departures.ts loneLean, LONE_PULL). */
+ lone?:boolean;
  /** Regroup's drop: everyone not yet goal-side of the ball runs behind it first. */
  regroup?:boolean;
  /** A restart being set up: the taker cannot be tackled; nobody covers or goes for the ball. */
@@ -478,6 +482,12 @@ export function balancePoint(tactics:Tactics,ref:Vec,defending:Side,squeeze=0):V
  return {x:world(defending,Math.max(BALANCE_FLOOR,dd)),y:-(Math.sign(ref.y)||1)*BALANCE_Y[tactics.width]};
 }
 /** Who has whom (and who covers, who balances): each defender's own choice on his own picture, through calls. */
+/** (Survival, 20 Dec; measurement only, never set in a match the app plays) A side's only outfielder's choice in solveMen:
+ * every target he weighed (its kind, weight, his cost to take it, what leaving it costs), the free best, what he held, what
+ * he took and by which rule (free: the best for the team; kept: his commitment kept his job; pinned: a fresh exchange). */
+export interface LoneRead {time:number;id:string;lean:number;chase:number;targets:{id:string;kind:string;weight:number;unowned:number;cost:number}[];free:string;current?:string;result:string;branch:string}
+export let LONE_PROBE:null|((r:LoneRead)=>void)=null;
+export function setLoneProbe(f:typeof LONE_PROBE){LONE_PROBE=f;}
 export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
  const {players,defending,attacking,tactics,time,available,fixed,busy}=input;
  const fresh=!input.memory||input.memory.attacking!==attacking||input.memory.side!==defending;
@@ -520,7 +530,12 @@ export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
  const decide=(d:PracticePlayer,exclude?:ReadonlySet<string>):string=>{
   const reads=open.map(a=>readMan(d,a,input,ref,memory.men[d.id]?.target===a.id));
   const live=reads.filter(r=>r.matter!=='spare');
-  const targets:Target[]=live.map(r=>({id:r.id,r,weight:r.weight,unowned:r.matter==='ball'?UNOWNED.ball:watchCost+(UNOWNED.danger-watchCost)*r.danger,spot:(q:PracticePlayer)=>takeSpot(q,r,defending)}));
+  // (Survival) his side's only outfielder, the ball past him: leaving the man on the ball costs more in the eyes of a man
+  // who chases, leaving the cover (between the ball and the goal) more in a calculating one's (re-weighting only: what
+  // leaving each costs, never a weight, since taking a target pays weight x (unowned - cost) and scaling a weight makes a
+  // job dearer to take whenever its cost is above what leaving it costs; LONE_PULL)
+  const chase=input.lone&&input.carrier&&distance(d,g)>distance(input.carrier,g)-LONE_BEHIND?Math.exp(LONE_PULL*loneLean(d)):1;
+  const targets:Target[]=live.map(r=>({id:r.id,r,weight:r.weight,unowned:r.matter==='ball'?(input.lone?UNOWNED.ball*chase:UNOWNED.ball):watchCost+(UNOWNED.danger-watchCost)*r.danger,spot:(q:PracticePlayer)=>takeSpot(q,r,defending)}));
   // the cover, unless a dangerous man stands on his spot (his marker covers there)
   // (threat round: the cover keeps his role until the man is COVER_SHARE_KEEP m nearer the spot than that)
   const covering=memory.men[d.id]?.target===COVER;
@@ -529,7 +544,7 @@ export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
    // ("On losing it": Regroup's delayer always keeps a cover behind him)
    // (threat round) a carrier who can shoot or drive at goal makes the cover behind his presser matter more
    const ct=input.threat&&input.carrier&&input.carrier.role!=='GK'?carrierThreat(input.carrier,input.threat.defenders,defending):0;
-   targets.push({id:COVER,weight:ROLE_W.cover*far*(input.intent==='delay'?2:1)*(1+COVER_THREAT_ROLE*ct),unowned:ROLE_UNOWNED.cover*(input.intent==='delay'?2:1),spot:()=>cover});
+   targets.push({id:COVER,weight:ROLE_W.cover*far*(input.intent==='delay'?2:1)*(1+COVER_THREAT_ROLE*ct),unowned:input.lone?ROLE_UNOWNED.cover*(input.intent==='delay'?2:1)/chase:ROLE_UNOWNED.cover*(input.intent==='delay'?2:1),spot:()=>cover});
   }
   if(!input.restart)targets.push({id:BALANCE,weight:ROLE_W.balance,unowned:ROLE_UNOWNED.balance,spot:()=>balance});
   // Who he believes has whom: himself, and what he has heard (or sees: a
@@ -578,6 +593,8 @@ export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
   const unowned=targets.map(t=>t.unowned+SHIFT);
   const order=targets.map((_,k)=>k).sort((a,b)=>targets[b].weight-targets[a].weight||targets[a].id.localeCompare(targets[b].id));
   const me=choosing.findIndex(p=>p.id===d.id);
+  // (measurement only: LONE_PROBE, the lab row's) what a side's only outfielder weighed and why he took what he took
+  const loneRead=(branch:string,result:string):LoneRead=>({time,id:d.id,lean:loneLean(d),chase,targets:targets.map((t,k)=>({id:t.id,kind:t.r?t.r.matter:t.id,weight:t.weight,unowned:t.unowned,cost:cost[me]?.[k]??NaN})),free:free.row,current:memory.men[d.id]?.target,result,branch});
   const best=(lock:string|undefined)=>{
    let top=Infinity,row='';const used=new Array(choosing.length).fill(false);
    const search=(n:number,acc:number,mine:string)=>{
@@ -599,7 +616,7 @@ export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
   let row=free.row;
   const mine=targets.find(t=>t.id===current);
   // (threat round) an exchange just made around the man on the ball stands while he still has it
-  if(current&&mine&&(memory.men[d.id]?.pin??-Infinity)>time&&memory.focus===focus)return current;
+  if(current&&mine&&(memory.men[d.id]?.pin??-Infinity)>time&&memory.focus===focus){if(LONE_PROBE!==null&&input.lone)LONE_PROBE(loneRead('pinned',current));return current;}
   if(current&&row!==current&&mine){
    // (threat round) commitment. Within his window a switch must clearly pay (COMMIT_GAIN) unless something real
    // changes (then SWITCH_GAIN): a new ball (focus), an exchange (his man past him, two runners crossing), or a man
@@ -619,6 +636,7 @@ export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
   // (threat round) a role not on offer this look (no cover point while the ball is loose, a man on the cover spot) is
   // kept while nothing else needs him: he is a free man for this look, not a man who has given up his job
   if(current&&!mine&&isRole(current)&&!row)row=current;
+  if(LONE_PROBE!==null&&input.lone)LONE_PROBE(loneRead(row===free.row?'free':row===current?'kept':'other',row));
   return row;
  };
  // Desync duplicates (defending-close round): two of us on the same man who is
@@ -655,7 +673,11 @@ export function solveMen(input:DefendInput,ref:Vec):DefendMemory{
  // team-mate (nobody has heard a call yet), the nearest one free to go (on a role, nobody, or a man who does not
  // matter much) goes. Before, a choice where every defender read the carrier as another's could leave him unpressed
  // until the calls were heard (more often once a role tie-break separates near-equal pictures).
- if(input.carrier&&carrier===input.carrier&&!fixed.size&&![...Object.values(memory.men)].some(m=>m.target===carrier.id)){
+ // (Survival) ... except a side's only outfielder who chose to get back to the cover (his make, the ball past him): with
+ // no team-mate there is no call to miss, so his choice stands (the solver probe, lab run 50565979890: he chose the cover
+ // in 29% of his choices, and this rule sent him straight back to the man on the ball)
+ const holding=!!input.lone&&choosing.length===1&&memory.men[choosing[0].id]?.target===COVER;
+ if(!holding&&input.carrier&&carrier===input.carrier&&!fixed.size&&![...Object.values(memory.men)].some(m=>m.target===carrier.id)){
   const go=choosing.filter(q=>!busy.has(q.id)&&(()=>{const t=memory.men[q.id]?.target;if(!t||isRole(t))return true;const a=open.find(o=>o.id===t);return !a||readMan(q,a,input,ref,true).danger<.5;})())
    .sort((a,b)=>arrivalTime(a,carrier)-arrivalTime(b,carrier)||a.id.localeCompare(b.id))[0];
   if(go)call(go.id,carrier.id);
