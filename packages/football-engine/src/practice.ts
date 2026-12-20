@@ -1034,11 +1034,15 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  // ball everyone reads afresh, drawn exactly where it turned (a frame). A carrier who ran it into the glass has lost
  // it, as when a touch runs away from him (the carry's own !retained). Only with walls up.
  const sayGlass=()=>{for(const t of glassSaid)events.push({time:t,kind:'glass',text:'Mingea lovește sticla și revine în joc.'});glassSaid.length=0;};
+ // (21 Dec, GLASS-PASS.md) ... except a glass pass meeting its own glass, nobody's touch before it: it is still his pass to
+ // his man (the glass is part of its way), so its man is still the one it is for, reads his reception as for any pass,
+ // and a team-mate's reception counts it completed. Its next meeting with the glass is a loose ball's.
  const offGlass=()=>{
+  const ownGlass=pendingBank!==null&&!ball.owner&&ball.mode==='pass';
   if(pendingBank)settleBank(true);
   rebounds++;needsFrame=true;if(glassAt.at(-1)!==time){glassAt.push(time);glassSaid.push(time);}
   if(ball.owner){const p=get(ball.owner);ball.owner=null;prepared=null;firstTouch=null;feint=null;carryPlan=null;flags=[];releaseBy=p.id;releaseAt=time;intents.clear();dispossessed={id:p.id,at:time};}
-  ball.mode='loose';intended='';assignmentAt=0;
+  if(!ownGlass){ball.mode='loose';intended='';}assignmentAt=0;
  };
  const resolveExit=(before:Vec&{z?:number}):boolean=>{
   const exit=pitchExit(before,ball);if(!exit)return false;

@@ -70,7 +70,16 @@ export function read(runs:any[],_teams:any[],t:any){
  const spell=[r1(longest),o8,o15];
  const ms=measure(r) as any,sums:Record<string,number>={};
  for(const [k,a] of Object.entries(ms))if(k!=='lone')for(const [q,v] of Object.entries(a as Record<string,number>))if(/^(bank|self|gp)[A-Z]|^(shots|goals|passes|completed)$/.test(q)&&!/_r\d+|_w\d/.test(q))sums[q]=r2((sums[q]??0)+(v as number));
- const out:any={arm:t.arm,pair:t.pair,n:t.n,goals,spell,m:sums,played:r1(r.played??r.duration)};
+ // where each goal came from (the lane read's goalOrigins, ../2026-12-20-lane-read on branch lane-read-study, copied): the
+ // scoring side's possession at the goal began with 'high' a ball won in the conceding side's own third within 8 s, 'mid' a
+ // ball won elsewhere within 8 s, 'restart' a set piece or restart within 8 s, or 'settled' more than 8 s before (built up)
+ const goalsBy:any[]=[];{const F=r.frames as any[];let i=0;const depth=(s:number,x:number)=>s===0?x:L-x;
+  for(const e of r.events as any[]){if(e.kind!=='goal')continue;const S=e.side;while(i<F.length-1&&F[i+1].time<=e.time)i++;
+   let j=i;while(j>0&&!(F[j].side===S&&F[j-1].side!==S))j--;const f=F[j],dt=e.time-f.time;
+   if(j===0||dt>8){goalsBy.push([S,'settled',r1(dt)]);continue;}
+   if(f.restart||F[j-1].restart){goalsBy.push([S,'restart',r1(dt)]);continue;}
+   goalsBy.push([S,depth(S,f.ball.x)>=L*2/3?'high':'mid',r1(dt)]);}}
+ const out:any={arm:t.arm,pair:t.pair,n:t.n,goals,goalsBy,spell,m:sums,played:r1(r.played??r.duration)};
  if(r.mode?.kind!=='jar')return out;
  out.pin=pinball(r);out.rebounds=r.mode.rebounds;
  const frames=r.frames as any[],ev=r.events as any[],at=r.mode.at as number[],contacts=(r.controlContacts??[]) as any[];
