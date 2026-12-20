@@ -35,21 +35,21 @@
  *  - `loft`: the loft's delivery read in its valuation (practice-loft.ts loftOption) on the measured curve: 0.22 up to a
  *    read of 0.4, rising to 0.58 at 0.55 (lofts the read calls free are cut out 22% of the time); a read of 1 (beyond his
  *    power, or certain) stays 1. */
-export interface LaneReadInput {cap?:number;mid?:number;width?:number;capGK?:number;midGK?:number;widthGK?:number;capBody?:number;bodyFar?:number;combine?:'union'|'max';shape?:'curve'|'capped';lane?:boolean;pursuit?:boolean;launch?:boolean;loft?:boolean;presser?:boolean;caught?:boolean;caughtNow?:boolean}
-export interface LaneRead {cap:number;mid:number;width:number;capGK:number;midGK:number;widthGK:number;capBody:number;bodyFar:number;combine:'union'|'max';shape:'curve'|'capped';lane:boolean;pursuit:boolean;launch:boolean;loft:boolean;presser:boolean;caught:boolean;caughtNow:boolean}
+export interface LaneReadInput {cap?:number;mid?:number;width?:number;capGK?:number;midGK?:number;widthGK?:number;capBody?:number;bodyFar?:number;combine?:'union'|'max';shape?:'curve'|'capped';lane?:boolean;pursuit?:boolean;launch?:boolean;loft?:boolean;presser?:boolean;caught?:boolean;caughtNow?:boolean;cornerStep?:boolean}
+export interface LaneRead {cap:number;mid:number;width:number;capGK:number;midGK:number;widthGK:number;capBody:number;bodyFar:number;combine:'union'|'max';shape:'curve'|'capped';lane:boolean;pursuit:boolean;launch:boolean;loft:boolean;presser:boolean;caught:boolean;caughtNow:boolean;cornerStep:boolean}
 /** The study's curve (fitted on run 2's strike-time margins: evidence/2026-12-20-lane-read/fit.mjs CAL). */
 /** (lane-read follow-up, 20 Dec: pursuit as the league default) Whether the carry's route read has every opponent come after
  * the carrier when a match sets no laneRead key: the engine's default. `laneRead: {lane: false, pursuit: false}` (or this
  * false) is the engine as it was before. The key's own default follows it, so `laneRead: {}` keeps the engine's carry read. */
 export const PURSUIT_DEFAULT=true;
-export const LANE_READ_CURVE:LaneRead={cap:.44,mid:.45,width:.33,capGK:.55,midGK:.6,widthGK:.5,capBody:.36,bodyFar:1.6,combine:'union',shape:'curve',lane:true,pursuit:PURSUIT_DEFAULT,launch:false,loft:false,presser:false,caught:false,caughtNow:false};
+export const LANE_READ_CURVE:LaneRead={cap:.44,mid:.45,width:.33,capGK:.55,midGK:.6,widthGK:.5,capBody:.36,bodyFar:1.6,combine:'union',shape:'curve',lane:true,pursuit:PURSUIT_DEFAULT,launch:false,loft:false,presser:false,caught:false,caughtNow:false,cornerStep:false};
 export let LANE_READ:LaneRead|null=null;
 const NUMBERS=['cap','mid','width','capGK','midGK','widthGK','capBody','bodyFar'] as const;
 export function validateLaneRead(x:unknown):LaneRead{
  if(!x||typeof x!=='object'||Array.isArray(x))throw Error('laneRead must be an object.');
  const o=x as Record<string,unknown>,r:LaneRead={...LANE_READ_CURVE};
  for(const k of Object.keys(o)){
-  if(k==='lane'||k==='pursuit'||k==='launch'||k==='loft'||k==='presser'||k==='caught'||k==='caughtNow'){if(typeof o[k]!=='boolean')throw Error(`laneRead.${k} must be true or false.`);(r as unknown as Record<string,boolean>)[k]=o[k] as boolean;continue;}
+  if(k==='lane'||k==='pursuit'||k==='launch'||k==='loft'||k==='presser'||k==='caught'||k==='caughtNow'||k==='cornerStep'){if(typeof o[k]!=='boolean')throw Error(`laneRead.${k} must be true or false.`);(r as unknown as Record<string,boolean>)[k]=o[k] as boolean;continue;}
   if(k==='shape'){if(o.shape!=='curve'&&o.shape!=='capped')throw Error('laneRead.shape must be curve or capped.');r.shape=o.shape;continue;}
   if(k==='combine'){if(o.combine!=='union'&&o.combine!=='max')throw Error('laneRead.combine must be union or max.');r.combine=o.combine;continue;}
   if(!(NUMBERS as readonly string[]).includes(k))throw Error(`Unknown laneRead part ${k}.`);

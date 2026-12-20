@@ -33,6 +33,9 @@ export const ARMS={
  combo:{lane:false,pursuit:true,caught:true},
  // (after the review, v2) pursuit and the caught read that counts a man from a challenge's reach only when he can go in now
  combo2:{lane:false,pursuit:true,caughtNow:true},
+ // (the corner deadlock) v2 with the corner step, and today's engine with the corner step alone
+ combo2step:{lane:false,pursuit:true,caughtNow:true,cornerStep:true},
+ step:{lane:false,pursuit:false,cornerStep:true},
 };
 export function tasks(){
  const seeds=Number(process.env.LANE_SEEDS??4);
