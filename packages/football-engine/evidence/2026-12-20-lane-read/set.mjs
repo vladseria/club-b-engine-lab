@@ -26,13 +26,18 @@ export const ARMS={
  pursuit:{lane:false,pursuit:true},
  // (pursuit as the default) the engine as it was before, on a build where pursuit is the default
  frozen:{lane:false,pursuit:false},
+ // (follow-up 2) pursuit with only the man who would get to the carrier first coming after him (practice-lane-read.ts presser)
+ presser:{lane:false,pursuit:true,presser:true},
 };
 export function tasks(){
  const seeds=Number(process.env.LANE_SEEDS??4);
  const l=lTasks().filter(t=>t.block==='L'&&t.n<seeds);
  // the same 64 pairings at every seed (pairing index pi = position within one seed's 72)
  const byPair=new Map();for(const t of l){if(!byPair.has(t.pair))byPair.set(t.pair,byPair.size);}
- const kept=l.filter(t=>byPair.get(t.pair)%9!==8);
+ let kept=l.filter(t=>byPair.get(t.pair)%9!==8);
+ // (follow-up 2) LANE_SEEDS above 4: seeds 4.. the same block L design further on (as confirm.mjs builds them)
+ if(seeds>4){const salt=seed=>Math.imul(seed,2654435761)>>>0,l0=kept.filter(t=>t.n===0);
+  for(let n=4;n<seeds;n++)for(const t of l0){const pi=(t.seed-31000)/8,seed=31000+pi*8+n;kept.push({...t,id:`LR:${t.pair}:${n}`,n,seed,kickoff:(pi+n)%2,injuries:{...t.injuries,salt:salt(seed)}});}}
  const arms=process.env.LANE_ARMS?process.env.LANE_ARMS.split(','):null;
  if(!arms)return kept.map(t=>({...t,id:`LR:${t.pair}:${t.n}`,block:'LR',arm:'base'}));
  for(const a of arms)if(!(a in ARMS))throw Error(`unknown arm ${a}`);

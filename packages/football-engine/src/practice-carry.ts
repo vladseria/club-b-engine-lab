@@ -147,8 +147,11 @@ export function readDribbleRoute(p:PracticePlayer,aim:Vec,players:PracticePlayer
    const accelerating=Math.min(available,(q.pace-towards)/q.acceleration);
    return Math.max(0,gap-Math.max(0,towards*accelerating+.5*q.acceleration*accelerating*accelerating+q.pace*(available-accelerating)));
   };
-  for(let t=.1;t<=.6+1e-8;t+=.1){steerMotion(preview,aim,.1,p.pace*.72);for(const q of opponents)gaps.set(q.id,Math.min(gaps.get(q.id)!,chase(q,preview,t)));}
-  const distances=[...gaps.values()],endGap=Math.min(...opponents.map(q=>chase(q,preview,.6)));
+  // (presser) only the man who would get to him first comes after him; the rest as before, on their momentum (0.3 s at most)
+  let first:PracticePlayer|null=null;if(LANE_READ!==null&&LANE_READ.presser){let best=Infinity;for(const q of opponents){const a=arrivalTime(q,p);if(a<best){best=a;first=q;}}}
+  const gapAt=(q:PracticePlayer,t:number)=>first===null||q===first?chase(q,preview,t):distance(preview,{x:q.x+q.vx*Math.min(.3,t),y:q.y+q.vy*Math.min(.3,t)});
+  for(let t=.1;t<=.6+1e-8;t+=.1){steerMotion(preview,aim,.1,p.pace*.72);for(const q of opponents)gaps.set(q.id,Math.min(gaps.get(q.id)!,gapAt(q,t)));}
+  const distances=[...gaps.values()],endGap=Math.min(...opponents.map(q=>first===null||q===first?chase(q,preview,.6):distance(preview,{x:q.x+q.vx*.3,y:q.y+q.vy*.3})));
   let opponent:string|undefined,closest=Infinity;for(const [id,g] of gaps)if(g<closest){closest=g;opponent=id;}
   return {contactRisk:clamp((1.8-Math.min(...distances))/1.35,0,1),nearbyChallenges:distances.filter(d=>d<2.8).length,endPressure:clamp((3.2-endGap)/2,0,1),opponent};
  }
