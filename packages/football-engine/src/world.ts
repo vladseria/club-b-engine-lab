@@ -336,8 +336,8 @@ export const WORLD=freeze({
   kick:{
    shotBase:p(22,'m/s','body',['practice-football.ts:79','practice-football.ts:113','practice-passing.ts:316','practice-striking.ts:69','practice.ts:365'],'a shot\'s speed: this plus shotPer per point of finishing (every read of a shot\'s pace)'),
    shotPer:p(.3,'m/s','body',['practice-football.ts:79','practice-football.ts:113','practice-passing.ts:316','practice-striking.ts:69','practice.ts:365'],'... per point of finishing'),
-   clearBase:p(22,'m/s','body',['practice-possession.ts:423','practice-striking.ts:68'],'a clearance\'s speed: this plus clearPer per point of strength'),
-   clearPer:p(.25,'m/s','body',['practice-possession.ts:423','practice-striking.ts:68'],'... per point of strength'),
+   clearBase:p(22,'m/s','body',['practice-possession.ts:423','practice-striking.ts:69'],'a clearance\'s speed: this plus clearPer per point of strength'),
+   clearPer:p(.25,'m/s','body',['practice-possession.ts:423','practice-striking.ts:69'],'... per point of strength'),
    passBase:p(22,'m/s','body',['practice-striking.ts:69'],'the strongest pass: this plus passPer per point of strength (0-10)'),
    passPer:p(.35,'m/s','body',['practice-striking.ts:69'],'... per point of strength'),
    passTiredFloor:p(.9,'x','body',['practice-striking.ts:69'],'... times this plus passTiredShare x energy/100'),
@@ -611,7 +611,7 @@ export const WORLD=freeze({
    JUMP_DIFFICULTY:p(.3,'1/m','body',['practice-aerial.ts:71'],'Added difficulty a metre of header above standing height.'),
   },
   reach:{
-   torsoHeight:p(1.1,'m','body',['practice-control.ts:453','practice-flight.ts:80','practice-throw.ts:61','practice.ts:1848'],'... up to this height','body'),
+   torsoHeight:p(1.1,'m','body',['practice-control.ts:453','practice-flight.ts:80','practice-throw.ts:61','practice.ts:2015'],'... up to this height','body'),
    footReach:{
     height:p(.25,'m','body',['practice-flight.ts:80','practice-flight.ts:91'],'a foot reaches a ball up to this height and this far (radius) from the body'),
     radius:p(.75,'m','body',['practice-flight.ts:91'],'a foot reaches a ball up to this height and this far (radius) from the body'),
@@ -620,7 +620,7 @@ export const WORLD=freeze({
     height:p(2.3,'m','body',['practice-flight.ts:80','practice-flight.ts:91','practice-flight.ts:94','practice-keeper.ts:222','practice-throw.ts:61','practice.ts:2021'],'a keeper\'s hands reach a ball up to this height and this far (radius); a goal-bound ball uses his keeperReach radius instead'),
     radius:p(1.1,'m','body',['practice-flight.ts:91','practice.ts:2020'],'a keeper\'s hands reach a ball up to this height and this far (radius); a goal-bound ball uses his keeperReach radius instead'),
    },
-   torsoRadius:p(.31,'m','body',['practice-control.ts:84','practice-control.ts:93','practice-control.ts:311','practice-control.ts:453','practice-defending.ts:975','practice.ts:1848'],'the torso: a ball within this of a player\'s centre touches his body','body'),
+   torsoRadius:p(.31,'m','body',['practice-control.ts:84','practice-control.ts:93','practice-control.ts:311','practice-control.ts:453','practice-defending.ts:975','practice.ts:2015'],'the torso: a ball within this of a player\'s centre touches his body','body'),
   },
   control:{
    receivingSetupRadius:p(.72,'m','body',['practice-control.ts:24'],'a receiver sets up to meet a pass within this of the ball\'s path'),
@@ -665,7 +665,7 @@ export const WORLD=freeze({
    liftFrom:p(1.2,'m/s','body',['practice-aerial.ts:188'],'... beyond this much fall'),
   },
   challenge:{
-   reach:p(2.2,'m','body',['practice-challenge.ts:116','practice.ts:1493','practice-possession.ts:133'],'a challenge is possible within this of the ball (the challenge choice and practice.ts\' candidates; the caught read counts a man who can go in now from here)','body'),
+   reach:p(2.2,'m','body',['practice-challenge.ts:116','practice.ts:1860','practice-possession.ts:133'],'a challenge is possible within this of the ball (the challenge choice and practice.ts\' candidates; the caught read counts a man who can go in now from here)','body'),
    BEATEN_WINDOW:p(1,'s','body',['practice-challenge.ts:77'],'Regain fixes (2026-10-11): close quarters. A player who loses the ball with an opponent within BEATEN_NEAR m of him taking it within BEATEN_WINDOW s of it leaving his feet (a tackle always counts) is off balance before he can go in ...'),
    BEATEN_NEAR:p(2,'m','body',['practice-challenge.ts:77'],'Regain fixes (2026-10-11): close quarters. A player who loses the ball with an opponent within BEATEN_NEAR m of him taking it within BEATEN_WINDOW s of it leaving his feet (a tackle always counts) is off balance before he can go in ...'),
   },
@@ -874,8 +874,8 @@ export const WORLD=freeze({
    SHADOW_PULL:p(.8,'x','body',['practice-defending.ts:1004'],'B2, the presser\'s cover shadow (2026-10-09). "I\'m alone on him: I can\'t cover the ball and the pass, so I come at him through the pass." A presser with none of his outfield team-mates within SHADOW_ALONE m of the man on the ball, who ...'),
   },
   strike:{
-   speedBase:p(7,'m/s','body',['practice.ts:2171'],'a planned first-time strike happens only off a ball coming at under this (m/s, relative to the receiver) plus speedPerControl x his control (11.5 m/s at control 6); faster, he takes a touch whatever the read said'),
-   speedPerControl:p(.75,'m/s','body',['practice.ts:2171'],'... plus this per point of control (m/s)'),
+   speedBase:p(7,'m/s','body',['practice.ts:2190'],'a planned first-time strike happens only off a ball coming at under this (m/s, relative to the receiver) plus speedPerControl x his control (11.5 m/s at control 6); faster, he takes a touch whatever the read said'),
+   speedPerControl:p(.75,'m/s','body',['practice.ts:2190'],'... plus this per point of control (m/s)'),
   },
   touch:{
    baseCost:p(0,'x','free',['practice-receive.ts:240','practice-receive.ts:250'],'a flat price on a controlling touch, as a share of the chance (the scale touchCost and firstTimeCost share), added to the touch cost of every kick plan whatever the picture; 0 = none (today). Question 5 lever 1: with nobody near, a touch otherwise costs exactly nothing in the read'),
@@ -1207,7 +1207,7 @@ export const WORLD=freeze({
    RECEIVER_REACTION:p(.12,'s','body',['practice-loft.ts:79','practice-meetings.ts:16','practice-meetings.ts:17','practice-passing.ts:119','practice-passing.ts:164','practice-passing.ts:167','practice.ts:1152','practice.ts:1167','practice.ts:1639'],'a receiver reacts to a pass this long after it is played (every read of his reaction: RECEIVER_REACTION and its inline copies)'),
   },
   defender:{
-   reaction:p(.22,'s','body',['practice-carry.ts:148','practice-carry.ts:149','practice-loft.ts:84','practice-passing.ts:180','practice.ts:248'],'a defender reacts to a pass this long after it is played (one entry: the ground lane, the loft threats, the carrier\'s lane read; the carry read\'s chasing men react this long after he sets off)'),
+   reaction:p(.22,'s','body',['practice-carry.ts:148','practice-carry.ts:149','practice-loft.ts:84','practice-passing.ts:180','practice.ts:262'],'a defender reacts to a pass this long after it is played (one entry: the ground lane, the loft threats, the carrier\'s lane read; the carry read\'s chasing men react this long after he sets off)'),
   },
   timing:{
    RELEASE_RECHECK:p(.1,'s','body',['practice.ts:122'],'The least time between two closing-lane rechecks of a prepared kick (honest-reads round): a minimum hold, so a carrier does not re-plan every tick while a presser closes.'),
@@ -1245,7 +1245,7 @@ export const WORLD=freeze({
    eagernessMax:p(.5,'x','free',['practice-perception.ts:103'],'... never over this'),
   },
   keeper:{
-   sweepDefault:p(.2,'trait','free',['practice-carry.ts:112','practice-keeper-support.ts:44','practice-keeper-support.ts:50','practice-keeper.ts:118','practice-keeper.ts:142','practice.ts:836'],'the engine\'s default keeperSweep trait (a keeper the setting leaves to his own way); keeperSweepDepth, keeperLineDepth and the support reach are centred on it'),
+   sweepDefault:p(.2,'trait','free',['practice-carry.ts:112','practice-keeper-support.ts:44','practice-keeper-support.ts:50','practice-keeper.ts:118','practice-keeper.ts:142','practice.ts:1079'],'the engine\'s default keeperSweep trait (a keeper the setting leaves to his own way); keeperSweepDepth, keeperLineDepth and the support reach are centred on it'),
   },
  },
  /** selection scales: temperatures, shortlists, the gains and keeps that decide between options */
