@@ -1,7 +1,0 @@
-.bundle.*
-.rev-*
-results/.*
-results/*.jsonl
-results/*.jsonl.gz
-results/*.jsonl
-results/*.jsonl.gz
