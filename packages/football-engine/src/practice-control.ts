@@ -14,7 +14,7 @@ import {WORLD} from './world.js';
  * pinned where he stands by the boundary-braking guard. It acts along every line, whenever he is within 0.9 m of one, and in
  * the touch and exposure previews (recoverableTouch, forecastControl). Named for the corner, where the guard pinned him in
  * both directions, the ball just beyond his foot (81 s in a league match, 218 s in Survival). false = as it was (proof build). */
-export const CORNER_STEP=true;
+export const CORNER_STEP=false;
 
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
 const difference=(a:number,b:number)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
