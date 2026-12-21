@@ -1264,18 +1264,6 @@ export function defendOutOfPossession(given:DefendInput):DefendPlan{
     }
    }
    if(!doubled)push({player:cover.id,purpose:'cover',kind:'cover',aim:inside(point),speed:cover.pace*.9,reason:distance(carrier,g)<WORLD.geometry.defending.coverShotLine.v?'Acoperă colegul care presează: stă pe linia șutului sau a pasei înapoi.':'Acoperă colegul care presează: în spatele lui, spre interior.',target:carrier.id,velocity:{x:carrier.vx,y:carrier.vy}});
-   // (outnumbered defence, 21 Dec: OUTNUMBERED.md) with a man over, an engaged presser who would only contain the man on
-   // the ball for want of cover (containMovement reads a team-mate goal-side on the ball's line to our goal) knows his
-   // cover is there when the team-mate given it stands nearer our goal than the ball, within the same 12 m: he goes in as
-   // a covered presser does. Before, with the cover a step off that line (at a corner, by the touchline) he contained the
-   // man to our box, or at the corner flag for a quarter of a minute. Only a side with more men on the pitch.
-   const pj=plan.jobs.find(j=>j.player===presser!.id&&j.purpose==='press');
-   if(over&&engaged&&pj&&pj.kind==='jockey'&&presser!==committed&&carrier.role!=='GK'&&input.intent!=='delay'&&distance(cover,carrier)<12&&distance(cover,g)<distance(carrier,g)-1){
-    const move=containMovement(presser!,carrier,players as PracticePlayer[],tactics,carrier,'engage');
-    // (placed as the presser's own job above: shown away from the middle, then through the free man's lane)
-    const shown=Math.abs(carrier.y)>WORLD.geometry.defending.showFrom.v&&distance(carrier,g)>WORLD.geometry.defending.showOut.v?{x:move.aim.x,y:move.aim.y-Math.sign(carrier.y)*SHOW}:move.aim;
-    if(move.kind==='press'){pj.kind='press';pj.aim=inside(shadowAim(presser!,carrier,shown,input));pj.speed=move.speed;pj.velocity=move.velocity;pj.reason='Poate întâlni purtătorul; iese la minge, cu un coleg în acoperire.';}
-   }
   }else memory.cover=undefined;
  }
 
