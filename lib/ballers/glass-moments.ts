@@ -54,12 +54,13 @@ export function glassTouches(frames:readonly ReplayFrame[],events:readonly Pick<
 export function glintsAt(touches:readonly GlassTouch[],t:number,rate=1,second=false):{x:number;y:number;along:'x'|'y';a:number;bank?:boolean}[]{
  const r=Math.max(1,rate),out:{x:number;y:number;along:'x'|'y';a:number;bank?:boolean}[]=[];
  for(const q of touches){if(q.t>t)break;const span=(q.bank?GLINT_MS*BANK_GLINT:GLINT_MS)*r;if(t>=q.t+span)continue;
-  const k=(t-q.t)/span,a=k<.12?k/.12:Math.pow(1-(k-.12)/.88,1.6);
+  // (a glass pass's glint holds its light for the first half of its span, so a viewer sees it, then fades; an ordinary one fades at once)
+  const k=(t-q.t)/span,a=k<.12?k/.12:q.bank?(k<.5?1:Math.pow(1-(k-.5)/.5,1.6)):Math.pow(1-(k-.12)/.88,1.6);
   out.push({x:second?L-q.x:q.x,y:second?-q.y:q.y,along:q.along,a:+a.toFixed(3),...(q.bank?{bank:true}:{})});}
  return out;
 }
 /** A bank pass's glint lasts this many times an ordinary one's. */
-const BANK_GLINT=1.8;
+const BANK_GLINT=2.6;
 /** (The Glass House) the passes each side played off the glass that met it (the Report's numbers: "Glass passes"): the engine's
  *  own mark, one source of truth. Since glass-fix (21 Dec, GLASS-PASS.md §5) the engine keeps a pass's `bank` (the replay's
  *  `bk`) only when the ball met the glass before any man touched it, so every `bk` pass is a glass pass that met the glass, and a
