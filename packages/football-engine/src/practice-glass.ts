@@ -135,6 +135,22 @@ export function glassPass(p:PracticePlayer,q:PracticePlayer,players:PracticePlay
 /** His strongest pass that way (practice-striking strikePowerLimit), cut to the ball's top speed. */
 const strikePower=(p:PracticePlayer,aim:Vec):number=>Math.min(STRONGEST,strikePowerLimit(p,p,aim));
 
+/** (21 Dec, the glass pass; GLASS-PASS.md) While he sets a glass pass his team-mate keeps moving, so it is re-aimed every
+ * tick at where that man will be, as a straight pass is (practice.ts, the prepared pass's refresh, groundPass): off the
+ * same glass, at the weight he chose (its arrival speed), struck from the ball, met where the man's lead says on the flight
+ * of the ball as it would now be struck. Or null when no such ball exists any more (the glass point off the pitch, a leg too
+ * short, too long a ball, or one that dies): the plan he has stands, and his release re-check decides. Its risk is the
+ * one he priced at the decision (the release re-check reads the lane again). Before, the refresh re-planned it as a straight
+ * ground pass to the man's feet: a glass pass he had set was struck straight at him with the glass pass's label. */
+export function glassReaim(p:PracticePlayer,from:Vec,q:PracticePlayer,plan:GroundPass,bank:NonNullable<Option['bank']>,walls:Readonly<Walls>):{aim:Vec;pass:GroundPass;bank:NonNullable<Option['bank']>}|null{
+ const edge=Math.sign(bank.via.y||1)*W/2,arrive=plan.arrivalSpeed;
+ const strike=(to:Vec)=>{const via=glassPoint(from,to,edge,walls);return {to,via,d1:dist(from,via),d2:dist(via,to),ball:bankSpeed(from,via,to,arrive,walls,strikePower(p,unfold(from,via,to)))};};
+ const {to,via,d1,d2,ball}=strike(bound(receiverLead(q,strike(bank.to).ball.flight)));
+ if(via.x<.8||via.x>L-.8||d1<2||d2<2||d1+d2>GROUND_MAX||ball.arrival<MIN_ARRIVAL)return null;
+ const img=unfold(from,via,to);
+ return {aim:img,pass:{...plan,aim:img,speed:ball.speed,flight:ball.flight,arrivalSpeed:ball.arrival,meetingTime:ball.flight},bank:{...bank,to,via,speed:ball.speed,glass:ball.glass}};
+}
+
 /** The self-pass, priced as honestly as any pass (priceGroundPass, its man himself): a knock into the glass on the outside
  * of the nearest man in front of him (within SELF_REACH m), to run onto beyond him (SELF_BEYOND m past him, SELF_OFF m off
  * the glass) at a ball he can run onto (SELF_ARRIVE m/s). One short forecast of that ball (the glass in it) says where and

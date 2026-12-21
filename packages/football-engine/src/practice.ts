@@ -57,7 +57,7 @@ import type {GlassInput,SightInput} from './practice-walls.js';
 import {Departures,SURVIVAL_FLOOR,smallSideRoles,creditedScorer} from './practice-departures.js';
 import type {DepartureMark} from './practice-departures.js';
 import {validateMode} from './practice-modes.js';
-import {glassPass,glassSelfPass,seesGlass,pricingToward,glassAlternatives,GLASS_PROBE,STEER_PROBE,SELF_PUSH} from './practice-glass.js';
+import {glassPass,glassSelfPass,seesGlass,pricingToward,glassAlternatives,glassReaim,GLASS_PROBE,STEER_PROBE,SELF_PUSH} from './practice-glass.js';
 import type {SteerRecord} from './practice-glass.js';
 import type {MatchMode,ModeRecord} from './practice-modes.js';
 import {assignSupport,complementarySupportAim,SupportPlan,SupportContext} from './practice-support.js';
@@ -172,7 +172,7 @@ export type Incident='start'|'pass'|'clearance'|'receive'|'turnover'|'tackle'|'f
  * heuristic, not xG; it is present only for ordinary foot strikes. */
 /** One Counter surge: the side, the second it won the ball (its transition) and the first tick it played the surge. */
 export interface SurgeRecord {side:Side;regain:number;start:number}
-export interface PracticeEvent {/** (Inside the Jar) a pass played off the glass on purpose: to a team-mate, or to himself past his man. */bank?:'pass'|'self';substitution?:SubstitutionRecord;switch?:SwitchRecord;/** (headcount windows, opt-in) a `headcount` event: a man comes on or goes off for a window (practice-headcount.ts); (friendly modes) or leaves for good (practice-departures.ts DepartureMark). */headcount?:HeadcountMark|DepartureMark;/** (cards, opt-in) a `card` event: a card fires and its window opens, or its window closes (practice-cards.ts). */card?:CardMark;/** (player match-states, opt-in) a `state` event: which state begins or ends for its actor (practice-states.ts). */state?:StateMark;/** (showcase injuries, opt-in) an `injury` event, its `treatment`, or a forced change's `substitution` event (practice-injuries.ts). */injury?:InjuryMark;lastTouch?:string;shot?:{aim:Vec;origin:Vec&{z:number};velocity:{vx:number;vy:number;vz:number};assessment?:ShotAssessment;/** (contest) what the defence did to it at the strike (practice-shot-contest). */contest?:Pick<ShotContest,'rush'|'shadow'|'balance'|'poise'|'hurry'|'closer'>};technique?:AerialTechnique;firstTime?:boolean;time:number;kind:Incident;text:string;actor?:string;target?:string;side?:Side;challengeContact?:ChallengeContact;restartKind?:RestartKind;restartSpot?:Vec;restartPlayers?:{id:string;x:number;y:number;vx:number;vy:number}[];incoming?:string;outgoing?:string;pass?:{meetingTime?:number;weight:GroundPass['weight'];aim:Vec;intendedSpeed:number;actualSpeed:number;arrivalSpeed:number};freeKick?:DirectFreeKickPlan;aerial?:{meetingTime?:number;kind:LoftPass['kind'];aim:Vec;intendedSpeed:number;actualSpeed:number;intendedVz:number;actualVz:number;flight:number;apex:number;risk:number}}
+export interface PracticeEvent {/** (Inside the Jar) a pass played off the glass on purpose, to a team-mate or to himself past his man, that met the glass before any man touched it (21 Dec: GLASS-PASS.md; before, every pass struck for the glass). */bank?:'pass'|'self';/** (Inside the Jar, 21 Dec) a pass struck for the glass, whether or not it met it. */bankTry?:'pass'|'self';substitution?:SubstitutionRecord;switch?:SwitchRecord;/** (headcount windows, opt-in) a `headcount` event: a man comes on or goes off for a window (practice-headcount.ts); (friendly modes) or leaves for good (practice-departures.ts DepartureMark). */headcount?:HeadcountMark|DepartureMark;/** (cards, opt-in) a `card` event: a card fires and its window opens, or its window closes (practice-cards.ts). */card?:CardMark;/** (player match-states, opt-in) a `state` event: which state begins or ends for its actor (practice-states.ts). */state?:StateMark;/** (showcase injuries, opt-in) an `injury` event, its `treatment`, or a forced change's `substitution` event (practice-injuries.ts). */injury?:InjuryMark;lastTouch?:string;shot?:{aim:Vec;origin:Vec&{z:number};velocity:{vx:number;vy:number;vz:number};assessment?:ShotAssessment;/** (contest) what the defence did to it at the strike (practice-shot-contest). */contest?:Pick<ShotContest,'rush'|'shadow'|'balance'|'poise'|'hurry'|'closer'>};technique?:AerialTechnique;firstTime?:boolean;time:number;kind:Incident;text:string;actor?:string;target?:string;side?:Side;challengeContact?:ChallengeContact;restartKind?:RestartKind;restartSpot?:Vec;restartPlayers?:{id:string;x:number;y:number;vx:number;vy:number}[];incoming?:string;outgoing?:string;pass?:{meetingTime?:number;weight:GroundPass['weight'];aim:Vec;intendedSpeed:number;actualSpeed:number;arrivalSpeed:number};freeKick?:DirectFreeKickPlan;aerial?:{meetingTime?:number;kind:LoftPass['kind'];aim:Vec;intendedSpeed:number;actualSpeed:number;intendedVz:number;actualVz:number;flight:number;apex:number;risk:number}}
 /** (contest round) one reception duel, recorded with `record`: who, where, the reads and the outcome. */
 export interface ReceptionDuelRecord {time:number;receiver:string;defender:string;outcome:DuelResult['outcome'];commit:boolean;layoff:boolean;access:number;screen:number;front:number;goalTight:number;closing:number;nick:number;seenNick:number;flight:number;from?:Vec;at:Vec;defenderAt:Vec}
 export interface Choice {assignment?:Pick<FootballJob,'purpose'|'since'|'until'|'target'> & {aim:Vec};time:number;player:number;kind:Duty;reason:string;action?:Action;carry?:CarryAssessment&{aim:Vec;continuing:boolean;committedUntil:number};challenge?:ChallengeRead&{opponent:string;resolvesAt:number}}
@@ -570,6 +570,12 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  const recycle=[{count:0,max:-1},{count:0,max:-1}];let releaseFrom:Vec|null=null;
  const resetClock=(s?:Side)=>{for(const k of s===undefined?[0,1]:[s])recycle[k]={count:0,max:-1};};
  const say=(kind:Incident,text:string,actor?:PracticePlayer,target?:PracticePlayer)=>{events.push({time,kind,text,actor:actor?.id,target:target?.id,side:actor?.side});needsFrame=true;};
+ // (Inside the Jar, 21 Dec: GLASS-PASS.md) a pass struck for the glass is a glass pass when the ball meets the glass before
+ // any man touches it: its event keeps `bank` and its words then; a man first (its receiver early, a team-mate, an opponent)
+ // or a stoppage, and it is told as the pass it became (`bank` dropped, the plain words back). `bankTry` keeps what was
+ // struck either way. Only a Jar pass is ever pending: in any other match this stays null.
+ let pendingBank:{event:PracticeEvent;plain:string}|null=null;
+ const settleBank=(met:boolean)=>{if(!pendingBank)return;if(!met){delete pendingBank.event.bank;pendingBank.event.text=pendingBank.plain;}pendingBank=null;};
 
  // (contest round) the reception duel: the defender whose foot can best get to the ball as it is met contests the
  // touch (practice-duel.ts). Defenders off balance (just beaten, wrongfooted, recovering) cannot.
@@ -640,6 +646,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  };
  const isDown=(id:string)=>time<(downs.get(id)??0);
  const own=(p:PracticePlayer,kind:'receive'|'turnover'|'save'|'silent'='receive',hands=false)=>{
+  if(pendingBank)settleBank(false);
   feintMemory.delete(p.id);
   playbook=bookFor(p.side);const arrivingPass=ball.mode==='pass';coaching?.receive(time,p,releaseBy,arrivingPass);playbook?.received(time,p,releaseBy,arrivingPass,players,ball);if(arrivingPass&&kind==='receive'&&releaseBy&&get(releaseBy).side===p.side){completedPass={from:releaseBy,to:p.id,at:time};
    const clock=recycle[p.side],reached=depth(p.side,p.x);if(clock.max<0)clock.max=releaseFrom?depth(p.side,releaseFrom.x):reached;
@@ -752,8 +759,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      say(shot?'shot':clear?'clearance':'pass',shot?o.freeKick?`${p.name} execută direct lovitura liberă!`:`${p.name} încearcă poarta!`:clear?`${p.name} îndepărtează mingea din zona periculoasă!`:loftStrike?`${p.name} ${loftStrike.plan.kind==='chip'?'strecoară o pasă săltată':'ridică mingea peste linie'} pentru ${target!.name}${o.run?', care atacă spațiul':''}.`:o.delivery?.kind==='cutback'?`${p.name} întoarce mingea din lateral pentru ${target!.name}.`:o.delivery?.kind==='square'?`${p.name} trimite în fața porții pentru ${target!.name}.`:o.kind==='through'?`${p.name} trimite în spațiu pentru ${target!.name}.`:`${p.name} pasează către ${target!.name}.`,p,target??undefined);
      if(shot)events.at(-1)!.shot={aim:{...aim},origin:{x:ball.x,y:ball.y,z:ball.z},velocity:{vx:ball.vx,vy:ball.vy,vz:ball.vz},...(!aerial&&shotRead?{assessment:{...shotRead,aim:{...shotRead.aim}}}:{}),...(contest?{contest:{rush:contest.rush,shadow:contest.shadow,balance:contest.balance,poise:contest.poise,hurry:contest.hurry,...(contest.closer?{closer:contest.closer}:{})}}:{})};
      // (Inside the Jar) a pass off the glass says so
-     if(o.bank&&!shot&&!clear&&target){const event=events.at(-1)!;event.bank=o.bank.self?'self':'pass';event.text=o.bank.self?`${p.name} o trimite în sticlă, pe lângă omul lui, și pleacă după ea.`:`${p.name} joacă mingea în sticlă pentru ${target.name}.`;}
-     if(firstTime){const event=events.at(-1)!;event.firstTime=true;event.text=shot?`${p.name} șutează din prima!`:clear?`${p.name} respinge din prima.`:`${p.name} trimite din prima către ${target!.name}.`;}
+     if(o.bank&&!shot&&!clear&&target){const event=events.at(-1)!,plain=event.text;event.bank=event.bankTry=o.bank.self?'self':'pass';event.text=o.bank.self?`${p.name} o trimite în sticlă, pe lângă omul lui, și pleacă după ea.`:`${p.name} joacă mingea în sticlă pentru ${target.name}.`;pendingBank={event,plain};}
+     if(firstTime){const event=events.at(-1)!;event.firstTime=true;event.text=shot?`${p.name} șutează din prima!`:clear?`${p.name} respinge din prima.`:`${p.name} trimite din prima către ${target!.name}.`;if(pendingBank?.event===event)pendingBank.plain=event.text;}
      if(aerial){const event=events.at(-1)!;event.technique=aerial.technique;event.text=shot?`${p.name} încearcă poarta ${aerial.technique==='header'?'cu capul':'din voleu'}!`:clear?`${p.name} respinge ${aerial.technique==='header'?'cu capul':'din voleu'}.`:`${p.name} trimite ${aerial.technique==='header'?'cu capul':'din voleu'} către ${target!.name}.`;}
      if(o.freeKick)events.at(-1)!.freeKick={...o.freeKick,aim:{...o.freeKick.aim}};
      if(groundStrike)events.at(-1)!.pass={meetingTime:groundStrike.plan.meetingTime,weight:groundStrike.plan.weight,aim:{...aim},intendedSpeed:groundStrike.plan.speed,actualSpeed:Math.hypot(strike.vx,strike.vy),arrivalSpeed:groundStrike.plan.arrivalSpeed};
@@ -992,6 +999,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   return near(settled.length?settled:out.length?out:own);
  };
  const startRestart=(kind:Restart['kind'],team:Side,spot:Vec,opening?:{taker:string;force:boolean},interval=false)=>{
+  if(pendingBank)settleBank(false);
   for(const b of playbooks)b.end(time,'restart');
   // A stoppage after full time ends the match: nobody comes on for no seconds.
   // One that ends the first half's last attack: the changes (and a tactics switch) wait for the interval's kickoff.
@@ -1026,10 +1034,15 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  // ball everyone reads afresh, drawn exactly where it turned (a frame). A carrier who ran it into the glass has lost
  // it, as when a touch runs away from him (the carry's own !retained). Only with walls up.
  const sayGlass=()=>{for(const t of glassSaid)events.push({time:t,kind:'glass',text:'Mingea lovește sticla și revine în joc.'});glassSaid.length=0;};
+ // (21 Dec, GLASS-PASS.md) ... except a glass pass meeting its own glass, nobody's touch before it: it is still his pass to
+ // his man (the glass is part of its way), so its man is still the one it is for, reads his reception as for any pass,
+ // and a team-mate's reception counts it completed. Its next meeting with the glass is a loose ball's.
  const offGlass=()=>{
+  const ownGlass=pendingBank!==null&&!ball.owner&&ball.mode==='pass';
+  if(pendingBank)settleBank(true);
   rebounds++;needsFrame=true;if(glassAt.at(-1)!==time){glassAt.push(time);glassSaid.push(time);}
   if(ball.owner){const p=get(ball.owner);ball.owner=null;prepared=null;firstTouch=null;feint=null;carryPlan=null;flags=[];releaseBy=p.id;releaseAt=time;intents.clear();dispossessed={id:p.id,at:time};}
-  ball.mode='loose';intended='';assignmentAt=0;
+  if(!ownGlass){ball.mode='loose';intended='';}assignmentAt=0;
  };
  const resolveExit=(before:Vec&{z?:number}):boolean=>{
   const exit=pitchExit(before,ball);if(!exit)return false;
@@ -1530,7 +1543,12 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    if(option.kind==='loft'){
     // Refresh the moving target at decision cadence; always recompute again at release.
     if(!option.loft||tick%6===0)option.loft=loftPass(passer,target,option.run,ball,sidePlayers(other(owner.side)),option.receivingSpace,option.loft?.meetingTime,option.loft?.kind);option.aim=option.loft.aim;
-   }else {option.pass=groundPass(passer,target,option.kind==='through',option.run,ball,sidePlayers(other(owner.side)),option.receivingSpace,option.pass?.meetingTime,option.pass?.weight);option.aim=option.pass.aim;}
+   }
+   // (Inside the Jar, 21 Dec: GLASS-PASS.md) a glass pass is re-aimed off its glass at the moving man (practice-glass.ts
+   // glassReaim); a self-pass stays the knock he chose. Before, this refresh re-planned it as the straight ground pass
+   // below, and a glass pass he had set was struck straight at the man. Only a Jar option carries `bank`.
+   else if(option.bank){if(!option.bank.self&&option.pass){const r=glassReaim(passer,ball,target,option.pass,option.bank,walls!);if(r){option.pass=r.pass;option.bank=r.bank;option.aim=r.aim;}}}
+   else {option.pass=groundPass(passer,target,option.kind==='through',option.run,ball,sidePlayers(other(owner.side)),option.receivingSpace,option.pass?.meetingTime,option.pass?.weight);option.aim=option.pass.aim;}
   }
   // Keep the preparation stance aimed at the same goal opening that release
   // will use. A newly preferred corner may lie across the body even when the
@@ -2027,6 +2045,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     return best?{toucher:{p,body:{x:o.x+(p.x-o.x)*t,y:o.y+(p.y-o.y)*t},velocity:{x:p.vx,y:p.vy},first:true},challenger:best}:undefined;
    };
    if(hit){
+    if(pendingBank)settleBank(false);
     const p=hit.p;Object.assign(ball,before);advanceFlight(ball,STEP*hit.t);
     const secondTouch=p.id===restartKicker;if(!secondTouch){restartKicker='';restrictedGoal=false;}
     if(secondTouch){say('foul',`${p.name} atinge din nou mingea înaintea altui jucător. Lovitură indirectă.`,p);startRestart('indirect',other(p.side),p);}
@@ -2270,6 +2289,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   if(tick%frameStride===0||needsFrame)frame();if(tick%1800===0)progress?.(time);
  }
  for(const b of playbooks)b.end(time,'end');
+ if(pendingBank)settleBank(false);
  if(glassSaid.length)sayGlass();
  if(inj)announceInjuries();
  say('end',`Fluier final. ${span(duration)}, destule povești pentru marginea terenului.`);frame();

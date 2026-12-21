@@ -49,9 +49,13 @@ export interface Incident {
   /** (Survival, a friendly mode) a scorer who left for good: how many men his side has on the pitch now, keeper included. */ left?:number;
   /** (Survival) a scorer who stays, and why: a keeper never leaves, nor a side's last outfielder. */ why?:'keeper'|'floor';
   /** (Inside the Jar) the shot ended in the glass (a near miss or a wide shot that came back into play). */ glass?:boolean;
-  /** (Inside the Jar) a pass off the glass on purpose: to himself past his man (else to a team-mate). */ self?:boolean};
+  /** (Inside the Jar) a pass off the glass on purpose: to himself past his man (else to a team-mate). */ self?:boolean;
+  /** (Inside the Jar, 21 Dec) a pass off the glass whose man (for a self-pass, he himself) had it next. */ found?:boolean};
 }
 export const MUST_WEIGHT=90;
+/** (Inside the Jar) What decides a glass pass's outcome: the next of these after it (a man has the ball, plays or fouls,
+ * or play stops). A ball off the glass (`glass`), a take-on or a substitution decides nothing. */
+const BANK_DECIDES=new Set(['receive','turnover','save','tackle','block','clearance','shot','pass','foul','goal','out','offside','stoppage','injury','half','end']);
 const W:Record<IncidentKind,number>={kickoff:95,goal:100,own_goal:100,end:95,key_pass:62,save:48,chance:56,idea:55,substitution:92,switch:92,half:50,second_half:94,blocked:42,wide:34,beat:36,turnover:28,foul:32,tackle:26,quiet:12,one_touch:46,surge:52,leave:92,stays:91,glass:20,bank:44};
 export const weightOf=(k:IncidentKind)=>W[k];
 
@@ -158,8 +162,16 @@ export function buildIncidents(input:IncidentInput):Incident[]{
     break;
    }
    case 'shot':break; // told when its outcome arrives (below)
-   // (Inside the Jar) a pass played off the glass on purpose: the man who saw it, and whom it was for
-   case 'pass':if(e.bk&&e.a!==undefined)add({t:e.t,kind:'bank',side:(e.s??side(e.a)??0) as 0|1,actors:e.bk==='p'&&e.g!==undefined?[e.a,e.g]:[e.a],engine:e.x,facts:{...(e.bk==='s'?{self:true}:{})},weight:e.bk==='s'?W.bank+4:W.bank});break;
+   // (Inside the Jar) a pass played off the glass on purpose (the engine marks only one that met the glass): the man who
+   // saw it, and whom it was for. (21 Dec, GLASS-PASS.md) Told on the touch that decides it, its last piece of evidence:
+   // `found` when its man (for a self-pass, he himself) is the next to have it, so only then may a line say it reached
+   // him; anyone else first, or play stopping, and only the lines that claim nothing past the glass. Not yet decided at
+   // the horizon: not told yet.
+   case 'pass':if(e.bk&&e.a!==undefined){
+    const mine=e.bk==='s'?e.a:e.g,next=events.slice(i+1).find(n=>BANK_DECIDES.has(n.k));
+    if(next)add({t:next.t,kind:'bank',side:(e.s??side(e.a)??0) as 0|1,actors:e.bk==='p'&&e.g!==undefined?[e.a,e.g]:[e.a],engine:e.x,
+     facts:{...(e.bk==='s'?{self:true}:{}),...(next.k==='receive'&&mine!==undefined&&next.a===mine?{found:true}:{})},weight:e.bk==='s'?W.bank+4:W.bank});
+   }break;
    // (Inside the Jar) a ball off the glass ends a shot as a ball out of play would; otherwise it is a quiet line
    case 'save':case 'block':case 'out':case 'glass':{
     // The outcome of the latest untold shot within SHOT_WINDOW, if any.
