@@ -88,8 +88,14 @@ test('each trigger kind reads score, margin, clock and energy as specified',()=>
 // of that tick for the men still on, and the energy the substitution recorded for a man taken off at it (the frame is
 // drawn after the change). The frame is the end of the tick, so a tired trigger within 0.01 of its threshold there is
 // not judged.
+// Each order is resolved as the engine plays it: validated first (validateSubstitutionOrders), so a tired trigger with no
+// `out` takes off the tired player, as the engine's rule says ("A tired trigger replaces the tired player"). Resolving the
+// raw order instead picked the most tired outfield man, which agreed only while the tired player was also the most tired
+// at that stoppage (the league fix, 21 Dec 2026, played a run where another man was more tired: the check was wrong, not
+// the engine).
 function checkOrders(r,fixture,orders,duration){
  const status=new Map(orders.map(o=>[o.id,'waiting'])),made=[0,0],gone=new Set(),score=[0,0];
+ const played=new Map(validateSubstitutionOrders(orders,fixture).map(o=>[o.id,o]));
  const subAt=new Map(subs(r).map(e=>[e.substitution.order,e]));
  r.events.forEach((e,i)=>{
   if(e.kind==='goal')score[e.side]++;
@@ -105,7 +111,7 @@ function checkOrders(r,fixture,orders,duration){
    const tired=o.trigger.kind==='tired'&&on.find(p=>p.id===`${o.side}:${o.trigger.player}`);
    if(tired&&Math.abs(tired.energy-o.trigger.threshold)<.01){if(here)swap(sub);continue;}
    const holds=triggerHolds(o.trigger,o.side,e.time,duration,score,on);
-   const decision=!holds?null:made[o.side]>=MAX_TRIGGERED_SUBSTITUTIONS?{impossible:true}:resolveOrder(o,fixture,on,gone);
+   const decision=!holds?null:made[o.side]>=MAX_TRIGGERED_SUBSTITUTIONS?{impossible:true}:resolveOrder(played.get(o.id),fixture,on,gone);
    assert.equal(here,!!decision?.outgoing,`order ${o.id} at the ${e.kind} at ${e.time.toFixed(2)} s: trigger ${holds?'holds':'does not hold'}`);
    if(here){assert.equal(sub.outgoing,decision.outgoing.id,`order ${o.id} takes off the right man`);
     assert.deepEqual(sub.substitution.score,[score[o.side],score[1-o.side]],'the score it was made at');swap(sub);}
