@@ -1042,6 +1042,9 @@ export function defendOutOfPossession(given:DefendInput):DefendPlan{
  const g={x:world(defending,0),y:0};
  const ref:Vec=carrier?{x:carrier.x,y:carrier.y}:input.receiver?input.receiver.meet:input.loose??{x:ball.x,y:ball.y};
  const memory=solveMen(input,ref);
+ // (outnumbered defence, 21 Dec: OUTNUMBERED.md) a man over: more outfielders of ours on the pitch than theirs (Survival
+ // after a leave, a window, a card). Never in a league match, where both sides keep five.
+ const over=players.filter(q=>q.side===defending&&q.role!=='GK').length>players.filter(q=>q.side===attacking&&q.role!=='GK').length;
  const plan:DefendPlan={jobs:[],marks:new Map(),memory};
  const byId=new Map(players.map(p=>[p.id,p]));
  const own=available;
@@ -1136,6 +1139,24 @@ export function defendOutOfPossession(given:DefendInput):DefendPlan{
      presser=step;
     }
    }
+   // (outnumbered defence, 21 Dec: OUTNUMBERED.md) with a man over, the man on the ball is never left walking on while a
+   // team-mate with no man of his own is nearer him: the free man who gets to him PRESSER_KEEP s sooner than the man given
+   // him (the margin by which a presser keeps the man on the ball against a team-mate) steps out to it, and the man he
+   // relieves becomes a free man himself (the cover is then whoever is best placed for it, below). An engaged press only:
+   // where the Press setting waits, it waits. Only a side with more men on the pitch: never in a league match.
+   const pinnedNow=(memory.men[presser.id]?.pin??-Infinity)>time&&!busy.has(presser.id);
+   if(over&&engaged&&!pinnedNow&&presser!==committed&&carrier.role!=='GK'&&input.intent!=='delay'){
+    const mine=arrivalTime(presser,carrier);
+    const step=own.filter(q=>q!==presser&&!busy.has(q.id)&&!manOf(q)&&!isBeaten(q,carrier,g)).map(q=>({q,t:arrivalTime(q,carrier)}))
+     .sort((a,b)=>a.t-b.t||a.q.id.localeCompare(b.q.id))[0];
+    if(step&&step.t<mine-PRESSER_KEEP){
+     memory.men={...memory.men,[step.q.id]:{target:carrier.id,since:time,pin:time+PIN}};
+     memory.calls={...memory.calls,[step.q.id]:[...(memory.calls[step.q.id]??[]),{target:carrier.id,at:time}].slice(-3)};
+     const men={...memory.men};delete men[presser.id];memory.men=men;
+     memory.calls={...memory.calls,[presser.id]:[...(memory.calls[presser.id]??[]),{target:'',at:time}].slice(-3)};
+     presser=step.q;
+    }
+   }
   }
  }
  if(presser&&carrier){
@@ -1226,9 +1247,8 @@ export function defendOutOfPossession(given:DefendInput):DefendPlan{
   // cover stood him beside a man a team-mate already marked (two on one) while the presser, reading nobody behind him,
   // only contained the ball (containMovement), all the way to our box. Only a side with more men on the pitch: never in
   // a league match, where both sides keep five.
-  const over=carrier.role!=='GK'&&players.filter(q=>q.side===defending&&q.role!=='GK').length>players.filter(q=>q.side===attacking&&q.role!=='GK').length;
   const chosen=own.find(q=>roleOf(q)===COVER&&!done.has(q.id)&&!busy.has(q.id)),spot=point;
-  const c=chosen??(over?own.filter(q=>q!==presser&&!done.has(q.id)&&!busy.has(q.id)&&!manOf(q)).sort((a,b)=>arrivalTime(a,spot)-arrivalTime(b,spot)||a.id.localeCompare(b.id))[0]:undefined);
+  const c=chosen??(over&&carrier.role!=='GK'?own.filter(q=>q!==presser&&!done.has(q.id)&&!busy.has(q.id)&&!manOf(q)).sort((a,b)=>arrivalTime(a,spot)-arrivalTime(b,spot)||a.id.localeCompare(b.id))[0]:undefined);
   if(c){
    cover=c;memory.cover=cover.id;
    // Aggressive doubles on a trigger, while someone else stays goal-side as balance
