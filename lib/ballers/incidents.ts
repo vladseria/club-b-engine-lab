@@ -22,10 +22,10 @@
 // a keeper's spill or a defender's deflection, unless a team-mate touched it
 // in last (then it is his); a conceding player redirecting anything else in
 // (back-pass, clearance, cross, a shot going wide) = autogol.
-import type {ReplayEvent, ReplayFrame, ReplayHeader} from './replay';
+import {onPitch, type ReplayEvent, type ReplayFrame, type ReplayHeader} from './replay';
 import {matchClock, shownClock} from './match-clock';
 
-export type IncidentKind='kickoff'|'goal'|'own_goal'|'save'|'wide'|'blocked'|'chance'|'beat'|'key_pass'|'tackle'|'turnover'|'foul'|'half'|'second_half'|'end'|'quiet'|'idea'|'substitution'|'switch'|'one_touch'|'surge';
+export type IncidentKind='kickoff'|'goal'|'own_goal'|'save'|'wide'|'blocked'|'chance'|'beat'|'key_pass'|'tackle'|'turnover'|'foul'|'half'|'second_half'|'end'|'quiet'|'idea'|'substitution'|'switch'|'one_touch'|'surge'|'leave'|'stays'|'glass'|'bank';
 export type GoalState='opens'|'equalises'|'leads'|'extends'|'pulls_back';
 export interface Incident {
  /** Stable across viewers and horizons: `${kind}@${t}` (+ `#n` on a clash). */ id:string;
@@ -45,10 +45,18 @@ export interface Incident {
   /** (half) the real whistle at half-time (the engine's `half` event), not the clock's midpoint of a match without one. */ whistle?:boolean;
   /** (styles as identities, slice 2; lib/ballers/style-moments.ts) a Short side's one-touch move: completed first-time
    * passes in it, and whether it ended in a shot; a Counter side's surge: what came of it; a goal that ended a surge:
-   * seconds from the regain. */ passes?:number;shot?:boolean;outcome?:'shot'|'lost';surge?:number};
+   * seconds from the regain. */ passes?:number;shot?:boolean;outcome?:'shot'|'lost';surge?:number;
+  /** (Survival, a friendly mode) a scorer who left for good: how many men his side has on the pitch now, keeper included. */ left?:number;
+  /** (Survival) a scorer who stays, and why: a keeper never leaves, nor a side's last outfielder. */ why?:'keeper'|'floor';
+  /** (Inside the Jar) the shot ended in the glass (a near miss or a wide shot that came back into play). */ glass?:boolean;
+  /** (Inside the Jar) a pass off the glass on purpose: to himself past his man (else to a team-mate). */ self?:boolean;
+  /** (Inside the Jar, 21 Dec) a pass off the glass whose man (for a self-pass, he himself) had it next. */ found?:boolean};
 }
 export const MUST_WEIGHT=90;
-const W:Record<IncidentKind,number>={kickoff:95,goal:100,own_goal:100,end:95,key_pass:62,save:48,chance:56,idea:55,substitution:92,switch:92,half:50,second_half:94,blocked:42,wide:34,beat:36,turnover:28,foul:32,tackle:26,quiet:12,one_touch:46,surge:52};
+/** (Inside the Jar) What decides a glass pass's outcome: the next of these after it (a man has the ball, plays or fouls,
+ * or play stops). A ball off the glass (`glass`), a take-on or a substitution decides nothing. */
+const BANK_DECIDES=new Set(['receive','turnover','save','tackle','block','clearance','shot','pass','foul','goal','out','offside','stoppage','injury','half','end']);
+const W:Record<IncidentKind,number>={kickoff:95,goal:100,own_goal:100,end:95,key_pass:62,save:48,chance:56,idea:55,substitution:92,switch:92,half:50,second_half:94,blocked:42,wide:34,beat:36,turnover:28,foul:32,tackle:26,quiet:12,one_touch:46,surge:52,leave:92,stays:91,glass:20,bank:44};
 export const weightOf=(k:IncidentKind)=>W[k];
 
 /** When a late goal counts as late (s from the end). */
@@ -154,10 +162,23 @@ export function buildIncidents(input:IncidentInput):Incident[]{
     break;
    }
    case 'shot':break; // told when its outcome arrives (below)
-   case 'save':case 'block':case 'out':{
+   // (Inside the Jar) a pass played off the glass on purpose (the engine marks only one that met the glass): the man who
+   // saw it, and whom it was for. (21 Dec, GLASS-PASS.md) Told on the touch that decides it, its last piece of evidence:
+   // `found` when its man (for a self-pass, he himself) is the next to have it, so only then may a line say it reached
+   // him; anyone else first, or play stopping, and only the lines that claim nothing past the glass. Not yet decided at
+   // the horizon: not told yet.
+   case 'pass':if(e.bk&&e.a!==undefined){
+    const mine=e.bk==='s'?e.a:e.g,next=events.slice(i+1).find(n=>BANK_DECIDES.has(n.k));
+    // (21 Dec, review M-12) a glass pass that runs straight in is told by its goal: no bank line there, never one sorting
+    // after the goal with the score from before it
+    if(next&&next.k!=='goal')add({t:next.t,kind:'bank',side:(e.s??side(e.a)??0) as 0|1,actors:e.bk==='p'&&e.g!==undefined?[e.a,e.g]:[e.a],engine:e.x,
+     facts:{...(e.bk==='s'?{self:true}:{}),...(next.k==='receive'&&mine!==undefined&&next.a===mine?{found:true}:{})},weight:e.bk==='s'?W.bank+4:W.bank});
+   }break;
+   // (Inside the Jar) a ball off the glass ends a shot as a ball out of play would; otherwise it is a quiet line
+   case 'save':case 'block':case 'out':case 'glass':{
     // The outcome of the latest untold shot within SHOT_WINDOW, if any.
     let j=i-1;for(;j>=0&&e.t-events[j].t<=SHOT_WINDOW;j--){if(events[j].k==='shot'||events[j].k==='goal'||events[j].k==='save'||events[j].k==='block')break;}
-    if(j<0||events[j].k!=='shot'||e.t-events[j].t>SHOT_WINDOW||resolved.has(j))break;
+    if(j<0||events[j].k!=='shot'||e.t-events[j].t>SHOT_WINDOW||resolved.has(j)){if(e.k==='glass')add({t:e.t,kind:'glass',side:null,actors:[],engine:e.x,facts:{}});break;}
     if(e.k==='out'&&!e.x.includes('linia porții')&&!e.x.includes('Corner'))break; // a throw-in is not how a shot ends
     const shot=events[j],s=(shot.s??0) as 0|1;resolved.add(j);
     const dist=shot.sh?Math.round(goalDistance(s,shot.sh.o)*10)/10:undefined;
@@ -165,7 +186,7 @@ export function buildIncidents(input:IncidentInput):Incident[]{
      add({t:e.t,kind:'save',side:(1-s) as 0|1,actors:e.a!==undefined&&shot.a!==undefined?[e.a,shot.a]:e.a!==undefined?[e.a]:[],weight:big?W.save+16:W.save,engine:e.x,facts:{dist,big,shooter:shot.a}});}
     else if(e.k==='block')add({t:e.t,kind:'blocked',side:(1-s) as 0|1,actors:e.a!==undefined&&shot.a!==undefined?[e.a,shot.a]:[],engine:e.x,facts:{dist,shooter:shot.a}});
     else{const close=dist!==undefined&&dist<=7;
-     add({t:e.t,kind:close?'chance':'wide',side:s,actors:shot.a!==undefined?[shot.a]:[],engine:shot.x,facts:{dist,shooter:shot.a}});}
+     add({t:e.t,kind:close?'chance':'wide',side:s,actors:shot.a!==undefined?[shot.a]:[],engine:shot.x,facts:{dist,shooter:shot.a,...(e.k==='glass'?{glass:true}:{})}});}
     break;
    }
    case 'substitution':{
@@ -173,6 +194,16 @@ export function buildIncidents(input:IncidentInput):Incident[]{
     if(e.a===undefined)break;
     const k=e.sb?.k,sub=k==='score'?e.sb?.st:k==='margin'?e.sb?.d:k;
     add({t:e.t,kind:'substitution',side:(e.s??side(e.a)??0) as 0|1,actors:e.g!==undefined?[e.a,e.g]:[e.a],engine:e.x,facts:{sub}});
+    break;
+   }
+   case 'headcount':{
+    // (Survival, a friendly mode) a scorer leaves the pitch for good (hc.g): who, and how many his side keeps; or, the rule
+    // having asked, he stays (hc.on with st: a keeper, or the side's last outfielder). A leave that is not for good (a
+    // headcount window) says nothing here yet. No other replay holds a `headcount` event.
+    if(e.a===undefined||!e.hc?.g||e.s===undefined)break;
+    if(e.hc.on){if(e.hc.st)add({t:e.t,kind:'stays',side:e.s,actors:[e.a],engine:e.x,facts:{why:e.hc.st==='k'?'keeper':'floor'}});break;}
+    const after=frames[Math.max(0,frameIndex(frames,e.t))],left=after?onPitch(after.l).filter(k=>header.players[k]?.side===e.s).length:undefined;
+    add({t:e.t,kind:'leave',side:e.s,actors:[e.a],engine:e.x,facts:{left}});
     break;
    }
    case 'switch':{
