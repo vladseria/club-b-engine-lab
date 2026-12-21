@@ -42,19 +42,19 @@ export interface LineOption{
  coverPrice:Effect;restCushion:Effect;keeperStep:Effect;
 }
 const AT={
- whoMatters:['practice-defending.ts:367','practice-defending.ts:374'],
- stepOut:['practice-defending.ts:509'],
- engageShift:['practice-defending.ts:1090'],
- block:['practice-defending.ts:960'],
- protectRange:['practice-defending.ts:913'],
- protectShare:['practice-defending.ts:915'],
- coverDrop:['practice-defending.ts:1341','practice-defending.ts:1365'],
- backCap:['practice-shape.ts:128'],
- buildCap:['practice-build-up.ts:40'],
- cushion:['practice-shape.ts:207','practice-shape.ts:258'],
- coverPrice:['practice-build-up.ts:79'],
- restCushion:['practice-coordination.ts:425'],
- keeperStep:['practice-keeper-support.ts:50'],
+ whoMatters:['practice-defending.ts:372','practice-defending.ts:379'],
+ stepOut:['practice-defending.ts:520'],
+ engageShift:['practice-defending.ts:1116'],
+ block:['practice-defending.ts:983'],
+ protectRange:['practice-defending.ts:936'],
+ protectShare:['practice-defending.ts:938'],
+ coverDrop:['practice-defending.ts:1392','practice-defending.ts:1416'],
+ backCap:['practice-shape.ts:122'],
+ buildCap:['practice-build-up.ts:41'],
+ cushion:['practice-shape.ts:201','practice-shape.ts:252'],
+ coverPrice:['practice-build-up.ts:80'],
+ restCushion:['practice-coordination.ts:436'],
+ keeperStep:['practice-keeper-support.ts:51'],
 } as const;
 const SAYS={
  whoMatters:'a man is marked as a danger within this of our goal (plus the Press shift, plus 3 m central)',
@@ -110,12 +110,12 @@ export interface WidthOption{
  sag:Effect;balance:Effect;spread:{backs:Effect;middle:Effect};
 }
 const WAT={
- lane:['practice-shape.ts:100 (laneY)','practice-shape.ts:160 (teamShape)','practice-coordination.ts:725','practice-coordination.ts:1002','practice-coordination.ts:1007'],
- pull:['practice-shape.ts:171 (teamShape, dead)'],discipline:['practice-coordination.ts:725'],hold:['practice-coordination.ts:1013'],
- follow:['practice-shape.ts:310 (blockPulls, dead)'],reach:['practice-shape.ts:310 (blockPulls, dead)'],
- allowance:['practice-shape.ts:381 (markingDeparture, dead)'],inward:['practice-shape.ts:381 (markingDeparture, dead)'],
- sag:['practice-defending.ts:728'],balance:['practice-defending.ts:477','practice-defending.ts:1400','practice-defending.ts:1410'],
- spread:['practice-shape.ts:96 (buildUpSpread, 2-1-1 only)'],
+ lane:['practice-shape.ts:97 (laneY)','practice-shape.ts:157 (teamShape)','practice-coordination.ts:740','practice-coordination.ts:1017','practice-coordination.ts:1022'],
+ pull:['practice-shape.ts:168 (teamShape, dead)'],discipline:['practice-coordination.ts:740'],hold:['practice-coordination.ts:1028'],
+ follow:['practice-shape.ts:307 (blockPulls, dead)'],reach:['practice-shape.ts:307 (blockPulls, dead)'],
+ allowance:['practice-shape.ts:378 (markingDeparture, dead)'],inward:['practice-shape.ts:378 (markingDeparture, dead)'],
+ sag:['practice-defending.ts:751'],balance:['practice-defending.ts:482','practice-defending.ts:1451','practice-defending.ts:1461'],
+ spread:['practice-shape.ts:93 (buildUpSpread, 2-1-1 only)'],
 } as const;
 const widthOption=(o:{lane:number;pull:number;discipline:number;hold:number;follow:number;reach:number;allowance:number;inward:number;sag:number;balance:number;spread:{backs:number;middle:number}}):WidthOption=>({
  lane:{v:o.lane,unit:'m',kind:'positionOffset',axis:'W',at:WAT.lane,says:'a winger holds this far from the centre line in possession (capped at W/2-1.5)'},
@@ -141,16 +141,16 @@ export const WIDTH:Readonly<Record<'narrow'|'standard'|'wide',WidthOption>>={
 };
 /** The Width mechanism's coefficients, the same for every option (practice-coordination.ts laneCost and the hold-width job). */
 export const WIDTH_COMMON={
- bandInside:{v:4,unit:'m',kind:'positionOffset',axis:'W',at:['practice-coordination.ts:725'],says:'a winger\'s lane band starts this far inside his lane'},
- backLane:{v:11,unit:'ref',kind:'positionOffset',axis:'W',at:['practice-coordination.ts:729'],says:'2-1-1: a centre-back\'s lane, times the Width spread'},
- backCost:{v:.06,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:738'],says:'2-1-1: a centre-back support job pays this per metre outside his band'},
- midLane:{v:11,unit:'m',kind:'positionOffset',axis:'W',at:['practice-coordination.ts:735'],says:'the midfielder\'s Width target: his lane times this, plus the shift times the spread'},
- midDiscipline:{v:.1,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:327 (MID_DISCIPLINE)'],says:'the midfielder pays this per metre beyond the slack from his Width target'},
- midSlack:{v:.5,unit:'m',kind:'positionOffset',at:['practice-coordination.ts:327 (MID_SLACK)'],says:'free metres around the midfielder\'s Width target'},
- runShare:{v:.5,unit:'x',kind:'multiplier',at:['practice-coordination.ts:785'],says:'a depth or break run pays this share of the lane cost'},
- holdPinned:{v:.15,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:1013'],says:'hold-width job: extra when he pins a defender away from the ball'},
- holdFree:{v:.15,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:1013'],says:'hold-width job: extra times how free he is'},
- holdEligible:{v:6,unit:'m',kind:'jobOffered',axis:'W',at:['practice-coordination.ts:1007'],says:'hold-width job: offered when his lane lies at least this far outside the ball'},
+ bandInside:{v:4,unit:'m',kind:'positionOffset',axis:'W',at:['practice-coordination.ts:740'],says:'a winger\'s lane band starts this far inside his lane'},
+ backLane:{v:11,unit:'ref',kind:'positionOffset',axis:'W',at:['practice-coordination.ts:744'],says:'2-1-1: a centre-back\'s lane, times the Width spread'},
+ backCost:{v:.06,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:753'],says:'2-1-1: a centre-back support job pays this per metre outside his band'},
+ midLane:{v:11,unit:'m',kind:'positionOffset',axis:'W',at:['practice-coordination.ts:750'],says:'the midfielder\'s Width target: his lane times this, plus the shift times the spread'},
+ midDiscipline:{v:.1,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:338 (MID_DISCIPLINE)'],says:'the midfielder pays this per metre beyond the slack from his Width target'},
+ midSlack:{v:.5,unit:'m',kind:'positionOffset',at:['practice-coordination.ts:338 (MID_SLACK)'],says:'free metres around the midfielder\'s Width target'},
+ runShare:{v:.5,unit:'x',kind:'multiplier',at:['practice-coordination.ts:800'],says:'a depth or break run pays this share of the lane cost'},
+ holdPinned:{v:.15,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:1028'],says:'hold-width job: extra when he pins a defender away from the ball'},
+ holdFree:{v:.15,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:1028'],says:'hold-width job: extra times how free he is'},
+ holdEligible:{v:6,unit:'m',kind:'jobOffered',axis:'W',at:['practice-coordination.ts:1022'],says:'hold-width job: offered when his lane lies at least this far outside the ball'},
 } as const satisfies Record<string,Effect>;
 
 // ------------------------------------------------------------------ Press
@@ -162,11 +162,11 @@ export interface PressOption{
  pressesKeeper:Effect<boolean>;doubles:Effect<boolean>;engagement:Effect;tackleNerve:Effect;traps:Effect<boolean>;goalKickBlock:Effect<boolean>;
 }
 const PAT={
- dangerShift:['practice-defending.ts:367','practice-defending.ts:374'],watchShift:['practice-defending.ts:509'],
- engage:['practice-defending.ts:1090'],hold:['practice-defending.ts:1135'],sag:['practice-defending.ts:726'],
- lean:['practice-shape.ts:58 (markLean, no caller)','practice-shape.ts:135 (teamShape, dead)'],cap:['practice-shape.ts:135 (teamShape, dead)'],effort:['practice-shape.ts:214 (teamShape, dead)'],
- pressesKeeper:['practice-defending.ts:492','practice-defending.ts:1090'],doubles:['practice-defending.ts:1205'],
- engagement:['practice-defense.ts:201'],tackleNerve:['practice-challenge.ts:99'],traps:['practice-coordination.ts:539'],goalKickBlock:['practice-restart-live.ts:419'],
+ dangerShift:['practice-defending.ts:372','practice-defending.ts:379'],watchShift:['practice-defending.ts:520'],
+ engage:['practice-defending.ts:1116'],hold:['practice-defending.ts:1179'],sag:['practice-defending.ts:749'],
+ lean:['practice-shape.ts:59 (markLean, no caller)','practice-shape.ts:136 (teamShape, dead)'],cap:['practice-shape.ts:136 (teamShape, dead)'],effort:['practice-shape.ts:215 (teamShape, dead)'],
+ pressesKeeper:['practice-defending.ts:503','practice-defending.ts:1116'],doubles:['practice-defending.ts:1256'],
+ engagement:['practice-defense.ts:203'],tackleNerve:['practice-challenge.ts:100'],traps:['practice-coordination.ts:550'],goalKickBlock:['practice-restart-live.ts:420'],
 } as const;
 const pressOption=(o:{dangerShift:number;watchShift:number;engage:number;hold:number;sag:number;lean:number;cap:number;effort:number;pressesKeeper:boolean;doubles:boolean;engagement:number;tackleNerve:number;traps:boolean;goalKickBlock:boolean}):PressOption=>({
  dangerShift:{v:o.dangerShift,unit:'m',kind:'defendingThreshold',axis:'L',at:PAT.dangerShift,says:'added to the Line\'s who-matters distance'},
@@ -192,41 +192,41 @@ export const PRESS:Readonly<Record<Tactics['press'],PressOption>>={
 };
 /** The trap (Selective) and the double (Aggressive): their coefficients, the same whoever runs them. */
 export const PRESS_COMMON={
- trapWindow:{v:2.5,unit:'s',kind:'triggerWindow',at:['practice-coordination.ts:536 (TRAP_WINDOW)'],says:'the trap presses at most this long'},
- trapRest:{v:20,unit:'s',kind:'triggerWindow',at:['practice-coordination.ts:535,537 (TRAP_REST)'],says:'after a trap, this long before the next'},
- trapReach:{v:10,unit:'m',kind:'triggerWindow',axis:'body',at:['practice-coordination.ts:545 (TRAP_REACH)'],says:'trap goers come from within this of the carrier'},
- trapSpread:{v:.6,unit:'trait',kind:'triggerWindow',at:['practice-coordination.ts:114 (TRAP_SPREAD)'],says:'how noisy a defender\'s read of the trigger is'},
- trapFresh:{v:1.2,unit:'s',kind:'triggerWindow',at:['practice-coordination.ts:101,540 (TRAP_FRESH)'],says:'a trigger is fresh this long after the carrier got the ball'},
- trapEager:{v:.6,unit:'trait',kind:'triggerWindow',at:['practice-coordination.ts:114 (TRAP_EAGER)'],says:'bias of an eager, independent defender toward seeing the trigger'},
- trapSettled:{v:5,unit:'s',kind:'triggerWindow',at:['practice-coordination.ts:539 (TRAP_SETTLED)'],says:'no trap in the first seconds of their possession'},
- trapNear:{v:22,unit:'m',kind:'triggerWindow',axis:'L',at:['practice-coordination.ts:100 (TRAP_NEAR)'],says:'no trap nearer our goal than this'},
- trapFar:{v:L*.72,unit:'m',kind:'triggerWindow',axis:'L',at:['practice-coordination.ts:100 (TRAP_FAR)'],says:'no trap further from our goal than this'},
- doubleReach:{v:4,unit:'m',kind:'triggerWindow',axis:'body',at:['practice-defending.ts:1205'],says:'the double starts only with the presser this close to the carrier'},
- doubleSpread:{v:.6,unit:'trait',kind:'triggerWindow',at:['practice-defending.ts:1209 (DOUBLE_SPREAD)'],says:'how noisy the cover man\'s read of the double\'s trigger is'},
+ trapWindow:{v:2.5,unit:'s',kind:'triggerWindow',at:['practice-coordination.ts:547 (TRAP_WINDOW)'],says:'the trap presses at most this long'},
+ trapRest:{v:20,unit:'s',kind:'triggerWindow',at:['practice-coordination.ts:546,537 (TRAP_REST)'],says:'after a trap, this long before the next'},
+ trapReach:{v:10,unit:'m',kind:'triggerWindow',axis:'body',at:['practice-coordination.ts:556 (TRAP_REACH)'],says:'trap goers come from within this of the carrier'},
+ trapSpread:{v:.6,unit:'trait',kind:'triggerWindow',at:['practice-coordination.ts:123 (TRAP_SPREAD)'],says:'how noisy a defender\'s read of the trigger is'},
+ trapFresh:{v:1.2,unit:'s',kind:'triggerWindow',at:['practice-coordination.ts:110,540 (TRAP_FRESH)'],says:'a trigger is fresh this long after the carrier got the ball'},
+ trapEager:{v:.6,unit:'trait',kind:'triggerWindow',at:['practice-coordination.ts:123 (TRAP_EAGER)'],says:'bias of an eager, independent defender toward seeing the trigger'},
+ trapSettled:{v:5,unit:'s',kind:'triggerWindow',at:['practice-coordination.ts:550 (TRAP_SETTLED)'],says:'no trap in the first seconds of their possession'},
+ trapNear:{v:22,unit:'m',kind:'triggerWindow',axis:'L',at:['practice-coordination.ts:109 (TRAP_NEAR)'],says:'no trap nearer our goal than this'},
+ trapFar:{v:L*.72,unit:'m',kind:'triggerWindow',axis:'L',at:['practice-coordination.ts:109 (TRAP_FAR)'],says:'no trap further from our goal than this'},
+ doubleReach:{v:4,unit:'m',kind:'triggerWindow',axis:'body',at:['practice-defending.ts:1256'],says:'the double starts only with the presser this close to the carrier'},
+ doubleSpread:{v:.6,unit:'trait',kind:'triggerWindow',at:['practice-defending.ts:1260 (DOUBLE_SPREAD)'],says:'how noisy the cover man\'s read of the double\'s trigger is'},
 } as const satisfies Record<string,Effect>;
 
 // ------------------------------------------------------------------ Bodies forward (commit)
 /** Bodies forward is a number (1-5), read through formulas: these are their coefficients, in the order the code uses
  * them (rule 1.3.2). Per-value results are never tabulated: 1.4-clamp(commit,1,5)*.16 at 5 is 0.5999999999999999. */
 export const COMMIT={
- lowest:{v:1,unit:'count',kind:'arrangementConstraint',at:['practice-exposure.ts:21','practice-rest-defence.ts:102'],says:'Bodies forward is clamped to 1..5 where it is a count'},
- highest:{v:5,unit:'count',kind:'arrangementConstraint',at:['practice-exposure.ts:21','practice-rest-defence.ts:102'],says:'the top of that clamp'},
- neutral:{v:3,unit:'count',kind:'arrangementConstraint',at:['practice-coordination.ts:225','practice-coordination.ts:719','practice-coordination.ts:985','practice-coordination.ts:991','practice-build-up.ts:42','practice-shape.ts:114','practice-rest-defence.ts:103'],says:'the free setting: offsets are counted from it, and below / from it jobs open or close'},
+ lowest:{v:1,unit:'count',kind:'arrangementConstraint',at:['practice-exposure.ts:21','practice-rest-defence.ts:103'],says:'Bodies forward is clamped to 1..5 where it is a count'},
+ highest:{v:5,unit:'count',kind:'arrangementConstraint',at:['practice-exposure.ts:21','practice-rest-defence.ts:103'],says:'the top of that clamp'},
+ neutral:{v:3,unit:'count',kind:'arrangementConstraint',at:['practice-coordination.ts:236','practice-coordination.ts:734','practice-coordination.ts:1000','practice-coordination.ts:1006','practice-build-up.ts:43','practice-shape.ts:115','practice-rest-defence.ts:104'],says:'the free setting: offsets are counted from it, and below / from it jobs open or close'},
  exposureBase:{v:1.4,unit:'x',kind:'multiplier',at:['practice-exposure.ts:21'],says:'rest-defence exposure weight: this minus Bodies forward times the step'},
  exposurePer:{v:.16,unit:'x',kind:'multiplier',at:['practice-exposure.ts:21'],says:'the exposure weight\'s step per body forward'},
- ambitionBase:{v:.8,unit:'x',kind:'multiplier',at:['practice-attacking-space.ts:99'],says:'attacking-space ambition: this plus Bodies forward times the step'},
- ambitionPer:{v:.08,unit:'x',kind:'multiplier',at:['practice-attacking-space.ts:99'],says:'the ambition step per body forward'},
- runCredit:{v:.08,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:225'],says:'runs (not the give-and-go return) gain this per body forward above the free setting'},
- holdCredit:{v:.15,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:719'],says:'below the free setting, close support jobs gain this'},
- guardsUpTo:{v:2,unit:'count',kind:'arrangementConstraint',at:['practice-coordination.ts:417 (REST_GUARDS)'],says:'up to this setting the side keeps the larger rest guard'},
- guardsMany:{v:2,unit:'men',kind:'arrangementConstraint',at:['practice-coordination.ts:417 (REST_GUARDS)'],says:'rest guards at those settings'},
- guardsFew:{v:1,unit:'men',kind:'arrangementConstraint',at:['practice-coordination.ts:417 (REST_GUARDS)'],says:'rest guards above them'},
- restFloorBase:{v:3,unit:'men',kind:'arrangementConstraint',at:['practice-rest-defence.ts:103'],says:'below the free setting at least this minus the setting stay behind'},
- restCapFree:{v:3,unit:'men',kind:'arrangementConstraint',at:['practice-rest-defence.ts:103'],says:'below the free setting at most this many stay behind (all three outfield team-mates)'},
- restCapBase:{v:6,unit:'men',kind:'arrangementConstraint',at:['practice-rest-defence.ts:103'],says:'from the free setting at most this minus the setting stay behind'},
- price:{v:1.5,unit:'B',kind:'arrangementConstraint',at:['practice-rest-defence.ts:116 (COMMIT_PRICE)'],says:'what one body out of the committed shape costs a fully disciplined player'},
- holdFloor:{v:.2,unit:'x',kind:'multiplier',at:['practice-rest-defence.ts:117'],says:'share of that price an undisciplined player still pays'},
- holdPer:{v:.8,unit:'x',kind:'multiplier',at:['practice-rest-defence.ts:117'],says:'the rest of it, by discipline'},
+ ambitionBase:{v:.8,unit:'x',kind:'multiplier',at:['practice-attacking-space.ts:100'],says:'attacking-space ambition: this plus Bodies forward times the step'},
+ ambitionPer:{v:.08,unit:'x',kind:'multiplier',at:['practice-attacking-space.ts:100'],says:'the ambition step per body forward'},
+ runCredit:{v:.08,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:236'],says:'runs (not the give-and-go return) gain this per body forward above the free setting'},
+ holdCredit:{v:.15,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:734'],says:'below the free setting, close support jobs gain this'},
+ guardsUpTo:{v:2,unit:'count',kind:'arrangementConstraint',at:['practice-coordination.ts:428 (REST_GUARDS)'],says:'up to this setting the side keeps the larger rest guard'},
+ guardsMany:{v:2,unit:'men',kind:'arrangementConstraint',at:['practice-coordination.ts:428 (REST_GUARDS)'],says:'rest guards at those settings'},
+ guardsFew:{v:1,unit:'men',kind:'arrangementConstraint',at:['practice-coordination.ts:428 (REST_GUARDS)'],says:'rest guards above them'},
+ restFloorBase:{v:3,unit:'men',kind:'arrangementConstraint',at:['practice-rest-defence.ts:104'],says:'below the free setting at least this minus the setting stay behind'},
+ restCapFree:{v:3,unit:'men',kind:'arrangementConstraint',at:['practice-rest-defence.ts:104'],says:'below the free setting at most this many stay behind (all three outfield team-mates)'},
+ restCapBase:{v:6,unit:'men',kind:'arrangementConstraint',at:['practice-rest-defence.ts:104'],says:'from the free setting at most this minus the setting stay behind'},
+ price:{v:1.5,unit:'B',kind:'arrangementConstraint',at:['practice-rest-defence.ts:117 (COMMIT_PRICE)'],says:'what one body out of the committed shape costs a fully disciplined player'},
+ holdFloor:{v:.2,unit:'x',kind:'multiplier',at:['practice-rest-defence.ts:118'],says:'share of that price an undisciplined player still pays'},
+ holdPer:{v:.8,unit:'x',kind:'multiplier',at:['practice-rest-defence.ts:118'],says:'the rest of it, by discipline'},
 } as const satisfies Record<string,Effect>;
 
 // ------------------------------------------------------------------ Progression (off the ball: S6)
@@ -238,9 +238,9 @@ export interface ProgressionOption{
  clockStartsAfter:Effect;readsBlock:Effect<boolean>;clockDeliveryTerms:Effect<boolean>;delivery:Effect<'none'|'patient'|'direct'>;
 }
 const GAT={
- run:['practice-coordination.ts:224 (runStyle)'],support:['practice-coordination.ts:777'],diag:['practice-coordination.ts:690'],
- outlet:['practice-coordination.ts:888'],anywhere:['practice-coordination.ts:986'],ahead:['practice-coordination.ts:990'],
- front:['practice-shape.ts:122 (teamShape in possession)'],value:['practice-attacking-space.ts:78'],
+ run:['practice-coordination.ts:235 (runStyle)'],support:['practice-coordination.ts:792'],diag:['practice-coordination.ts:705'],
+ outlet:['practice-coordination.ts:903'],anywhere:['practice-coordination.ts:1001'],ahead:['practice-coordination.ts:1005'],
+ front:['practice-shape.ts:123 (teamShape in possession)'],value:['practice-attacking-space.ts:79'],
 } as const;
 const progressionOption=(o:{runBypass:number;runReturn:number;runOther:number;supportCredit:number;forwardDiagonals:boolean;extraOutlet:boolean;depthRunAnywhere:boolean;depthRunAhead:number;frontAhead:number;attackValue:number;clockStartsAfter:number;readsBlock:boolean;clockDeliveryTerms:boolean;delivery:'none'|'patient'|'direct'}):ProgressionOption=>({
  runBypass:{v:o.runBypass,unit:'B',kind:'jobCredit',at:GAT.run,says:'a run that bypasses (in behind, or a break not under Keep it)'},
@@ -253,10 +253,10 @@ const progressionOption=(o:{runBypass:number;runReturn:number;runOther:number;su
  depthRunAhead:{v:o.depthRunAhead,unit:'ref',kind:'positionOffset',axis:'L',at:GAT.ahead,says:'the run in behind aims this far ahead of the ball'},
  frontAhead:{v:o.frontAhead,unit:'ref',kind:'positionOffset',axis:'L',at:GAT.front,says:'the front line stands this far ahead of midfield'},
  attackValue:{v:o.attackValue,unit:'x',kind:'multiplier',at:GAT.value,says:'value of a reception in attacking space'},
- clockStartsAfter:{v:o.clockStartsAfter,unit:'count',kind:'clockRule',at:['team-approach.ts:96 (purposeClock)'],says:'the purpose clock starts this many recycled passes later'},
- readsBlock:{v:o.readsBlock,unit:'flag',kind:'optionCreditByFeature',at:['team-approach.ts:207'],says:'the passer reads the defending block even before the purpose clock runs'},
- clockDeliveryTerms:{v:o.clockDeliveryTerms,unit:'flag',kind:'clockRule',at:['team-approach.ts:211'],says:'once the clock runs, passes gain its penetration and switch credits here (a patient side has them in its own credit)'},
- delivery:{v:o.delivery,unit:'flag',kind:'optionCreditByFeature',at:['team-approach.ts:221','team-approach.ts:223','team-approach.ts:227'],says:'which delivery credit applies: none (neutral), the patient one, the direct one'},
+ clockStartsAfter:{v:o.clockStartsAfter,unit:'count',kind:'clockRule',at:['team-approach.ts:121 (purposeClock)'],says:'the purpose clock starts this many recycled passes later'},
+ readsBlock:{v:o.readsBlock,unit:'flag',kind:'optionCreditByFeature',at:['team-approach.ts:232'],says:'the passer reads the defending block even before the purpose clock runs'},
+ clockDeliveryTerms:{v:o.clockDeliveryTerms,unit:'flag',kind:'clockRule',at:['team-approach.ts:236'],says:'once the clock runs, passes gain its penetration and switch credits here (a patient side has them in its own credit)'},
+ delivery:{v:o.delivery,unit:'flag',kind:'optionCreditByFeature',at:['team-approach.ts:246','team-approach.ts:248','team-approach.ts:252'],says:'which delivery credit applies: none (neutral), the patient one, the direct one'},
 });
 /** Progression: how the team moves the ball forward. Values exactly as the code had them at b107e7b2. */
 export const PROGRESSION:Readonly<Record<Tactics['progression'],ProgressionOption>>={
@@ -266,54 +266,54 @@ export const PROGRESSION:Readonly<Record<Tactics['progression'],ProgressionOptio
 };
 /** Progression's off-ball coefficients shared by every option. */
 export const PROGRESSION_COMMON={
- depthRunFrom:{v:32,unit:'ref',kind:'jobOffered',axis:'L',at:['practice-coordination.ts:986'],says:'otherwise the run in behind is offered only with the ball past this'},
+ depthRunFrom:{v:32,unit:'ref',kind:'jobOffered',axis:'L',at:['practice-coordination.ts:1001'],says:'otherwise the run in behind is offered only with the ball past this'},
 } as const satisfies Record<string,Effect>;
 /** The patient delivery credit (team-approach.ts approachOptions): one formula, its coefficients in code order
  * (rule 1.3.2). It stays a formula; naming them is what makes it readable. */
 export const PATIENT_DELIVERY={
- keepBase:{v:.5,unit:'x',kind:'optionCreditByFeature',at:['team-approach.ts:231'],says:'keep-ball: base share before gain and connection'},
- keepGainPer:{v:8,unit:'m',kind:'optionCreditByFeature',axis:'body',at:['team-approach.ts:231'],says:'keep-ball: metres of gain per full share'},
- keepConnection:{v:1.5,unit:'x',kind:'optionCreditByFeature',at:['team-approach.ts:231'],says:'keep-ball: weight of the connection it opens'},
- clockFade:{v:.5,unit:'x',kind:'clockRule',at:['team-approach.ts:231'],says:'the running clock fades keep-ball by up to this share'},
- throughBase:{v:.4,unit:'x',kind:'optionCreditByFeature',at:['team-approach.ts:232'],says:'past defenders, keep-ball counts this much with no open lane'},
- throughOpen:{v:.6,unit:'x',kind:'optionCreditByFeature',at:['team-approach.ts:232'],says:'... and this much more as the lane opens'},
- purposeConnection:{v:4,unit:'x',kind:'optionCreditByFeature',at:['team-approach.ts:233'],says:'a connection counts as purpose at this weight'},
- forcingLines:{v:2,unit:'count',kind:'situationalOptionCost',at:['team-approach.ts:234'],says:'forcing: defenders bypassed for a full share'},
- forcingRisk:{v:.15,unit:'x',kind:'situationalOptionCost',at:['team-approach.ts:234'],says:'forcing: risk below this costs nothing'},
- forcingSpan:{v:.3,unit:'x',kind:'situationalOptionCost',at:['team-approach.ts:234'],says:'forcing: risk span to a full share'},
- keep:{v:.19,unit:'A',kind:'optionCreditByFeature',at:['team-approach.ts:237'],says:'keep-ball credit at full share'},
- forcingCost:{v:.05,unit:'A',kind:'situationalOptionCost',at:['team-approach.ts:237'],says:'cost of a purposeless pass that forces'},
- penetration:{v:.09,unit:'A',kind:'optionCreditByFeature',at:['team-approach.ts:237'],says:'credit for going through an open lane (times 1 + clock)'},
- switch:{v:.06,unit:'A',kind:'optionCreditByFeature',at:['team-approach.ts:237'],says:'credit for a switch to a free man'},
- switchClock:{v:.5,unit:'x',kind:'clockRule',at:['team-approach.ts:237'],says:'the clock grows the switch credit by up to this share'},
- runnerBonus:{v:.035,unit:'A',kind:'optionCreditByFeature',at:['team-approach.ts:237'],says:'a pass leading a runner, within the range'},
- runnerRange:{v:16,unit:'m',kind:'optionCreditByFeature',axis:'body',at:['team-approach.ts:237'],says:'the runner bonus applies to passes shorter than this'},
+ keepBase:{v:.5,unit:'x',kind:'optionCreditByFeature',at:['team-approach.ts:256'],says:'keep-ball: base share before gain and connection'},
+ keepGainPer:{v:8,unit:'m',kind:'optionCreditByFeature',axis:'body',at:['team-approach.ts:256'],says:'keep-ball: metres of gain per full share'},
+ keepConnection:{v:1.5,unit:'x',kind:'optionCreditByFeature',at:['team-approach.ts:256'],says:'keep-ball: weight of the connection it opens'},
+ clockFade:{v:.5,unit:'x',kind:'clockRule',at:['team-approach.ts:256'],says:'the running clock fades keep-ball by up to this share'},
+ throughBase:{v:.4,unit:'x',kind:'optionCreditByFeature',at:['team-approach.ts:257'],says:'past defenders, keep-ball counts this much with no open lane'},
+ throughOpen:{v:.6,unit:'x',kind:'optionCreditByFeature',at:['team-approach.ts:257'],says:'... and this much more as the lane opens'},
+ purposeConnection:{v:4,unit:'x',kind:'optionCreditByFeature',at:['team-approach.ts:258'],says:'a connection counts as purpose at this weight'},
+ forcingLines:{v:2,unit:'count',kind:'situationalOptionCost',at:['team-approach.ts:259'],says:'forcing: defenders bypassed for a full share'},
+ forcingRisk:{v:.15,unit:'x',kind:'situationalOptionCost',at:['team-approach.ts:259'],says:'forcing: risk below this costs nothing'},
+ forcingSpan:{v:.3,unit:'x',kind:'situationalOptionCost',at:['team-approach.ts:259'],says:'forcing: risk span to a full share'},
+ keep:{v:.19,unit:'A',kind:'optionCreditByFeature',at:['team-approach.ts:262'],says:'keep-ball credit at full share'},
+ forcingCost:{v:.05,unit:'A',kind:'situationalOptionCost',at:['team-approach.ts:262'],says:'cost of a purposeless pass that forces'},
+ penetration:{v:.09,unit:'A',kind:'optionCreditByFeature',at:['team-approach.ts:262'],says:'credit for going through an open lane (times 1 + clock)'},
+ switch:{v:.06,unit:'A',kind:'optionCreditByFeature',at:['team-approach.ts:262'],says:'credit for a switch to a free man'},
+ switchClock:{v:.5,unit:'x',kind:'clockRule',at:['team-approach.ts:262'],says:'the clock grows the switch credit by up to this share'},
+ runnerBonus:{v:.035,unit:'A',kind:'optionCreditByFeature',at:['team-approach.ts:262'],says:'a pass leading a runner, within the range'},
+ runnerRange:{v:16,unit:'m',kind:'optionCreditByFeature',axis:'body',at:['team-approach.ts:262'],says:'the runner bonus applies to passes shorter than this'},
 } as const satisfies Record<string,Effect>;
 /** The direct delivery credit: clamp(gain/14,-.55,1)*.21*feasible plus a bonus for a long forward ball. */
 export const DIRECT_DELIVERY={
- gainSpan:{v:14,unit:'m',kind:'optionCreditByFeature',axis:'L',at:['team-approach.ts:239'],says:'metres of forward gain for the full credit'},
- gainFloor:{v:-.55,unit:'x',kind:'optionCreditByFeature',at:['team-approach.ts:239'],says:'the lowest share (a ball back)'},
- weight:{v:.21,unit:'A',kind:'optionCreditByFeature',at:['team-approach.ts:239'],says:'the credit at full share'},
- longGap:{v:13,unit:'m',kind:'optionCreditByFeature',axis:'body',at:['team-approach.ts:239'],says:'a long ball: longer than this ...'},
- longGain:{v:7,unit:'m',kind:'optionCreditByFeature',axis:'L',at:['team-approach.ts:239'],says:'... and gaining more than this'},
- longBonus:{v:.035,unit:'A',kind:'optionCreditByFeature',at:['team-approach.ts:239'],says:'its bonus'},
+ gainSpan:{v:14,unit:'m',kind:'optionCreditByFeature',axis:'L',at:['team-approach.ts:264'],says:'metres of forward gain for the full credit'},
+ gainFloor:{v:-.55,unit:'x',kind:'optionCreditByFeature',at:['team-approach.ts:264'],says:'the lowest share (a ball back)'},
+ weight:{v:.21,unit:'A',kind:'optionCreditByFeature',at:['team-approach.ts:264'],says:'the credit at full share'},
+ longGap:{v:13,unit:'m',kind:'optionCreditByFeature',axis:'body',at:['team-approach.ts:264'],says:'a long ball: longer than this ...'},
+ longGain:{v:7,unit:'m',kind:'optionCreditByFeature',axis:'L',at:['team-approach.ts:264'],says:'... and gaining more than this'},
+ longBonus:{v:.035,unit:'A',kind:'optionCreditByFeature',at:['team-approach.ts:264'],says:'its bonus'},
 } as const satisfies Record<string,Effect>;
 /** The style mechanics every option shares (team-approach.ts): the counter's clearance price, the purpose clock and the
  * feasibility weight. Applied before the re-centring except where `says` notes it (plan 1.7). */
 export const COMMON={
- counterValue:{v:.22,unit:'A',kind:'situationalOptionCost',at:['team-approach.ts:179 (COUNTER_VALUE)'],says:'under a counter that is on, a clearance to nobody pays this (not re-centred)'},
- purposeAfter:{v:2,unit:'count',kind:'clockRule',at:['team-approach.ts:94 (PURPOSE_AFTER)'],says:'the purpose clock starts after this many recycled passes'},
- clockRamp:{v:2,unit:'count',kind:'clockRule',at:['team-approach.ts:97'],says:'it is fully on this many passes later'},
- clockRelief:{v:.6,unit:'x',kind:'clockRule',at:['team-approach.ts:94 (CLOCK_RELIEF)'],says:'share of a reset\'s pass-only pressure credits the running clock takes away (not re-centred)'},
- clockShot:{v:.05,unit:'A',kind:'clockRule',at:['team-approach.ts:94 (CLOCK_SHOT)'],says:'a real shot gains this times the clock (not re-centred)'},
- clockPen:{v:.08,unit:'A',kind:'clockRule',at:['team-approach.ts:94 (CLOCK_PEN)'],says:'penetration credit times the clock (not re-centred)'},
- clockSwitch:{v:.05,unit:'A',kind:'clockRule',at:['team-approach.ts:94 (CLOCK_SWITCH)'],says:'switch credit times the clock (not re-centred)'},
- clockBack:{v:.03,unit:'A',kind:'clockRule',at:['team-approach.ts:94 (CLOCK_BACK)'],says:'a ball back loses this times the clock (not re-centred)'},
- clockBackGain:{v:-2,unit:'m',kind:'clockRule',axis:'L',at:['team-approach.ts:213'],says:'a ball back: gain below this'},
- feasibleRisk:{v:.65,unit:'x',kind:'multiplier',at:['team-approach.ts:226'],says:'a style credit is scaled by 1 minus this times the pass risk'},
+ counterValue:{v:.22,unit:'A',kind:'situationalOptionCost',at:['team-approach.ts:204 (COUNTER_VALUE)'],says:'under a counter that is on, a clearance to nobody pays this (not re-centred)'},
+ purposeAfter:{v:2,unit:'count',kind:'clockRule',at:['team-approach.ts:119 (PURPOSE_AFTER)'],says:'the purpose clock starts after this many recycled passes'},
+ clockRamp:{v:2,unit:'count',kind:'clockRule',at:['team-approach.ts:122'],says:'it is fully on this many passes later'},
+ clockRelief:{v:.6,unit:'x',kind:'clockRule',at:['team-approach.ts:119 (CLOCK_RELIEF)'],says:'share of a reset\'s pass-only pressure credits the running clock takes away (not re-centred)'},
+ clockShot:{v:.05,unit:'A',kind:'clockRule',at:['team-approach.ts:119 (CLOCK_SHOT)'],says:'a real shot gains this times the clock (not re-centred)'},
+ clockPen:{v:.08,unit:'A',kind:'clockRule',at:['team-approach.ts:119 (CLOCK_PEN)'],says:'penetration credit times the clock (not re-centred)'},
+ clockSwitch:{v:.05,unit:'A',kind:'clockRule',at:['team-approach.ts:119 (CLOCK_SWITCH)'],says:'switch credit times the clock (not re-centred)'},
+ clockBack:{v:.03,unit:'A',kind:'clockRule',at:['team-approach.ts:119 (CLOCK_BACK)'],says:'a ball back loses this times the clock (not re-centred)'},
+ clockBackGain:{v:-2,unit:'m',kind:'clockRule',axis:'L',at:['team-approach.ts:238'],says:'a ball back: gain below this'},
+ feasibleRisk:{v:.65,unit:'x',kind:'multiplier',at:['team-approach.ts:251'],says:'a style credit is scaled by 1 minus this times the pass risk'},
  /** descriptive: the re-centring is code with no coefficient (approachOptions' last lines). The delivery credits and the
   * Pivot pull are re-centred; the counter clearance price and the purpose clock terms come before it and are not. */
- recentring:{v:true,unit:'flag',kind:'recentring',at:['team-approach.ts:242-246'],says:'the best styled delivery is shifted to equal the best neutral one: a style chooses which pass, not whether to pass'},
+ recentring:{v:true,unit:'flag',kind:'recentring',at:['team-approach.ts:267-246'],says:'the best styled delivery is shifted to equal the best neutral one: a style chooses which pass, not whether to pass'},
 } as const satisfies Record<string,Effect<number|boolean>>;
 
 // ------------------------------------------------------------------ Striker (S8: all four options)
@@ -321,10 +321,10 @@ export const COMMON={
  * plays as Mixed at every read site (the census's missing-value column), so sites read S.STRIKER[t.striker??'mixed']. */
 export interface StrikerOption{holdsLastLine:Effect<boolean>;runsInBehind:Effect<boolean>;dropsDeep:Effect<boolean>;attackValue:Effect}
 const strikerOption=(o:{holdsLastLine:boolean;runsInBehind:boolean;dropsDeep:boolean;attackValue:number}):StrikerOption=>({
- holdsLastLine:{v:o.holdsLastLine,unit:'flag',kind:'fixedPost',at:['practice-coordination.ts:671','practice-coordination.ts:846'],says:'the lead forward holds their last line as a pivot (PIVOT)'},
- runsInBehind:{v:o.runsInBehind,unit:'flag',kind:'fixedPost',at:['practice-coordination.ts:676','practice-coordination.ts:990'],says:'the lead forward lives on their last defender\'s shoulder and runs in behind (IN_BEHIND)'},
- dropsDeep:{v:o.dropsDeep,unit:'flag',kind:'fixedPost',at:['practice-coordination.ts:684','practice-coordination.ts:822'],says:'the lead forward drops between their lines as a false nine (DROPS_DEEP)'},
- attackValue:{v:o.attackValue,unit:'x',kind:'multiplier',at:['practice-attacking-space.ts:96'],says:'the lead forward\'s attacking-space value'},
+ holdsLastLine:{v:o.holdsLastLine,unit:'flag',kind:'fixedPost',at:['practice-coordination.ts:686','practice-coordination.ts:861'],says:'the lead forward holds their last line as a pivot (PIVOT)'},
+ runsInBehind:{v:o.runsInBehind,unit:'flag',kind:'fixedPost',at:['practice-coordination.ts:691','practice-coordination.ts:1005'],says:'the lead forward lives on their last defender\'s shoulder and runs in behind (IN_BEHIND)'},
+ dropsDeep:{v:o.dropsDeep,unit:'flag',kind:'fixedPost',at:['practice-coordination.ts:699','practice-coordination.ts:837'],says:'the lead forward drops between their lines as a false nine (DROPS_DEEP)'},
+ attackValue:{v:o.attackValue,unit:'x',kind:'multiplier',at:['practice-attacking-space.ts:97'],says:'the lead forward\'s attacking-space value'},
 });
 /** Striker. 'link' is Drops deep (renamed on screen only); 'run' is In behind. */
 export const STRIKER:Readonly<Record<NonNullable<Tactics['striker']>,StrikerOption>>={
@@ -335,49 +335,49 @@ export const STRIKER:Readonly<Record<NonNullable<Tactics['striker']>,StrikerOpti
 };
 /** Pivot: the post on their last line, the show, the jobs he still takes, the third man, the pull to his feet. */
 export const PIVOT={
- gap:{v:1,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:266 (PIVOT_GAP)'],says:'he stands this far in front of their deepest outfielder'},
- contact:{v:3,unit:'m',kind:'fixedPost',axis:'body',at:['practice-coordination.ts:266 (PIVOT_CONTACT)'],says:'he is on the last defender when that defender is within this'},
- width:{v:4.5,unit:'m',kind:'fixedPost',axis:'W',at:['practice-coordination.ts:266 (PIVOT_WIDTH)'],says:'central: never further across than this'},
- goal:{v:5,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:266 (PIVOT_GOAL)'],says:'never inside this of the goal line (Drops deep\'s run beyond reads it too)'},
- show:{v:2.5,unit:'m',kind:'fixedPost',axis:'body',at:['practice-coordination.ts:266 (PIVOT_SHOW)'],says:'he shows this far toward the ball when the lane to his feet is open'},
- reach:{v:26,unit:'m',kind:'fixedPost',axis:'body',at:['practice-coordination.ts:266 (PIVOT_REACH)'],says:'he shows only for a passer within this'},
- on:{v:.3,unit:'x',kind:'fixedPost',at:['practice-coordination.ts:266 (PIVOT_ON)'],says:'he shows when his read of the lane\'s risk is below this'},
- laneSpread:{v:.15,unit:'trait',kind:'fixedPost',at:['practice-coordination.ts:266 (PIVOT_LANE_SPREAD)'],says:'how noisy that read is for a player who cannot read the game'},
- hold:{v:1,unit:'B',kind:'fixedPost',at:['practice-coordination.ts:266 (PIVOT_HOLD)'],says:'his post\'s job score: it beats any other job'},
- alsoTakes:{v:['give-and-go','near-post','far-post','break','link'] as string[],unit:'flag',kind:'jobOffered',at:['practice-coordination.ts:282 (PIVOT_ALSO)'],says:'the only other jobs he still takes'},
- thirdBack:{v:[4,6] as number[],unit:'m',kind:'jobOffered',axis:'body',at:['practice-coordination.ts:277 (THIRD_BACK)'],says:'third-man spots: this far on the ball side of him'},
- thirdWide:{v:[3.5,5.5] as number[],unit:'m',kind:'jobOffered',axis:'body',at:['practice-coordination.ts:277 (THIRD_WIDE)'],says:'... and this far off his shoulder'},
- thirdSpread:{v:.6,unit:'trait',kind:'jobOffered',at:['practice-coordination.ts:277 (THIRD_SPREAD)'],says:'how noisy a team-mate\'s arrival read for the third man is'},
- thirdSlack:{v:.6,unit:'s',kind:'jobOffered',at:['practice-coordination.ts:277 (THIRD_SLACK)'],says:'he may arrive this much after the lay-off could come'},
- pull:{v:.06,unit:'A',kind:'optionCreditByTarget',at:['team-approach.ts:187 (PIVOT_PULL)'],says:'a pass to his feet while he shows (re-centred with the style credits: which pass, not whether)'},
- pullPressed:{v:.4,unit:'A',kind:'optionCreditByTarget',at:['team-approach.ts:187 (PIVOT_PRESSED)'],says:'... plus this times the passer\'s felt pressure (re-centred too)'},
+ gap:{v:1,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:277 (PIVOT_GAP)'],says:'he stands this far in front of their deepest outfielder'},
+ contact:{v:3,unit:'m',kind:'fixedPost',axis:'body',at:['practice-coordination.ts:277 (PIVOT_CONTACT)'],says:'he is on the last defender when that defender is within this'},
+ width:{v:4.5,unit:'m',kind:'fixedPost',axis:'W',at:['practice-coordination.ts:277 (PIVOT_WIDTH)'],says:'central: never further across than this'},
+ goal:{v:5,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:277 (PIVOT_GOAL)'],says:'never inside this of the goal line (Drops deep\'s run beyond reads it too)'},
+ show:{v:2.5,unit:'m',kind:'fixedPost',axis:'body',at:['practice-coordination.ts:277 (PIVOT_SHOW)'],says:'he shows this far toward the ball when the lane to his feet is open'},
+ reach:{v:26,unit:'m',kind:'fixedPost',axis:'body',at:['practice-coordination.ts:277 (PIVOT_REACH)'],says:'he shows only for a passer within this'},
+ on:{v:.3,unit:'x',kind:'fixedPost',at:['practice-coordination.ts:277 (PIVOT_ON)'],says:'he shows when his read of the lane\'s risk is below this'},
+ laneSpread:{v:.15,unit:'trait',kind:'fixedPost',at:['practice-coordination.ts:277 (PIVOT_LANE_SPREAD)'],says:'how noisy that read is for a player who cannot read the game'},
+ hold:{v:1,unit:'B',kind:'fixedPost',at:['practice-coordination.ts:277 (PIVOT_HOLD)'],says:'his post\'s job score: it beats any other job'},
+ alsoTakes:{v:['give-and-go','near-post','far-post','break','link'] as string[],unit:'flag',kind:'jobOffered',at:['practice-coordination.ts:293 (PIVOT_ALSO)'],says:'the only other jobs he still takes'},
+ thirdBack:{v:[4,6] as number[],unit:'m',kind:'jobOffered',axis:'body',at:['practice-coordination.ts:288 (THIRD_BACK)'],says:'third-man spots: this far on the ball side of him'},
+ thirdWide:{v:[3.5,5.5] as number[],unit:'m',kind:'jobOffered',axis:'body',at:['practice-coordination.ts:288 (THIRD_WIDE)'],says:'... and this far off his shoulder'},
+ thirdSpread:{v:.6,unit:'trait',kind:'jobOffered',at:['practice-coordination.ts:288 (THIRD_SPREAD)'],says:'how noisy a team-mate\'s arrival read for the third man is'},
+ thirdSlack:{v:.6,unit:'s',kind:'jobOffered',at:['practice-coordination.ts:288 (THIRD_SLACK)'],says:'he may arrive this much after the lay-off could come'},
+ pull:{v:.06,unit:'A',kind:'optionCreditByTarget',at:['team-approach.ts:212 (PIVOT_PULL)'],says:'a pass to his feet while he shows (re-centred with the style credits: which pass, not whether)'},
+ pullPressed:{v:.4,unit:'A',kind:'optionCreditByTarget',at:['team-approach.ts:212 (PIVOT_PRESSED)'],says:'... plus this times the passer\'s felt pressure (re-centred too)'},
 } satisfies Record<string,Effect<unknown>>;
 /** In behind: the post on the last defender's shoulder and the run beyond him. */
 export const IN_BEHIND={
- gap:{v:.5,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:307 (RUN_GAP)'],says:'between runs he waits this far in front of their deepest outfielder'},
- past:{v:3,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:307 (RUN_PAST)'],says:'his run aims this far beyond that defender'},
- channel:{v:2.5,unit:'m',kind:'fixedPost',axis:'W',at:['practice-coordination.ts:307 (RUN_CHANNEL)'],says:'the channel off the nearest back-line defender\'s shoulder'},
- width:{v:6.5,unit:'m',kind:'fixedPost',axis:'W',at:['practice-coordination.ts:307 (RUN_WIDTH)'],says:'within this of the centre'},
- room:{v:9,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:307 (RUN_ROOM)'],says:'no run when their line is less than this from their goal'},
- hold:{v:.8,unit:'B',kind:'fixedPost',at:['practice-coordination.ts:307 (RUN_HOLD)'],says:'his shoulder post\'s job score'},
- fit:{v:.5,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:307 (RUN_FIT)'],says:'his run\'s fit per unit of the runs trait'},
- line:{v:4,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:307 (RUN_LINE)'],says:'back-line defenders: within this of the deepest'},
- alsoTakes:{v:['give-and-go','near-post','far-post','break','link'] as string[],unit:'flag',kind:'jobOffered',at:['practice-coordination.ts:308 (RUN_ALSO)'],says:'the only other jobs he still takes'},
- depthBonus:{v:.3,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:990'],says:'the team\'s run in behind: extra fit for him'},
+ gap:{v:.5,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:318 (RUN_GAP)'],says:'between runs he waits this far in front of their deepest outfielder'},
+ past:{v:3,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:318 (RUN_PAST)'],says:'his run aims this far beyond that defender'},
+ channel:{v:2.5,unit:'m',kind:'fixedPost',axis:'W',at:['practice-coordination.ts:318 (RUN_CHANNEL)'],says:'the channel off the nearest back-line defender\'s shoulder'},
+ width:{v:6.5,unit:'m',kind:'fixedPost',axis:'W',at:['practice-coordination.ts:318 (RUN_WIDTH)'],says:'within this of the centre'},
+ room:{v:9,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:318 (RUN_ROOM)'],says:'no run when their line is less than this from their goal'},
+ hold:{v:.8,unit:'B',kind:'fixedPost',at:['practice-coordination.ts:318 (RUN_HOLD)'],says:'his shoulder post\'s job score'},
+ fit:{v:.5,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:318 (RUN_FIT)'],says:'his run\'s fit per unit of the runs trait'},
+ line:{v:4,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:318 (RUN_LINE)'],says:'back-line defenders: within this of the deepest'},
+ alsoTakes:{v:['give-and-go','near-post','far-post','break','link'] as string[],unit:'flag',kind:'jobOffered',at:['practice-coordination.ts:319 (RUN_ALSO)'],says:'the only other jobs he still takes'},
+ depthBonus:{v:.3,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:1005'],says:'the team\'s run in behind: extra fit for him'},
 } satisfies Record<string,Effect<unknown>>;
 /** Drops deep: the false nine's post between their lines and the run beyond him. */
 export const DROPS_DEEP={
- gap:{v:5,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:324 (LINK_GAP)'],says:'he stands this far in front of their deepest outfielder'},
- show:{v:4.5,unit:'m',kind:'fixedPost',axis:'body',at:['practice-coordination.ts:324 (LINK_SHOW)'],says:'he comes this far toward the ball when the lane is open'},
- hold:{v:1,unit:'B',kind:'fixedPost',at:['practice-coordination.ts:324 (LINK_HOLD)'],says:'his post\'s job score'},
- beyond:{v:6,unit:'m',kind:'jobOffered',axis:'L',at:['practice-coordination.ts:324 (LINK_BEYOND)'],says:'the run beyond him aims this far past him'},
- wide:{v:Y(8),unit:'m',kind:'jobOffered',axis:'W',at:['practice-coordination.ts:324 (LINK_WIDE)'],says:'... either side of him'},
- alsoTakes:{v:['give-and-go','break','cutback'] as string[],unit:'flag',kind:'jobOffered',at:['practice-coordination.ts:325 (LINK_ALSO)'],says:'the only other jobs he takes (no post arrivals)'},
+ gap:{v:5,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:335 (LINK_GAP)'],says:'he stands this far in front of their deepest outfielder'},
+ show:{v:4.5,unit:'m',kind:'fixedPost',axis:'body',at:['practice-coordination.ts:335 (LINK_SHOW)'],says:'he comes this far toward the ball when the lane is open'},
+ hold:{v:1,unit:'B',kind:'fixedPost',at:['practice-coordination.ts:335 (LINK_HOLD)'],says:'his post\'s job score'},
+ beyond:{v:6,unit:'m',kind:'jobOffered',axis:'L',at:['practice-coordination.ts:335 (LINK_BEYOND)'],says:'the run beyond him aims this far past him'},
+ wide:{v:Y(8),unit:'m',kind:'jobOffered',axis:'W',at:['practice-coordination.ts:335 (LINK_WIDE)'],says:'... either side of him'},
+ alsoTakes:{v:['give-and-go','break','cutback'] as string[],unit:'flag',kind:'jobOffered',at:['practice-coordination.ts:336 (LINK_ALSO)'],says:'the only other jobs he takes (no post arrivals)'},
 } satisfies Record<string,Effect<unknown>>;
 /** Who carries the Striker setting: the lead forward, and when he changes. */
 export const STRIKER_COMMON={
- leadMargin:{v:2,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:236 (LEAD_FORWARD_MARGIN)'],says:'a challenger takes the role only this far further forward ...'},
- leadHold:{v:1.5,unit:'s',kind:'fixedPost',at:['practice-coordination.ts:236 (LEAD_FORWARD_HOLD)'],says:'... for this long'},
+ leadMargin:{v:2,unit:'m',kind:'fixedPost',axis:'L',at:['practice-coordination.ts:247 (LEAD_FORWARD_MARGIN)'],says:'a challenger takes the role only this far further forward ...'},
+ leadHold:{v:1.5,unit:'s',kind:'fixedPost',at:['practice-coordination.ts:247 (LEAD_FORWARD_HOLD)'],says:'... for this long'},
 } as const satisfies Record<string,Effect>;
 
 // ------------------------------------------------------------------ On winning it (transition: S10)
@@ -388,13 +388,13 @@ export interface OnWinOption{
  breakTaxed:Effect<boolean>;breakFit:Effect;breakOpenness:Effect;
 }
 const onWinOption=(o:{counterRewrite:boolean;secureRewrite:boolean;counterNeed:number;counterRestMax:number;breakTaxed:boolean;breakFit:number;breakOpenness:number}):OnWinOption=>({
- counterRewrite:{v:o.counterRewrite,unit:'flag',kind:'triggerWindow',at:['team-approach.ts:41 (approachInPossession)','team-approach.ts:115 (approachForSituation)'],says:'after a regain the team plays the Counter rewrite (REWRITES.counter)'},
- secureRewrite:{v:o.secureRewrite,unit:'flag',kind:'triggerWindow',at:['team-approach.ts:42'],says:'after every regain the team plays the Keep it rewrite (REWRITES.secure)'},
- counterNeed:{v:o.counterNeed,unit:'men',kind:'triggerWindow',at:['team-approach.ts:73'],says:'a counter is on with at least this many more of ours than theirs (-1: even one short)'},
- counterRestMax:{v:o.counterRestMax,unit:'men',kind:'triggerWindow',at:['team-approach.ts:74'],says:'... and at most this many in their rest defence'},
- breakTaxed:{v:o.breakTaxed,unit:'flag',kind:'jobCredit',at:['practice-coordination.ts:223'],says:'a break counts as bypassing for Patient\'s run tax (Keep it waives it: plan 6.2)'},
- breakFit:{v:o.breakFit,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:904'],says:'the break job\'s base fit'},
- breakOpenness:{v:o.breakOpenness,unit:'trait',kind:'jobOffered',at:['practice-transition.ts:65'],says:'the race read a break needs before it is offered'},
+ counterRewrite:{v:o.counterRewrite,unit:'flag',kind:'triggerWindow',at:['team-approach.ts:66 (approachInPossession)','team-approach.ts:140 (approachForSituation)'],says:'after a regain the team plays the Counter rewrite (REWRITES.counter)'},
+ secureRewrite:{v:o.secureRewrite,unit:'flag',kind:'triggerWindow',at:['team-approach.ts:67'],says:'after every regain the team plays the Keep it rewrite (REWRITES.secure)'},
+ counterNeed:{v:o.counterNeed,unit:'men',kind:'triggerWindow',at:['team-approach.ts:98'],says:'a counter is on with at least this many more of ours than theirs (-1: even one short)'},
+ counterRestMax:{v:o.counterRestMax,unit:'men',kind:'triggerWindow',at:['team-approach.ts:99'],says:'... and at most this many in their rest defence'},
+ breakTaxed:{v:o.breakTaxed,unit:'flag',kind:'jobCredit',at:['practice-coordination.ts:234'],says:'a break counts as bypassing for Patient\'s run tax (Keep it waives it: plan 6.2)'},
+ breakFit:{v:o.breakFit,unit:'B',kind:'jobCredit',at:['practice-coordination.ts:919'],says:'the break job\'s base fit'},
+ breakOpenness:{v:o.breakOpenness,unit:'trait',kind:'jobOffered',at:['practice-transition.ts:66'],says:'the race read a break needs before it is offered'},
 });
 /** On winning it. Values exactly as the code had them at b107e7b2. */
 export const ON_WIN:Readonly<Record<NonNullable<Tactics['transition']>,OnWinOption>>={
@@ -406,22 +406,22 @@ export const ON_WIN:Readonly<Record<NonNullable<Tactics['transition']>,OnWinOpti
  * Hidden from the board (plan 6.2); mirrored exactly. */
 export const REWRITES={
  counter:{
-  window:{v:8,unit:'s',kind:'triggerWindow',at:['team-approach.ts:41'],says:'for this long after a regain'},
-  progression:{v:'direct' as const,unit:'flag',kind:'triggerWindow',at:['team-approach.ts:41'],says:'plays Direct'},
-  keepStriker:{v:['pivot','link'] as string[],unit:'flag',kind:'triggerWindow',at:['team-approach.ts:41'],says:'a Pivot or Drops deep striker keeps his own job ...'},
-  striker:{v:'run' as const,unit:'flag',kind:'triggerWindow',at:['team-approach.ts:41'],says:'... any other plays In behind'},
-  commitAtLeast:{v:4,unit:'count',kind:'triggerWindow',at:['team-approach.ts:41'],says:'Bodies forward at least this'},
+  window:{v:8,unit:'s',kind:'triggerWindow',at:['team-approach.ts:66'],says:'for this long after a regain'},
+  progression:{v:'direct' as const,unit:'flag',kind:'triggerWindow',at:['team-approach.ts:66'],says:'plays Direct'},
+  keepStriker:{v:['pivot','link'] as string[],unit:'flag',kind:'triggerWindow',at:['team-approach.ts:66'],says:'a Pivot or Drops deep striker keeps his own job ...'},
+  striker:{v:'run' as const,unit:'flag',kind:'triggerWindow',at:['team-approach.ts:66'],says:'... any other plays In behind'},
+  commitAtLeast:{v:4,unit:'count',kind:'triggerWindow',at:['team-approach.ts:66'],says:'Bodies forward at least this'},
  },
  secure:{
-  window:{v:3,unit:'s',kind:'triggerWindow',at:['team-approach.ts:42'],says:'for this long after every regain'},
-  progression:{v:'patient' as const,unit:'flag',kind:'triggerWindow',at:['team-approach.ts:42'],says:'plays Patient'},
+  window:{v:3,unit:'s',kind:'triggerWindow',at:['team-approach.ts:67'],says:'for this long after every regain'},
+  progression:{v:'patient' as const,unit:'flag',kind:'triggerWindow',at:['team-approach.ts:67'],says:'plays Patient'},
  },
 };
 /** On winning it's shared clock and reads. */
 export const ON_WIN_COMMON={
- counterWindow:{v:10,unit:'s',kind:'triggerWindow',at:['team-approach.ts:69 (COUNTER_WINDOW)'],says:'a counter can be on this long after a recovery'},
- counterFlip:{v:8,unit:'s',kind:'triggerWindow',at:['team-approach.ts:112 (COUNTER_FLIP)'],says:'Counter\'s situation rewrite applies this long (same value as REWRITES.counter.window, a separate read)'},
- winnerSpread:{v:.5,unit:'trait',kind:'triggerWindow',at:['practice-coordination.ts:332 (WINNER_SPREAD)'],says:'how noisy the lead forward\'s read of a free ball-winner is in Counter\'s window'},
+ counterWindow:{v:10,unit:'s',kind:'triggerWindow',at:['team-approach.ts:94 (COUNTER_WINDOW)'],says:'a counter can be on this long after a recovery'},
+ counterFlip:{v:8,unit:'s',kind:'triggerWindow',at:['team-approach.ts:137 (COUNTER_FLIP)'],says:'Counter\'s situation rewrite applies this long (same value as REWRITES.counter.window, a separate read)'},
+ winnerSpread:{v:.5,unit:'trait',kind:'triggerWindow',at:['practice-coordination.ts:343 (WINNER_SPREAD)'],says:'how noisy the lead forward\'s read of a free ball-winner is in Counter\'s window'},
 } as const satisfies Record<string,Effect>;
 
 // ------------------------------------------------------------------ On losing it (onLoss: S11)
@@ -429,8 +429,8 @@ export const ON_WIN_COMMON={
  * already reads tactics.onLoss??'balanced'), so sites read S.ON_LOSS[onLoss??'balanced']. */
 export interface OnLossOption{regroups:Effect<boolean>;goesAlways:Effect<boolean>}
 const onLossOption=(o:{regroups:boolean;goesAlways:boolean}):OnLossOption=>({
- regroups:{v:o.regroups,unit:'flag',kind:'triggerWindow',at:['practice-coordination.ts:154','practice-coordination.ts:166','practice-coordination.ts:516','practice-coordination.ts:527'],says:'Regroup (retired from the board, still played): nobody engages; the nearest man delays and the others drop behind the ball'},
- goesAlways:{v:o.goesAlways,unit:'flag',kind:'triggerWindow',at:['practice-coordination.ts:155','practice-coordination.ts:168'],says:'the nearest man goes whatever the numbers (otherwise he goes with a man over, by his own read)'},
+ regroups:{v:o.regroups,unit:'flag',kind:'triggerWindow',at:['practice-coordination.ts:163','practice-coordination.ts:175','practice-coordination.ts:527','practice-coordination.ts:538'],says:'Regroup (retired from the board, still played): nobody engages; the nearest man delays and the others drop behind the ball'},
+ goesAlways:{v:o.goesAlways,unit:'flag',kind:'triggerWindow',at:['practice-coordination.ts:164','practice-coordination.ts:177'],says:'the nearest man goes whatever the numbers (otherwise he goes with a man over, by his own read)'},
 });
 /** On losing it. Values exactly as the code had them at b107e7b2. */
 export const ON_LOSS:Readonly<Record<NonNullable<Tactics['onLoss']>,OnLossOption>>={
@@ -440,20 +440,20 @@ export const ON_LOSS:Readonly<Record<NonNullable<Tactics['onLoss']>,OnLossOption
 };
 /** The counter-press and Regroup mechanics shared by every option. */
 export const ON_LOSS_COMMON={
- window:{v:3,unit:'s',kind:'triggerWindow',at:['practice-coordination.ts:135 (COUNTER_PRESS_WINDOW)'],says:'the first seconds after a loss that "On losing it" governs'},
- near:{v:8,unit:'m',kind:'triggerWindow',axis:'body',at:['practice-coordination.ts:135 (COUNTER_PRESS_NEAR)'],says:'men within this of the ball are counted, ours and theirs'},
- zone:{v:10,unit:'m',kind:'triggerWindow',axis:'body',at:['practice-coordination.ts:135 (COUNTER_PRESS_ZONE)'],says:'it ends once the ball is carried this far from where it was lost'},
- own:{v:16,unit:'m',kind:'triggerWindow',axis:'L',at:['practice-coordination.ts:137 (COUNTER_PRESS_OWN)'],says:'no counter-press nor Regroup drop for a ball lost within this of our goal line'},
- goerReach:{v:4,unit:'m',kind:'triggerWindow',axis:'body',at:['practice-coordination.ts:522','practice-coordination.ts:588'],says:'the goer comes from within near plus this'},
- numbersSpread:{v:1.5,unit:'men',kind:'triggerWindow',at:['practice-coordination.ts:164 (NUMBERS_SPREAD)'],says:'how many men a player who cannot read the game miscounts'},
- eagerMen:{v:3,unit:'men',kind:'triggerWindow',at:['practice-coordination.ts:164 (EAGER_MEN)'],says:'how far an eager, undisciplined player leans on the count'},
- readThreshold:{v:-.5,unit:'men',kind:'triggerWindow',at:['practice-coordination.ts:171'],says:'he goes when the margin he sees is at least this'},
- goerPressesAs:{v:'aggressive' as const,unit:'flag',kind:'traitOverride',at:['practice-coordination.ts:599'],says:'the goer (counter-press or trap) presses as hard as Aggressive; the rest decide around him'},
- regroupBehind:{v:5,unit:'m',kind:'positionOffset',axis:'L',at:['practice-defending.ts:240 (REGROUP_BEHIND)'],says:'Regroup: the others drop this far behind the ball'},
- regroupNarrow:{v:.7,unit:'x',kind:'positionOffset',axis:'W',at:['practice-defending.ts:1310','practice-defending.ts:1446'],says:'Regroup: a dropping man\'s width is scaled by this'},
- dropPace:{v:.35,unit:'x',kind:'multiplier',at:['practice-defending.ts:1447'],says:'Regroup: a loose player runs back up to this share slower'},
- dropDiscipline:{v:.9,unit:'trait',kind:'multiplier',at:['practice-defending.ts:1447'],says:'... measured from this much team-following'},
- dropFloor:{v:.75,unit:'x',kind:'multiplier',at:['practice-defending.ts:1447'],says:'... and never below this share of his pace'},
+ window:{v:3,unit:'s',kind:'triggerWindow',at:['practice-coordination.ts:144 (COUNTER_PRESS_WINDOW)'],says:'the first seconds after a loss that "On losing it" governs'},
+ near:{v:8,unit:'m',kind:'triggerWindow',axis:'body',at:['practice-coordination.ts:144 (COUNTER_PRESS_NEAR)'],says:'men within this of the ball are counted, ours and theirs'},
+ zone:{v:10,unit:'m',kind:'triggerWindow',axis:'body',at:['practice-coordination.ts:144 (COUNTER_PRESS_ZONE)'],says:'it ends once the ball is carried this far from where it was lost'},
+ own:{v:16,unit:'m',kind:'triggerWindow',axis:'L',at:['practice-coordination.ts:146 (COUNTER_PRESS_OWN)'],says:'no counter-press nor Regroup drop for a ball lost within this of our goal line'},
+ goerReach:{v:4,unit:'m',kind:'triggerWindow',axis:'body',at:['practice-coordination.ts:533','practice-coordination.ts:603'],says:'the goer comes from within near plus this'},
+ numbersSpread:{v:1.5,unit:'men',kind:'triggerWindow',at:['practice-coordination.ts:173 (NUMBERS_SPREAD)'],says:'how many men a player who cannot read the game miscounts'},
+ eagerMen:{v:3,unit:'men',kind:'triggerWindow',at:['practice-coordination.ts:173 (EAGER_MEN)'],says:'how far an eager, undisciplined player leans on the count'},
+ readThreshold:{v:-.5,unit:'men',kind:'triggerWindow',at:['practice-coordination.ts:180'],says:'he goes when the margin he sees is at least this'},
+ goerPressesAs:{v:'aggressive' as const,unit:'flag',kind:'traitOverride',at:['practice-coordination.ts:614'],says:'the goer (counter-press or trap) presses as hard as Aggressive; the rest decide around him'},
+ regroupBehind:{v:5,unit:'m',kind:'positionOffset',axis:'L',at:['practice-defending.ts:242 (REGROUP_BEHIND)'],says:'Regroup: the others drop this far behind the ball'},
+ regroupNarrow:{v:.7,unit:'x',kind:'positionOffset',axis:'W',at:['practice-defending.ts:1361','practice-defending.ts:1497'],says:'Regroup: a dropping man\'s width is scaled by this'},
+ dropPace:{v:.35,unit:'x',kind:'multiplier',at:['practice-defending.ts:1498'],says:'Regroup: a loose player runs back up to this share slower'},
+ dropDiscipline:{v:.9,unit:'trait',kind:'multiplier',at:['practice-defending.ts:1498'],says:'... measured from this much team-following'},
+ dropFloor:{v:.75,unit:'x',kind:'multiplier',at:['practice-defending.ts:1498'],says:'... and never below this share of his pace'},
 };
 
 // ------------------------------------------------------------------ Free kicks (setPiece: S12)
@@ -462,10 +462,10 @@ export const ON_LOSS_COMMON={
  * nothing passed. Ballers sends Mixed unless the match settings call Short or Into the box (plan 6.2). */
 export interface FreeKickOption{callsShort:Effect<boolean>;callsDelivery:Effect<boolean>;callsRoutine:Effect<boolean>;shotCost:Effect}
 const freeKickOption=(o:{callsShort:boolean;callsDelivery:boolean;callsRoutine:boolean;shotCost:number}):FreeKickOption=>({
- callsShort:{v:o.callsShort,unit:'flag',kind:'optionCreditByFeature',at:['practice-set-pieces.ts:122','practice-set-pieces.ts:123','practice-restart-live.ts:173'],says:'Short: the taker leans to a short ball; the routine offers a short man at another angle'},
- callsDelivery:{v:o.callsDelivery,unit:'flag',kind:'optionCreditByFeature',at:['practice-set-pieces.ts:122','practice-set-pieces.ts:123','practice-restarts.ts:99','practice-restarts.ts:340'],says:'Into the box: the taker leans to a delivery; the routine sets men in the box and waits for them'},
- callsRoutine:{v:o.callsRoutine,unit:'flag',kind:'arrangementConstraint',at:['practice.ts:690','practice-restarts.ts:91','practice-restart-live.ts:172'],says:'a called routine is laid out in their half (the edge man waits for the knock-down)'},
- shotCost:{v:o.shotCost,unit:'A',kind:'situationalOptionCost',at:['practice-set-pieces.ts:130'],says:'a direct shot costs this under the call'},
+ callsShort:{v:o.callsShort,unit:'flag',kind:'optionCreditByFeature',at:['practice-set-pieces.ts:141','practice-set-pieces.ts:142','practice-restart-live.ts:174'],says:'Short: the taker leans to a short ball; the routine offers a short man at another angle'},
+ callsDelivery:{v:o.callsDelivery,unit:'flag',kind:'optionCreditByFeature',at:['practice-set-pieces.ts:141','practice-set-pieces.ts:142','practice-restarts.ts:102','practice-restarts.ts:346'],says:'Into the box: the taker leans to a delivery; the routine sets men in the box and waits for them'},
+ callsRoutine:{v:o.callsRoutine,unit:'flag',kind:'arrangementConstraint',at:['practice.ts:1029','practice-restarts.ts:94','practice-restart-live.ts:173'],says:'a called routine is laid out in their half (the edge man waits for the knock-down)'},
+ shotCost:{v:o.shotCost,unit:'A',kind:'situationalOptionCost',at:['practice-set-pieces.ts:149'],says:'a direct shot costs this under the call'},
 });
 /** Free kicks. Values exactly as the code had them at b107e7b2. */
 export const FREE_KICK:Readonly<Record<Tactics['setPiece'],FreeKickOption>>={
@@ -475,20 +475,20 @@ export const FREE_KICK:Readonly<Record<Tactics['setPiece'],FreeKickOption>>={
 };
 /** The call's lean and the called routine's spots (depths from L, or from L-BOX_DEPTH for the edge; y across). */
 export const FREE_KICK_COMMON={
- lean:{v:.2,unit:'A',kind:'optionCreditByFeature',at:['practice-set-pieces.ts:31 (FK_LEAN)'],says:'the called kick gains this ...'},
- contest:{v:.6,unit:'A',kind:'optionCreditByFeature',at:['practice-set-pieces.ts:31 (FK_CONTEST)'],says:'... plus this times its risk (a header fought for in the box is the point)'},
- planB:{v:.15,unit:'A',kind:'situationalOptionCost',at:['practice-set-pieces.ts:31 (FK_PLAN_B)'],says:'the other call\'s kick costs this'},
- nearDepth:{v:2.5,unit:'m',kind:'positionOffset',axis:'L',at:['practice-restarts.ts:88 (FK_NEAR)'],says:'Into the box: near-post header, this short of their goal line'},
- nearY:{v:2,unit:'m',kind:'positionOffset',axis:'W',at:['practice-restarts.ts:88 (FK_NEAR)'],says:'... this across, ball side'},
- farDepth:{v:3.5,unit:'m',kind:'positionOffset',axis:'L',at:['practice-restarts.ts:88 (FK_FAR)'],says:'far-post header, this short of their goal line'},
- farY:{v:4,unit:'m',kind:'positionOffset',axis:'W',at:['practice-restarts.ts:88 (FK_FAR)'],says:'... this across, far side'},
- edgeDepth:{v:1.5,unit:'m',kind:'positionOffset',axis:'L',at:['practice-restarts.ts:88 (FK_EDGE)'],says:'the edge man, this outside their box'},
- edgeY:{v:2,unit:'m',kind:'positionOffset',axis:'W',at:['practice-restarts.ts:88 (FK_EDGE)'],says:'... this across'},
- shortSquare:{v:6,unit:'m',kind:'positionOffset',axis:'W',at:['practice-restarts.ts:88 (FK_SHORT_SQUARE)'],says:'Short: the square man, this across from the ball'},
- shortBackDepth:{v:7,unit:'m',kind:'positionOffset',axis:'L',at:['practice-restarts.ts:88 (FK_SHORT_BACK)'],says:'Short: the man behind, this far back ...'},
- shortBackY:{v:3,unit:'m',kind:'positionOffset',axis:'W',at:['practice-restarts.ts:88 (FK_SHORT_BACK)'],says:'... and this across'},
- boxDepth:{v:3,unit:'m',kind:'positionOffset',axis:'L',at:['practice-restarts.ts:88 (FK_BOX)'],says:'Short: the man in the box, this short of their goal line'},
- boxY:{v:2,unit:'m',kind:'positionOffset',axis:'W',at:['practice-restarts.ts:88 (FK_BOX)'],says:'... this across'},
+ lean:{v:.2,unit:'A',kind:'optionCreditByFeature',at:['practice-set-pieces.ts:50 (FK_LEAN)'],says:'the called kick gains this ...'},
+ contest:{v:.6,unit:'A',kind:'optionCreditByFeature',at:['practice-set-pieces.ts:50 (FK_CONTEST)'],says:'... plus this times its risk (a header fought for in the box is the point)'},
+ planB:{v:.15,unit:'A',kind:'situationalOptionCost',at:['practice-set-pieces.ts:50 (FK_PLAN_B)'],says:'the other call\'s kick costs this'},
+ nearDepth:{v:2.5,unit:'m',kind:'positionOffset',axis:'L',at:['practice-restarts.ts:91 (FK_NEAR)'],says:'Into the box: near-post header, this short of their goal line'},
+ nearY:{v:2,unit:'m',kind:'positionOffset',axis:'W',at:['practice-restarts.ts:91 (FK_NEAR)'],says:'... this across, ball side'},
+ farDepth:{v:3.5,unit:'m',kind:'positionOffset',axis:'L',at:['practice-restarts.ts:91 (FK_FAR)'],says:'far-post header, this short of their goal line'},
+ farY:{v:4,unit:'m',kind:'positionOffset',axis:'W',at:['practice-restarts.ts:91 (FK_FAR)'],says:'... this across, far side'},
+ edgeDepth:{v:1.5,unit:'m',kind:'positionOffset',axis:'L',at:['practice-restarts.ts:91 (FK_EDGE)'],says:'the edge man, this outside their box'},
+ edgeY:{v:2,unit:'m',kind:'positionOffset',axis:'W',at:['practice-restarts.ts:91 (FK_EDGE)'],says:'... this across'},
+ shortSquare:{v:6,unit:'m',kind:'positionOffset',axis:'W',at:['practice-restarts.ts:91 (FK_SHORT_SQUARE)'],says:'Short: the square man, this across from the ball'},
+ shortBackDepth:{v:7,unit:'m',kind:'positionOffset',axis:'L',at:['practice-restarts.ts:91 (FK_SHORT_BACK)'],says:'Short: the man behind, this far back ...'},
+ shortBackY:{v:3,unit:'m',kind:'positionOffset',axis:'W',at:['practice-restarts.ts:91 (FK_SHORT_BACK)'],says:'... and this across'},
+ boxDepth:{v:3,unit:'m',kind:'positionOffset',axis:'L',at:['practice-restarts.ts:91 (FK_BOX)'],says:'Short: the man in the box, this short of their goal line'},
+ boxY:{v:2,unit:'m',kind:'positionOffset',axis:'W',at:['practice-restarts.ts:91 (FK_BOX)'],says:'... this across'},
 } as const satisfies Record<string,Effect>;
 
 // ------------------------------------------------------------------ Marking and Fullbacks (S13: fields Ballers fixes)
@@ -497,13 +497,13 @@ export const FREE_KICK_COMMON={
  * Both fields are OPTIONAL; a missing value plays as Balanced at every read site. */
 export interface MarkingOption{keep:Effect;markGap:Effect;cushion:Effect;sag:Effect;threatFloor:Effect<boolean>;spotGap:Effect;spotScreen:Effect}
 const markingOption=(o:{keep:number;markGap:number;cushion:number;sag:number;threatFloor:boolean;spotGap:number;spotScreen:number}):MarkingOption=>({
- keep:{v:o.keep,unit:'B',kind:'defendingThreshold',at:['practice-defending.ts:509 (KEEP)'],says:'how strongly a marker keeps his man'},
- markGap:{v:o.markGap,unit:'m',kind:'positionOffset',axis:'body',at:['practice-defending.ts:807','practice-defending.ts:810 (MARK_GAP)'],says:'the marking distance'},
- cushion:{v:o.cushion,unit:'x',kind:'multiplier',at:['practice-defending.ts:807 (CUSHION_MARKING)'],says:'how much that distance grows with a quicker or far man'},
- sag:{v:o.sag,unit:'x',kind:'multiplier',at:['practice-defending.ts:726 (SAG)'],says:'how far a marker may sag off his man'},
- threatFloor:{v:o.threatFloor,unit:'flag',kind:'defendingThreshold',at:['practice-defending.ts:390'],says:'a picked-up man\'s weight never drops below his base (tight marking)'},
- spotGap:{v:o.spotGap,unit:'m',kind:'positionOffset',axis:'body',at:['practice-football.ts:132 (markPosition)'],says:'the marking spot: this far goal-side of the man'},
- spotScreen:{v:o.spotScreen,unit:'m',kind:'positionOffset',axis:'body',at:['practice-football.ts:132 (markPosition)'],says:'... and this far toward the ball'},
+ keep:{v:o.keep,unit:'B',kind:'defendingThreshold',at:['practice-defending.ts:520 (KEEP)'],says:'how strongly a marker keeps his man'},
+ markGap:{v:o.markGap,unit:'m',kind:'positionOffset',axis:'body',at:['practice-defending.ts:830','practice-defending.ts:833 (MARK_GAP)'],says:'the marking distance'},
+ cushion:{v:o.cushion,unit:'x',kind:'multiplier',at:['practice-defending.ts:830 (CUSHION_MARKING)'],says:'how much that distance grows with a quicker or far man'},
+ sag:{v:o.sag,unit:'x',kind:'multiplier',at:['practice-defending.ts:749 (SAG)'],says:'how far a marker may sag off his man'},
+ threatFloor:{v:o.threatFloor,unit:'flag',kind:'defendingThreshold',at:['practice-defending.ts:395'],says:'a picked-up man\'s weight never drops below his base (tight marking)'},
+ spotGap:{v:o.spotGap,unit:'m',kind:'positionOffset',axis:'body',at:['practice-football.ts:178 (markPosition)'],says:'the marking spot: this far goal-side of the man'},
+ spotScreen:{v:o.spotScreen,unit:'m',kind:'positionOffset',axis:'body',at:['practice-football.ts:178 (markPosition)'],says:'... and this far toward the ball'},
 });
 /** Marking. Keys in practice-defending.ts's own order (tight, balanced, zonal). */
 export const MARKING:Readonly<Record<NonNullable<Tactics['marking']>,MarkingOption>>={
@@ -513,10 +513,10 @@ export const MARKING:Readonly<Record<NonNullable<Tactics['marking']>,MarkingOpti
 };
 export interface FullbacksOption{attackValue:Effect;staysBack:Effect<boolean>;overlaps:Effect<boolean>;overlapStep:Effect}
 const fullbacksOption=(o:{attackValue:number;staysBack:boolean;overlaps:boolean;overlapStep:number}):FullbacksOption=>({
- attackValue:{v:o.attackValue,unit:'x',kind:'multiplier',at:['practice-attacking-space.ts:97'],says:'a fullback\'s attacking-space value'},
- staysBack:{v:o.staysBack,unit:'flag',kind:'jobOffered',at:['practice-coordination.ts:991','practice-coordination.ts:998','practice-shape.ts:162','practice-shape.ts:163'],says:'fullbacks hold: no overlap, no outlet ahead of the ball, a covering shape slot'},
- overlaps:{v:o.overlaps,unit:'flag',kind:'jobOffered',at:['practice-coordination.ts:991'],says:'the overlap is offered whatever Bodies forward says'},
- overlapStep:{v:o.overlapStep,unit:'m',kind:'positionOffset',axis:'L',at:['practice-shape.ts:162'],says:'the fullback\'s shape slot steps this much higher'},
+ attackValue:{v:o.attackValue,unit:'x',kind:'multiplier',at:['practice-attacking-space.ts:98'],says:'a fullback\'s attacking-space value'},
+ staysBack:{v:o.staysBack,unit:'flag',kind:'jobOffered',at:['practice-coordination.ts:1006','practice-coordination.ts:1013','practice-shape.ts:163','practice-shape.ts:164'],says:'fullbacks hold: no overlap, no outlet ahead of the ball, a covering shape slot'},
+ overlaps:{v:o.overlaps,unit:'flag',kind:'jobOffered',at:['practice-coordination.ts:1006'],says:'the overlap is offered whatever Bodies forward says'},
+ overlapStep:{v:o.overlapStep,unit:'m',kind:'positionOffset',axis:'L',at:['practice-shape.ts:163'],says:'the fullback\'s shape slot steps this much higher'},
 });
 /** Fullbacks (only formations with FB roles have fullbacks; the five-a-side shapes have none: plan 6.3). */
 export const FULLBACKS:Readonly<Record<NonNullable<Tactics['fullbacks']>,FullbacksOption>>={
@@ -525,7 +525,7 @@ export const FULLBACKS:Readonly<Record<NonNullable<Tactics['fullbacks']>,Fullbac
  hold:fullbacksOption({attackValue:.2,staysBack:true,overlaps:false,overlapStep:0}),
 };
 export const FULLBACKS_COMMON={
- holdBack:{v:5,unit:'m',kind:'positionOffset',axis:'L',at:['practice-shape.ts:162'],says:'a holding fullback\'s shape slot: this far above the back line'},
+ holdBack:{v:5,unit:'m',kind:'positionOffset',axis:'L',at:['practice-shape.ts:163'],says:'a holding fullback\'s shape slot: this far above the back line'},
 } as const satisfies Record<string,Effect>;
 
 // ------------------------------------------------------------------ Style: the identity (styles as identities, slice 1)

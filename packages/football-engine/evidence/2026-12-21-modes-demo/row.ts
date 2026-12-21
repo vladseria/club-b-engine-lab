@@ -22,5 +22,6 @@ export function play(t: Task) {
     goals: events.filter(e => e.k === 'goal').map(e => `${Math.round(e.t / 1000)}s ${name(e.a)}`),
     ...(t.mode === 'survival' ? {leaves: events.filter(e => leftForGood(e)).map(e => `${Math.round(e.t / 1000)}s ${name(e.a)}`)} : {}),
     ...(t.mode === 'jar' ? {glassPasses: glassPasses(events), glassTouches: events.filter(e => e.k === 'glass').length} : {})};
-  return {row, run: {arm: t.arm, mode: t.mode, seed: t.seed, header, chunks, score, stats, players}};
+  // (21 Dec, a friendly's Your match) the change notes per side, as the server stores them from the submission's sub_notes
+  return {row, run: {arm: t.arm, mode: t.mode, seed: t.seed, header, chunks, score, stats, players, subNotes: r.compact.substitutionNotes ?? []}};
 }
