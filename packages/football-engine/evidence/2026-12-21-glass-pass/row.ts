@@ -63,11 +63,25 @@ export function read(runs:any[],_teams:any[],t:any){
  const P=r.players as any[],idOf=new Map<string,number>(P.map((p:any,i:number)=>[p.id,i]));
  const goals=r.events.filter((e:any)=>e.kind==='goal').map((e:any)=>[r1(e.time),e.side]);
  // spells on the ball (the league fix's review, S1): one man's unbroken time on it in live play; a restart breaks it
- let cur:any=null,start=0,last=0,longest=0,o8=0,o15=0;
- const close=(end:number)=>{if(cur==null)return;const d=end-start;if(d>longest)longest=d;if(d>8)o8++;if(d>15)o15++;};
+ let cur:any=null,start=0,last=0,longest=0,o8=0,o15=0,who:any=null,from=0;
+ const close=(end:number)=>{if(cur==null)return;const d=end-start;if(d>longest){longest=d;who=cur;from=start;}if(d>8)o8++;if(d>15)o15++;};
  for(const f of r.frames){const o=f.restart?null:(f.ball.owner??null);if(o!==cur){close(f.time);cur=o;start=f.time;}last=f.time;}
  close(last);
  const spell=[r1(longest),o8,o15];
+ // a spell over 15 s, traced as the league-fix-v2-merged modes row traced one (copied): who, his on-ball choices in it (a
+ // run of the same one kept once with its count), and every 2 s each man on the pitch (side, role, x, y, vx, vy, duty, on
+ // the ball) and the ball, so the picture can be read without watching
+ let stall:any;
+ if(longest>15){
+  const wi=P.findIndex((p:any)=>p.id===who),to=from+longest,cs:any[]=[];
+  for(const c of r.choices as any[]){if(c.player!==wi||c.time<from-1e-9||c.time>to+1e-9)continue;const a=c.action??c.kind,lc=cs[cs.length-1];if(lc&&lc[1]===a&&lc[2]===c.reason){lc[3]++;continue;}cs.push([r1(c.time),a,c.reason,1]);}
+  const fr:any[]=[];let next=from;
+  for(const f of r.frames as any[]){if(f.time<next-1e-9||f.time>to+1e-9)continue;next=f.time+2;const on=f.lineup??P.slice(0,f.players.length).map((_:any,i:number)=>i);
+   fr.push([r1(f.time),[r1(f.ball.x),r1(f.ball.y)],on.map((i:number,slot:number)=>{const q=f.players[slot];return [P[i].side,P[i].role,r1(q.x),r1(q.y),r1(q.vx),r1(q.vy),q.duty??null,i===wi?1:0];})]);}
+  stall={side:P[wi]?.side,role:P[wi]?.role,from:r1(from),to:r1(to),choices:cs.slice(0,200),frames:fr.slice(0,160)};
+ }
+ // the engine's own pass stats (what the app's Report prints): passes struck, completed (a team-mate's reception of a pass)
+ const stats=[0,1].map(s=>[r.stats?.[s]?.passes??null,r.stats?.[s]?.completed??null]);
  const ms=measure(r) as any,sums:Record<string,number>={};
  for(const [k,a] of Object.entries(ms))if(k!=='lone')for(const [q,v] of Object.entries(a as Record<string,number>))if(/^(bank|self|gp)[A-Z]|^(shots|goals|passes|completed)$/.test(q)&&!/_r\d+|_w\d/.test(q))sums[q]=r2((sums[q]??0)+(v as number));
  // where each goal came from (the lane read's goalOrigins, ../2026-12-20-lane-read on branch lane-read-study, copied): the
@@ -79,7 +93,7 @@ export function read(runs:any[],_teams:any[],t:any){
    if(j===0||dt>8){goalsBy.push([S,'settled',r1(dt)]);continue;}
    if(f.restart||F[j-1].restart){goalsBy.push([S,'restart',r1(dt)]);continue;}
    goalsBy.push([S,depth(S,f.ball.x)>=L*2/3?'high':'mid',r1(dt)]);}}
- const out:any={arm:t.arm,pair:t.pair,n:t.n,goals,goalsBy,spell,m:sums,played:r1(r.played??r.duration)};
+ const out:any={arm:t.arm,pair:t.pair,n:t.n,goals,goalsBy,spell,stats,...(stall?{stall}:{}),m:sums,played:r1(r.played??r.duration)};
  if(r.mode?.kind!=='jar')return out;
  out.pin=pinball(r);out.rebounds=r.mode.rebounds;
  const frames=r.frames as any[],ev=r.events as any[],at=r.mode.at as number[],contacts=(r.controlContacts??[]) as any[];
