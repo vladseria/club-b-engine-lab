@@ -225,7 +225,13 @@ test('ordinary match aerial releases have matching physical contacts without a c
  // long way round the ball when the short way leaves the pitch) lost both; 14591 has a header and 14140 a volley, the
  // first lab hits, both reproducing on macOS arm64 (../2026-10-19-takeon-price/repin.mjs header 14587-14646 /
  // volley 14131-14190, public lab runs 39450510056 / 39451973919; rows in evidence/2026-10-20-goalline-freeze/results).
- for(const [technique,seed] of [['header',14591],['volley',14140]]){
+ // The league fix (21 Dec 2026, league-fix-release-v3: pursuit, the caught read when able, the corner step) lost 14591's
+ // header; with the fix on, 14598 has a header and 14143 a volley, the first public-lab hits
+ // (../evidence/2026-10-19-keeper-fix/repin.mjs header 14592-14671 / volley 14141-14220, run 50701562383). Its proof build
+ // (all three constants false) still plays the old passages, so the pins follow the switch.
+ const {PURSUIT}=await import('../dist/practice-carry.js'),{CAUGHT_WHEN_ABLE}=await import('../dist/practice-possession.js'),{CORNER_STEP}=await import('../dist/practice-control.js');
+ const leagueFix=PURSUIT&&CAUGHT_WHEN_ABLE&&CORNER_STEP;
+ for(const [technique,seed] of leagueFix?[['header',14598],['volley',14143]]:[['header',14591],['volley',14140]]){
   const f=structuredClone(sandbox);f.seed=seed;
   f.teams[0].lineup[1]='motanescu';Object.assign(f.teams[0].tactics,teamApproaches.combinations.settings);
   Object.assign(f.teams[1].tactics,defensiveApproaches.press.tactics);

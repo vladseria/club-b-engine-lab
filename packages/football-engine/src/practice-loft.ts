@@ -15,7 +15,6 @@ import {turnoverPrice,deliveryLossWeight} from './practice-rest-defence.js';
 import {feltPressure} from './practice-possession.js';
 import type {ReceivingSpace} from './practice-meetings.js';
 import {WORLD} from './world.js';
-import {LANE_READ,loftCalibrated} from './practice-lane-read.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const BALL_FLIGHT_GRAVITY=WORLD.ball.flight.gravity.v;
 const BALL_LOFT_ARRIVAL_HEIGHT=WORLD.ball.loft.arrivalHeight.v;
@@ -127,8 +126,7 @@ export function loftOption(p:PracticePlayer,q:PracticePlayer,players:PracticePla
  const defenders=players.filter(q=>q.side!==p.side),outfield=defenders.filter(q=>q.role!=='GK');
  const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y),dist=distance,depth=(side:number,x:number)=>side===0?x:L-x,skill=(n:number)=>clamp(n/10,0,1);
  const near=Math.min(...outfield.map(q=>dist(q,p))),pressure=feltPressure(p,clamp((6-near)/6,0,1)),forward=depth(p.side,p.x),d=dist(p,q);
-  // (lane-read study, lab only: practice-lane-read.ts `loft`) the loft's own risk on the measured curve; null in every match the app plays
-  const loft=candidate??loftPass(p,q,run,from,defenders,receivingSpace),{aim}=loft,risk=LANE_READ!==null&&LANE_READ.loft?deliveryRisk({...loft,risk:loftCalibrated(loft.risk)}):deliveryRisk(loft);
+  const loft=candidate??loftPass(p,q,run,from,defenders,receivingSpace),{aim}=loft,risk=deliveryRisk(loft);
   const space=receivingRoom(aim,defenders,loft.flight),advance=passAdvance(p,p,aim),caught=receiverCaught(p,q,aim,space,players);
   const threat=clamp((depth(p.side,aim.x)-X(65))/X(32),0,1)*(1-Math.abs(aim.y)/Y(40)),lossCost=turnoverPrice(p,players,from);
   const delivery=readDelivery(p,q,aim,players,risk,laneRisk,loft.flight,context);
