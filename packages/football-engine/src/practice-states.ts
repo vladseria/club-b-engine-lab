@@ -22,11 +22,10 @@ import type {Side,Skills,Traits} from './model.js';
  *    and put back when it ends). Every duel, jump, touch and strike already reads p.skills, and every decision's
  *    appetite (taking a man on, running in behind, stepping in to press or tackle, a risky pass, a shot from range, a
  *    keeper leaving his line) reads p.traits, so neither needs a call-site change: he decides with what he has now.
- * Deterministic (no dice) and opt-in: the book exists only with the injury key or the cards key on (practice-cards.ts,
- * the 15 Dec spike: a card's window puts a whole side in a state), so a match without either never reaches any of
- * this, and no other man's skills, habits or legs are touched.
+ * Deterministic (no dice) and opt-in: the book exists only with the injury key on, so a match without it never reaches
+ * any of this, and no other man's skills, habits or legs are touched.
  */
-export type StateId='injured'|'quick';
+export type StateId='injured';
 /** How his body works while the state holds: multipliers (1 = as he is). */
 export interface Form {top:number;acceleration:number;strike:number;reach:number}
 export type HabitKey='risk'|'dribble'|'runs'|'engagement'|'audacity'|'keeperSweep';
@@ -60,14 +59,9 @@ export interface StateEffect {
 export const INJURED_FORM:Form={top:.55,acceleration:.5,strike:.75,reach:.75};
 export const INJURED_SKILLS:StateEffect['skills']={strength:.6,aerial:.5,defending:.8,control:.85,passing:.9,finishing:.85,setPieces:.85,keeping:.8};
 export const INJURED_HABITS:StateEffect['habits']={dribble:.3,runs:.3,engagement:.6,risk:.6,audacity:.3,keeperSweep:.5};
-/** Quick (the cards spike's probe, practice-cards.ts POWERS.probe; not a proposed card): a quarter more top speed and
- * push off the mark, nothing else. The one channel a still frame shows: an outfielder of pace 6 tops out near 8.6 m/s
- * instead of 6.9. Legs above his listed pace are allowed (section 5 of the states' design note). */
-export const QUICK_FORM:Form={top:1.25,acceleration:1.25,strike:1,reach:1};
 export const STATE_EFFECTS:Record<StateId,StateEffect>={
  injured:{form:INJURED_FORM,skills:INJURED_SKILLS,habits:INJURED_HABITS,
   begins:name=>`${name} se ridică și continuă, accidentat.`,ends:name=>`${name} și-a revenit.`},
- quick:{form:QUICK_FORM,skills:{},habits:{},begins:name=>`${name} prinde aripi.`,ends:name=>`${name} revine la pasul lui.`},
 };
 /** No skill above this (the engine's validated range), no habit above 1. */
 const SKILL_MAX=12;
