@@ -1220,7 +1220,15 @@ export function defendOutOfPossession(given:DefendInput):DefendPlan{
    const d=distance(presserAim,g)||1;point={x:presserAim.x+(g.x-presserAim.x)/d*behind,y:presserAim.y+(g.y-presserAim.y)/d*behind};
   }
   // the cover is whoever chose it (the choice weighed it against the men); never a busy man
-  const c=own.find(q=>roleOf(q)===COVER&&!done.has(q.id)&&!busy.has(q.id));
+  // (outnumbered defence, 21 Dec: OUTNUMBERED.md) ... and with a man over (more outfielders on the pitch than the attack)
+  // the man on the ball is never pressed without one: when nobody chose the role, the free man best placed for it (no man
+  // of his own, not busy) takes it before any balance or screen. Before, the man over was the balance, and its diagonal
+  // cover stood him beside a man a team-mate already marked (two on one) while the presser, reading nobody behind him,
+  // only contained the ball (containMovement), all the way to our box. Only a side with more men on the pitch: never in
+  // a league match, where both sides keep five.
+  const over=carrier.role!=='GK'&&players.filter(q=>q.side===defending&&q.role!=='GK').length>players.filter(q=>q.side===attacking&&q.role!=='GK').length;
+  const chosen=own.find(q=>roleOf(q)===COVER&&!done.has(q.id)&&!busy.has(q.id)),spot=point;
+  const c=chosen??(over?own.filter(q=>q!==presser&&!done.has(q.id)&&!busy.has(q.id)&&!manOf(q)).sort((a,b)=>arrivalTime(a,spot)-arrivalTime(b,spot)||a.id.localeCompare(b.id))[0]:undefined);
   if(c){
    cover=c;memory.cover=cover.id;
    // Aggressive doubles on a trigger, while someone else stays goal-side as balance
