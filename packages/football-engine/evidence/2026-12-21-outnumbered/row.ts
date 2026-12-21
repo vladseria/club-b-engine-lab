@@ -33,9 +33,20 @@ if(process.env.OB_PROBE==='1')setPlanProbe(({input,plan,presser,engaged})=>{
  const free=dout.filter(q=>{const j=job(q.id);return j&&(j.purpose==='cover'||j.purpose==='balance'||j.purpose==='screen');}).sort((x,y)=>dist(x)-dist(y))[0];
  const nearer=!!free&&dist(free)<prd-1;
  const third=bd>=32?'3':'';
+ // (second probe) the presser's stance and whether he reads himself covered (practice-defense.ts containMovement: a
+ // team-mate goal-side of the ball along its line to our goal, within 12 m), whether anybody holds the cover role behind
+ // him, and two on one by the jobs: a free man's diagonal cover (the balance, kind 'cover') on a man a team-mate marks
+ const pj=pr?job(pr.id):undefined,gx=def===0?0:L,gl=Math.hypot(gx-c.x,-c.y)||1,ux=(gx-c.x)/gl,uy=-c.y/gl;
+ const covered=!!pr&&dout.some(q=>q.id!==pr.id&&(q.x-c.x)*ux+(q.y-c.y)*uy>1&&dist(q)<12);
+ const coverRole=plan.jobs.some(j=>j.purpose==='cover');
+ const marked=new Set(plan.jobs.filter(j=>j.purpose==='mark'&&j.target).map(j=>j.target));
+ const dbl=plan.jobs.some(j=>j.purpose==='balance'&&j.kind==='cover'&&j.target&&marked.has(j.target));
  for(const key of [`L:${ao.length}v${dout.length}`,`G:${a}v${d}`]){
   pk(`${key}|n`);if(unopp){pk(`${key}|u`);pk(`${key}|u_${why}`);if(nearer){pk(`${key}|u_nearer`);pk(`${key}|u_nearer_${job(free!.id)!.purpose}`);}}
   if(third){pk(`${key}|n3`);if(unopp){pk(`${key}|u3`);pk(`${key}|u3_${why}`);if(nearer)pk(`${key}|u3_nearer`);}}
+  if(pr&&engaged){pk(`${key}|e`);if(pj?.kind==='jockey')pk(`${key}|e_jockey`);if(covered)pk(`${key}|e_covered`);if(pj?.kind==='jockey'&&!covered)pk(`${key}|e_jockey_open`);
+   if(third){pk(`${key}|e3`);if(pj?.kind==='jockey')pk(`${key}|e3_jockey`);if(covered)pk(`${key}|e3_covered`);}}
+  if(coverRole)pk(`${key}|coverRole`);if(dbl)pk(`${key}|dblJob`);if(dbl&&!coverRole)pk(`${key}|dblJob_noCover`);
  }
  if(unopp&&dout.length>ao.length&&probeEx.length<4&&bd>=24)probeEx.push({t:Math.round(input.time*10)/10,L:`${ao.length}v${dout.length}`,G:`${a}v${d}`,carrier:[Math.round(c.x*10)/10,Math.round(c.y*10)/10],press:input.tactics.press,line:input.tactics.line,why,
   men:dout.map(q=>{const j=job(q.id);return [q.role,Math.round(dist(q)*10)/10,j?.purpose??null,j?.kind??null,j?.target?(j.target===c.id?'ball':Math.round(Math.hypot(q.x-(ps.find(p=>p.id===j.target)?.x??q.x),q.y-(ps.find(p=>p.id===j.target)?.y??q.y))*10)/10):null,q.id===presser?'P':''];})});
