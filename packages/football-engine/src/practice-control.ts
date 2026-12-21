@@ -9,12 +9,7 @@ import {bodyScreensBall} from './practice-challenge.js';
 import {controlTouchBudget as touchBudget,cushionedVelocity,touchGap,bodyTurnRate,openBody,turnWithBall,setTolerance} from './practice-reception.js';
 import {strikeStance,fitStrikeToStance,StrikeKind} from './practice-striking.js';
 import {WORLD} from './world.js';
-/** (the corner step, 20 Dec 2026: evidence/2026-12-20-lane-read/CORNER-STEP.md) A man carrying the ball who stands still by
- * a still ball steps round it as a man setting a kick does (steerControl's `repositioning`), instead of having his stance
- * pinned where he stands by the boundary-braking guard. It acts along every line, whenever he is within 0.9 m of one, and in
- * the touch and exposure previews (recoverableTouch, forecastControl). Named for the corner, where the guard pinned him in
- * both directions, the ball just beyond his foot (81 s in a league match, 218 s in Survival). false = as it was (proof build). */
-export const CORNER_STEP=true;
+import {LANE_READ} from './practice-lane-read.js';
 
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
 const difference=(a:number,b:number)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -172,9 +167,14 @@ export function steerControl(p:PracticePlayer,ball:MovingBall,state:TouchControl
  // it. Approach the contact point instead, retaining finite acceleration.
  if(stop.x<.9||stop.x>L-.9||Math.abs(stop.y)>W/2-.9){targetVelocity.x=0;targetVelocity.y=0;}
  // Once both body and ball are slow, an in-bounds step around the ball is
- // different from chasing it over the line. The braking guard must not lock the
- // player out of every useful stance by a still ball: striking, or carrying with CORNER_STEP.
- const repositioning=(preparing||CORNER_STEP)&&speed<.8&&Math.hypot(ball.vx,ball.vy)<.6&&gap<1.2;
+ // different from chasing it over the line. The braking guard must not lock
+ // the player out of every useful striking stance beside a stationary ball.
+ // (the corner deadlock, 20 Dec 2026; lane-read study, lab only: practice-lane-read.ts `cornerStep`) the same for a man carrying
+ // it: standing still by a ball that lies further out than the braking lines in both directions (the corner, the ball at the
+ // byline), the guard pinned his stance to where he stood, the ball out of his foot's reach, and he stood there re-choosing
+ // the carry until a kick or the whistle (an 81 s league spell, 218 s in Survival; LEAGUE-FIX-V2.md). Null in every match
+ // the app plays.
+ const repositioning=(preparing||LANE_READ!==null&&LANE_READ.cornerStep)&&speed<.8&&Math.hypot(ball.vx,ball.vy)<.6&&gap<1.2;
  if(!repositioning){
   if(stop.x<.9){target.x=Math.max(target.x,p.x);}
   if(stop.x>L-.9){target.x=Math.min(target.x,p.x);}

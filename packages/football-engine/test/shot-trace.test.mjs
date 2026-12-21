@@ -2,9 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runMatch,teamApproaches,defensiveApproaches} from '../dist/index.js';
-import {PURSUIT} from '../dist/practice-carry.js';
-import {CAUGHT_WHEN_ABLE} from '../dist/practice-possession.js';
-import {CORNER_STEP} from '../dist/practice-control.js';
 import {advanceFlight} from '../dist/practice-flight.js';
 import {play,clearShot,squareBall} from './constructed-scenes.mjs';
 const fixture=JSON.parse(readFileSync(new URL('./feint-release-scene.json',import.meta.url))).fixture;
@@ -91,10 +88,7 @@ const fixture=JSON.parse(readFileSync(new URL('./feint-release-scene.json',impor
 // The keeper fix (2026-10-19) changed it; searching from 13894, 13900 is the next (evidence/2026-10-19-keeper-fix/repin.mjs).
 // (Lane C, 2026-10-21) Only the goal check below still reads this passage; a goal after an opponent's touch needs a
 // deflection, which no constructed start can promise without a ball already in flight (left for a resume-from-moment input).
-// The league fix (21 Dec 2026, league-fix-release-v3: pursuit, the caught read when able, the corner step) changed it; with
-// the fix on, searching from 13901, 13962 is the next (../evidence/2026-10-19-keeper-fix/repin.mjs shotTrace 13901-14060, run
-// 50701562383). Its proof build (all three constants false) still plays 13900's, so the seed follows the switch.
-fixture.seed=PURSUIT&&CAUGHT_WHEN_ABLE&&CORNER_STEP?13962:13900;fixture.teams[0].lineup[1]='motanescu';Object.assign(fixture.teams[0].tactics,teamApproaches.balanced.settings);Object.assign(fixture.teams[1].tactics,defensiveApproaches.press.tactics);
+fixture.seed=13900;fixture.teams[0].lineup[1]='motanescu';Object.assign(fixture.teams[0].tactics,teamApproaches.balanced.settings);Object.assign(fixture.teams[1].tactics,defensiveApproaches.press.tactics);
 const result=runMatch({fixture,durationSeconds:100}).result;
 
 test('goal events identify the beneficiary even when an opponent made the last touch',()=>{

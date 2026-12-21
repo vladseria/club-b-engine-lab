@@ -5,9 +5,6 @@ import {runMatch,teamApproaches} from '../dist/index.js';
 import {practiceOptions} from '../dist/practice.js';
 import {approachOptions} from '../dist/team-approach.js';
 import {feintReleaseOpening,TAKEON_PRICE} from '../dist/practice-feints.js';
-import {PURSUIT} from '../dist/practice-carry.js';
-import {CAUGHT_WHEN_ABLE} from '../dist/practice-possession.js';
-import {CORNER_STEP} from '../dist/practice-control.js';
 const scene=JSON.parse(readFileSync(new URL('./feint-release-scene.json',import.meta.url)));
 // Styles choose which pass, not whether to pass (2026-09-30): Direct's forward
 // preference no longer lifts the best release above its neutral value, so in
@@ -59,12 +56,7 @@ test('priced, the release is weighed against carrying on as it reads now, not th
 });
 
 test('live take-on can become a pass before its old timeout without skipping the fake, preparation or foot contact',()=>{
- // The league fix (21 Dec 2026, league-fix-release-v3: pursuit, the caught read when able, the corner step) moved the
- // encounter: with the fix on it is Crocodinho's take-on at 6.550 s of seed 2124, released to Golusor at 7.833 s, the first
- // public-lab hit (../evidence/2026-10-19-keeper-fix/repin.mjs takeonGolusor 2120-2279, run 50701562383). The fix's proof
- // build (all three constants false) still plays seed 2119's, so the pin follows the switch.
- const pin=PURSUIT&&CAUGHT_WHEN_ABLE&&CORNER_STEP?{seed:2124,from:6.50,to:6.60}:{seed:2119,from:20.77,to:20.87};
- const fixture=structuredClone(scene.fixture);fixture.seed=pin.seed;fixture.teams[0].lineup[1]='motanescu';Object.assign(fixture.teams[0].tactics,teamApproaches.direct.settings);
+ const fixture=structuredClone(scene.fixture);fixture.seed=2119;fixture.teams[0].lineup[1]='motanescu';Object.assign(fixture.teams[0].tactics,teamApproaches.direct.settings);
  const r=runMatch({fixture,durationSeconds:40}).result;
  // Live restart setups (2026-09-29) changed the seed-2026 passage (Fleasca to
  // Van). The recorded encounter was Crocodinho's take-on at 6.53 s of seed
@@ -116,7 +108,7 @@ test('live take-on can become a pass before its old timeout without skipping the
  // (evidence/2026-10-16-release-3/repin.mjs takeonGolusor from 2114, public lab).
  // The take-on price (2026-10-19, round 4) moved it to seed 2119: Crocodinho's take-on at 20.817 s, released to Golusor at
  // 21.883 s (evidence/2026-10-19-takeon-price/repin.mjs takeonGolusor 2117-2236, public lab).
- const attempt=r.events.find(e=>e.kind==='feint'&&e.actor==='0:crocodinho'&&e.time>pin.from&&e.time<pin.to);assert(attempt,'Recorded encounter still occurs');
+ const attempt=r.events.find(e=>e.kind==='feint'&&e.actor==='0:crocodinho'&&e.time>20.77&&e.time<20.87);assert(attempt,'Recorded encounter still occurs');
  const player=r.players.findIndex(p=>p.id===attempt.actor),prepare=r.choices.find(c=>c.player===player&&c.kind==='prepare'&&c.action&&c.time>attempt.time);
  const pass=r.events.find(e=>e.kind==='pass'&&e.actor===attempt.actor&&e.time>attempt.time);
  assert(prepare&&pass);assert(prepare.time>=attempt.time+.41,'Fake and initial burst must complete');

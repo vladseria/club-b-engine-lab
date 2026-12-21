@@ -4,7 +4,6 @@ import {contact,STEP} from './movement.js';
 import type {MovingBall,MovingPlayer,Vec} from './movement.js';
 import {goalBoundFlight,keeperReach} from './practice-football.js';
 import {WORLD} from './world.js';
-import {WALLS,offTheGlass} from './practice-walls.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const BALL_FLIGHT_ARRIVAL_BASE=WORLD.ball.flight.arrivalBase.v;
 const BALL_FLIGHT_ARRIVAL_MAX=WORLD.ball.flight.arrivalMax.v;
@@ -56,15 +55,11 @@ export function advanceFlight(ball:MovingBall,dt=STEP):MovingBall {
  // Forecasts must integrate the same gravity, drag and bounces as live ticks.
  // One long Euler step otherwise predicts a descending pass still in the air.
  if(dt>STEP+1e-9){for(let left=dt;left>1e-9;left-=STEP)advanceFlight(ball,Math.min(STEP,left));return ball;}
- const x0=ball.x,y0=ball.y,z0=ball.z;
  ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
  const speed=Math.hypot(ball.vx,ball.vy),factor=Math.max(0,speed-PASS_DRAG*dt)/Math.max(.001,speed);
  ball.vx*=factor;ball.vy*=factor;
  ball.z=Math.max(0,ball.z+ball.vz*dt);ball.vz-=BALL_FLIGHT_GRAVITY*dt;
  if(ball.z===0)ball.vz=Math.abs(ball.vz)>BALL_FLIGHT_BOUNCE_ABOVE?-ball.vz*BALL_FLIGHT_BOUNCE_KEEP:0;
- // (walls, practice-walls.ts; Inside the Jar) a ball that went through glass this step comes back off it. No walls in
- // any match without a mode: this line reads null and nothing else changes.
- if(WALLS!==null)offTheGlass(ball,x0,y0,z0,WALLS);
  return ball;
 }
 
