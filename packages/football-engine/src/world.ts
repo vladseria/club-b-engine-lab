@@ -665,7 +665,7 @@ export const WORLD=freeze({
    liftFrom:p(1.2,'m/s','body',['practice-aerial.ts:188'],'... beyond this much fall'),
   },
   challenge:{
-   reach:p(2.2,'m','body',['practice-challenge.ts:116','practice.ts:1480','practice-possession.ts:129'],'a challenge is possible within this of the ball (the challenge choice and practice.ts\' candidates; the caught read counts a man who can go in now from here)','body'),
+   reach:p(2.2,'m','body',['practice-challenge.ts:116','practice.ts:1480','practice-possession.ts:133'],'a challenge is possible within this of the ball (the challenge choice and practice.ts\' candidates; the caught read counts a man who can go in now from here)','body'),
    BEATEN_WINDOW:p(1,'s','body',['practice-challenge.ts:77'],'Regain fixes (2026-10-11): close quarters. A player who loses the ball with an opponent within BEATEN_NEAR m of him taking it within BEATEN_WINDOW s of it leaving his feet (a tackle always counts) is off balance before he can go in ...'),
    BEATEN_NEAR:p(2,'m','body',['practice-challenge.ts:77'],'Regain fixes (2026-10-11): close quarters. A player who loses the ball with an opponent within BEATEN_NEAR m of him taking it within BEATEN_WINDOW s of it leaving his feet (a tackle always counts) is off balance before he can go in ...'),
   },
