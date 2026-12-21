@@ -1,0 +1,59 @@
+// Outnumbered defence (21 Dec 2026, evidence only): the lab row. Played through ../2026-10-21-engine-as-data/run.mjs
+// (--entry ../2026-12-21-outnumbered/row.ts --set ../2026-12-21-outnumbered/set.mjs --revs a=<rev>,b=<rev>), one league
+// match per task (the tiredness calibration's block L: Global's round-7 sides, real squads, the league injuries key, the
+// AI clubs' planned orders). The row adds only the friendly mode of the task's arm (survival, jar, or none for the plain
+// league match) and reads the raw result with read.ts (what the side without the ball does about the man on it, by how
+// many men each side has); it changes nothing in the match. Also, per match: goals, and the longest spell one man had on
+// the ball with spells over 8 / 15 s (the league fix's review's measure).
+import {setCall,setExtra} from '../2026-10-21-engine-as-data/parity';
+import {callFor} from '../2026-11-02-tiredness-calibration/row';
+import {outnumbered} from './read';
+import {setPlanProbe} from '../../src/practice-defending';
+export {init,setDry,play} from '../2026-10-21-engine-as-data/parity';
+
+// (OB_PROBE=1 only: practice-defending.ts PLAN_PROBE, read only) each defence plan made while an outfielder has the ball:
+// is the man on the ball unopposed (nobody of theirs within 5 m), and if so why: nobody is given him ('none'), the man
+// given him holds off at the Press setting's waiting distance ('hold'), or he is engaging but not there yet ('far'); and
+// whether a team-mate on a space job (cover, balance, screen) stands nearer the ball than that man ('nearer'). By the
+// lineups (L) and the men in the play (G), as read.ts keys them. Plans are counted, not timed (one every planning tick).
+const L=48;
+let probe:Record<string,number>={},probeEx:any[]=[];
+const pk=(k:string,v=1)=>{probe[k]=(probe[k]??0)+v;};
+if(process.env.OB_PROBE==='1')setPlanProbe(({input,plan,presser,engaged})=>{
+ const c=input.carrier;if(!c||c.role==='GK'||input.restart)return;
+ const def=input.defending,att=input.attacking,ps=input.players;
+ const dout=ps.filter(p=>p.side===def&&p.role!=='GK'),ao=ps.filter(p=>p.side===att&&p.role!=='GK');
+ const depth=(s:number,x:number)=>s===0?x:L-x,bd=depth(att,c.x);
+ const a=ao.filter(m=>m.id===c.id||depth(att,m.x)>=bd-1).length,d=dout.filter(m=>depth(att,m.x)>bd).length;
+ const dist=(p:{x:number;y:number})=>Math.hypot(p.x-c.x,p.y-c.y);
+ const nearest=Math.min(Infinity,...dout.map(dist)),unopp=nearest>5;
+ const job=(id:string)=>plan.jobs.find(j=>j.player===id);
+ const pr=presser?ps.find(p=>p.id===presser):undefined,prd=pr?dist(pr):Infinity;
+ const why=!pr?'none':!engaged?'hold':'far';
+ const free=dout.filter(q=>{const j=job(q.id);return j&&(j.purpose==='cover'||j.purpose==='balance'||j.purpose==='screen');}).sort((x,y)=>dist(x)-dist(y))[0];
+ const nearer=!!free&&dist(free)<prd-1;
+ const third=bd>=32?'3':'';
+ for(const key of [`L:${ao.length}v${dout.length}`,`G:${a}v${d}`]){
+  pk(`${key}|n`);if(unopp){pk(`${key}|u`);pk(`${key}|u_${why}`);if(nearer){pk(`${key}|u_nearer`);pk(`${key}|u_nearer_${job(free!.id)!.purpose}`);}}
+  if(third){pk(`${key}|n3`);if(unopp){pk(`${key}|u3`);pk(`${key}|u3_${why}`);if(nearer)pk(`${key}|u3_nearer`);}}
+ }
+ if(unopp&&dout.length>ao.length&&probeEx.length<4&&bd>=24)probeEx.push({t:Math.round(input.time*10)/10,L:`${ao.length}v${dout.length}`,G:`${a}v${d}`,carrier:[Math.round(c.x*10)/10,Math.round(c.y*10)/10],press:input.tactics.press,line:input.tactics.line,why,
+  men:dout.map(q=>{const j=job(q.id);return [q.role,Math.round(dist(q)*10)/10,j?.purpose??null,j?.kind??null,j?.target?(j.target===c.id?'ball':Math.round(Math.hypot(q.x-(ps.find(p=>p.id===j.target)?.x??q.x),q.y-(ps.find(p=>p.id===j.target)?.y??q.y))*10)/10):null,q.id===presser?'P':''];})});
+});
+
+setCall((t:any,teams:any[])=>{probe={};probeEx=[];const call=callFor(t,teams)??{};return {...call,...(t.arm==='base'?{}:{mode:t.arm})};});
+const r1=(x:number)=>Math.round(x*10)/10;
+export function read(runs:any[],_teams:any[],t:any){
+ const r=runs[0];
+ if(!r.frames.length)return {arm:t.arm,dry:true};
+ const goals=r.events.filter((e:any)=>e.kind==='goal').map((e:any)=>[r1(e.time),e.side]);
+ let cur:any=null,start=0,last=0,longest=0,o8=0,o15=0;
+ const close=(end:number)=>{if(cur==null)return;const d=end-start;if(d>longest)longest=d;if(d>8)o8++;if(d>15)o15++;};
+ for(const f of r.frames){const o=f.restart?null:(f.ball.owner??null);if(o!==cur){close(f.time);cur=o;start=f.time;}last=f.time;}
+ close(last);
+ const left=r.mode?.kind==='survival'?r.mode.departures.filter((d:any)=>d.status==='gone').length:undefined;
+ const {o,ex}=outnumbered(r);
+ return {arm:t.arm,pair:t.pair,n:t.n,goals,spell:[r1(longest),o8,o15],...(left!==undefined?{left}:{}),o,ex,played:r1(r.played??r.duration),
+  ...(process.env.OB_PROBE==='1'?{probe,probeEx}:{})};
+}
+setExtra(read);

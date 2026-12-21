@@ -1504,5 +1504,12 @@ export function defendOutOfPossession(given:DefendInput):DefendPlan{
  if(presser)plan.presser=presser.id;
  if(cover)plan.coverer=cover.id;
  memory.presserBy=presser?.id;memory.presserOf=carrier?.id;
+ if(PLAN_PROBE!==null)PLAN_PROBE({input,plan,presser:presser?.id,engaged,committed:committed?.id});
  return plan;
 }
+/** (Outnumbered defence, 21 Dec; measurement only, never set in a match the app plays) Every defence plan as it is made:
+ * the input it read, the jobs it gave, who presses and whether he engages (or holds off, the Press setting's waiting
+ * distance). Reads, never changes the match. */
+export interface PlanRead {input:DefendInput;plan:DefendPlan;presser?:string;engaged:boolean;committed?:string}
+export let PLAN_PROBE:null|((r:PlanRead)=>void)=null;
+export function setPlanProbe(f:typeof PLAN_PROBE){PLAN_PROBE=f;}
