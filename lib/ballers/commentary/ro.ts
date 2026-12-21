@@ -213,65 +213,6 @@ export const LINES:Record<string,string[]>={
   '{club} schimbă: {player} intră în locul lui {other}. {reason}',
   'La {club}, {other} lasă locul lui {player}. {reason}',
  ],
- // (Inside the Jar, a friendly mode) a shot that ends in the glass, near or wide; a ball off the glass, when nothing else is said
- chance_glass:[
-  'Ce ocazie! {player} trage de aproape, pe lângă bară, în sticlă!',
-  'Uuuh! {player} avea poarta în față, dar mingea izbește sticla.',
-  'Aproape! {player} șutează, mingea trece pe lângă bară și lovește sticla.',
- ],
- wide_glass:[
-  'Șutul lui {player} se oprește în sticlă.',
-  '{player} încearcă, dar găsește sticla de lângă poartă.',
-  'Pe lângă poartă: șutul lui {player} ajunge în sticlă.',
- ],
- glass:[
-  'Mingea izbește sticla și se întoarce în teren.',
-  'Din sticlă, mingea revine în joc.',
-  'Sticla o trimite înapoi. Se joacă mai departe.',
- ],
- // (Inside the Jar) a pass off the glass on purpose: to a team-mate ({other}), or to himself past his man
- bank_pass:[
-  '{player} joacă mingea în sticlă și o scoate fix la {other}.',
-  'Vede unghiul {player}: prin sticlă, la {other}.',
-  'Pasă din sticlă! {player} îl găsește pe {other} pe lângă om.',
- ],
- bank_self:[
-  '{player} o trimite în sticlă, trece pe lângă omul lui și o ia din nou.',
-  'Ce idee! {player} își dă singur pasă din sticlă.',
-  '{player} se folosește de sticlă și trece singur de omul lui.',
- ],
- // (21 Dec) the same two moments when the ball went off the glass but its man (for a self-pass, he himself) did not have
- // it next: only words whose claim is still true, copied from bank_pass / bank_self and glass above (no line here says it
- // reached him or that he went past his man). A copy pass may give these their own words.
- bank_pass_missed:[
-  'Vede unghiul {player}: prin sticlă, la {other}.',
-  'Mingea izbește sticla și se întoarce în teren.',
-  'Din sticlă, mingea revine în joc.',
-  'Sticla o trimite înapoi. Se joacă mai departe.',
- ],
- bank_self_missed:[
-  'Ce idee! {player} își dă singur pasă din sticlă.',
-  'Mingea izbește sticla și se întoarce în teren.',
-  'Din sticlă, mingea revine în joc.',
-  'Sticla o trimite înapoi. Se joacă mai departe.',
- ],
- // (Survival) a scorer who stays: a keeper never leaves; nor does a side's last outfielder
- stays_keeper:[
-  '{player} a marcat, dar portarii nu ies: rămâne în poartă.',
-  'Gol de portar! {player} rămâne totuși în poartă.',
-  'A marcat chiar portarul, {player}, dar el nu iese de pe teren.',
- ],
- stays_floor:[
-  '{player} a marcat, dar rămâne pe teren: e ultimul jucător de câmp al echipei.',
-  '{player} a marcat, dar nu iese: e singurul jucător de câmp rămas.',
-  'Gol pentru {player}, care rămâne totuși pe teren: fără el, echipa n-ar mai avea jucători de câmp.',
- ],
- // (Survival, a friendly mode) the scorer leaves the pitch for good; {left}: the men his side keeps, keeper included
- leave:[
-  '{player} a marcat, așa că iese de pe teren: {club} rămâne în {left}.',
-  'Golul îl costă pe {player} locul pe teren. {club} joacă de acum în {left}.',
-  '{player} părăsește terenul după gol; {club} rămâne în {left}.',
- ],
  substitution_plain:[
   'Schimbare la {club}: iese {other}, intră {player}.',
   '{club} schimbă: {player} intră în locul lui {other}.',

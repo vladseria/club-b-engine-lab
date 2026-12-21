@@ -8,7 +8,7 @@ import {supabase} from '../supabase';
 import {FORMATIONS, ROLE_NAMES, type Formation} from './league';
 import {NOT_BEFORE} from './subs';
 import {PlanError} from './plans';
-import {slotsOf, type ReplayEvent, type ReplayFrame, type ReplayHeader} from './replay';
+import type {ReplayEvent, ReplayFrame} from './replay';
 import {matchChances} from './chances';
 import type {FrozenSwitch} from './switch-input';
 import {boardApproach} from './approach';
@@ -156,14 +156,12 @@ function heldAfter(t:Exclude<SwitchTrigger,{kind:'always'}>,nb:number,side:0|1,g
 /** Where the switch moved the side's men, from the event itself (`sw.ro`: replay index, new role and lane for every man
  * on the pitch then, whoever he is: a substitute who came on before it included). His place before is his position's
  * in the formation the side played (the frame at the switch maps positions to men). Only real moves. */
-export function switchMoves(e:ReplayEvent,side:0|1,frames:readonly ReplayFrame[],formation:Formation,slots?:ReadonlyMap<number,number>|null):(Move&{i:number})[]{
+export function switchMoves(e:ReplayEvent,side:0|1,frames:readonly ReplayFrame[],formation:Formation):(Move&{i:number})[]{
  if(!e.sw?.ro?.length)return [];
  let at:ReplayFrame|undefined;for(const f of frames){if(f.t>e.t)break;at=f;}
  const out:(Move&{i:number})[]=[];
  for(const [i,role,lane] of e.sw.ro){
-  // (Survival) a frame a man short: the position no longer says the slot; the slot he holds does (slotsOf), when known
-  // (a frame with no men in it, as a test's made-up frames, says nothing about who is short: read as a full frame)
-  const pos=at?.l?at.l.indexOf(i):i,slot=at&&at.p.length>0&&at.p.length<10?slots?.get(i)??-1:pos-side*5;
+  const pos=at?.l?at.l.indexOf(i):i,slot=pos-side*5;
   if(slot<1||slot>4)continue;
   const m=move(String(i),FORMATIONS[formation].slots[slot],roleLabel(role,lane));if(m)out.push({...m,i});
  }
@@ -174,15 +172,14 @@ export function switchMoves(e:ReplayEvent,side:0|1,frames:readonly ReplayFrame[]
  * say the engine had the switch (practice has them; an official match keeps none), so a reason may be given;
  * otherwise a switch that didn't fire just "didn't happen": it may never have reached the engine (the club's switch
  * turned off before the freeze, left out beside moves, no slot map), and no reason is guessed. */
-export function switchNote(sw:PrepSwitch|undefined,side:0|1,events:readonly ReplayEvent[],frames:readonly ReplayFrame[],players:readonly {i:number;short:string;slot?:number;bench?:boolean;side?:0|1}[],formation:Formation,end:number,reached=false,matchClock:MatchClock=OPEN_CLOCK):{made:boolean;t:number|null;text:string}|null{
+export function switchNote(sw:PrepSwitch|undefined,side:0|1,events:readonly ReplayEvent[],frames:readonly ReplayFrame[],players:readonly {i:number;short:string}[],formation:Formation,end:number,reached=false,matchClock:MatchClock=OPEN_CLOCK):{made:boolean;t:number|null;text:string}|null{
  if(!sw)return null;
  const plan=sw.to?.name??'The other plan';
  const e=events.find(x=>x.k==='switch'&&x.s===side);
  if(e){
   // whatever the score: no score to name; it fired from its minute, as planned
   const why=sw.trigger.kind==='always'?`${fromWords(sw.notBefore)}, as planned`:whenWords(sw.trigger).replace(/^if we’re /,'we were ').replace('we were level','it was level');
-  const short=frames.some(f=>f.p.length>0&&f.p.length<10)&&players.every(p=>p.slot!==undefined);
-  const to=(e.sw?.f??formation) as Formation,moves=switchMoves(e,side,frames,formation,short?slotsOf({players:players as unknown as ReplayHeader['players']},events):null);
+  const to=(e.sw?.f??formation) as Formation,moves=switchMoves(e,side,frames,formation);
   const where=e.sw?.f||moves.length?` ${movesLine(moves,to,id=>players.find(p=>p.i===+id)?.short??'a player','past').replace('keeps his place','kept his place')}`:'';
   return {made:true,t:e.t,text:`${shownClock(e.t/1000,matchClock)} Switched to ${plan} (${why}).${where}`};
  }

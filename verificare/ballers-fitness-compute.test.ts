@@ -332,8 +332,14 @@ describe('the live report: one energy reading per man at the end of each match m
   for(const ch of cm.chunks){
    const last=ch.f.at(-1)!;
    expect(last.en).toHaveLength(10);
-   // the engine's frame at that instant (the last one at it, as compact keeps), mapped position by position
-   const ef=[...r.frames].reverse().find(f=>Math.round(f.time*1000)===last.t&&!f.cut)!;
+   // the engine's frame at that instant as compact keeps it, mapped position by position: of the frames at that instant
+   // the last one before the camera cut, if there is one there (the chunk that ends at the half-time whistle reads the
+   // whistle, before the break's rest: lib/ballers/energy-readings.ts). (21 Dec 2026, the league fix) Reading the last
+   // non-cut frame at that instant instead agreed only while the whistle came in open play. When it comes at a dead ball,
+   // the engine draws another frame after the cut at the same instant, with the rest already taken; the league fix's
+   // match here has its whistle at a dead ball (lab run 50716223492: frames 5090 the whistle, 5091 the cut, 5092 after it).
+   const at=r.frames.filter(f=>Math.round(f.time*1000)===last.t),cut=at.findIndex(f=>f.cut);
+   const ef=(cut<0?at:at.slice(0,cut)).filter(f=>!f.cut).at(-1)!;
    const want=ef.players.map(p=>Math.round(p.energy!));
    expect(last.en).toEqual(want);
    // and `l` names the same men the engine's lineup does

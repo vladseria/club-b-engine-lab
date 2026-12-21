@@ -103,7 +103,8 @@ function keeperRun(settings:unknown,lineup:string[],start:()=>TrainingSetup,seed
  // The band is where the setting's stand-off alone moves him: keeperSweepDepth starts with their ball 12 m out
  // (homeTheirsFrom, world.ts:143) and keeperLineDepth, the back-line pull, starts at 24 m (KEEPER_FOLLOW_FROM, world.ts:148).
  for(const f of r.frames)if(!f.restart&&f.control&&r.players.find(p=>p.id===f.control!.owner)?.side===1&&f.ball.x>=12&&f.ball.x<=24&&f.players[gk].duty!=='sweep')at.push(f.players[gk].x);
- return {at,sweeps:r.frames.filter(f=>f.players[gk]?.duty==='sweep').length};
+ let spells=0,on=false;for(const f of r.frames){const sw=f.players[gk]?.duty==='sweep';if(sw&&!on)spells++;on=sw;}
+ return {at,sweeps:r.frames.filter(f=>f.players[gk]?.duty==='sweep').length,spells};
 }
 /** Per seed: his mean depth over the depth starts' frames, total sweep frames over the sweep starts; then each one's mean
  * and spread (standard deviation across the seeds). */
@@ -116,6 +117,24 @@ function keeperRead(settings:unknown,lineup=LINEUP,sweepStarts:(()=>TrainingSetu
  const stat=(xs:number[])=>{const m=xs.reduce((a,b)=>a+b,0)/xs.length;return {mean:m,spread:Math.sqrt(xs.reduce((a,b)=>a+(b-m)**2,0)/(xs.length-1))};};
  return {depth:stat(per.map(p=>p.depth)),sweeps:stat(per.map(p=>p.sweeps)),per};
 }
+// (21 Dec 2026, the league fix: pursuit, the caught read when able and the corner step) How often he comes for a ball in
+// behind, read where his reach decides it: the six starts that begin in our half (their runner level with or past our last
+// defender), 32 seeds, each sweep a separate spell on the 'sweep' duty. Sweeper against Line is paired by seed (the same
+// starts, the same seed) and judged on average: the mean paired difference must clear its own 95% band. The old bar (the
+// gap between the two means larger than the seed-to-seed spread of either, over four seeds) asked for a separation most
+// single seeds showed. With the league fix the sweeper still comes more often, but by about half as much, and most seeds
+// have no sweep for either in ten seconds, so four seeds could no longer see it. On the public lab (lab run 50716223492,
+// evidence/2026-12-20-lane-read app-study.ts, on lane-read-study), these six starts at 32 seeds:
+//  - before: Sweeper +0.84 sweeps a seed (±0.32);
+//  - with the fix: +0.44 (±0.25).
+// Over 48 whole matches of these two sides:
+//  - before: 3.3 against 4.9 sweeps a match (+48%);
+//  - with the fix: 3.7 against 4.4 (+22%).
+// The depth he stands at is untouched (+1.7 m in both).
+const SWEEP_SEEDS=Array.from({length:32},(_,i)=>i+1);
+function sweepRead(settings:unknown){return SWEEP_SEEDS.map(seed=>DEPTH_STARTS.reduce((n,s)=>n+keeperRun(settings,LINEUP,s,seed).spells,0));}
+const mean=(xs:number[])=>xs.reduce((a,b)=>a+b,0)/xs.length;
+const band=(xs:number[])=>{const m=mean(xs);return 1.96*Math.sqrt(xs.reduce((a,b)=>a+(b-m)**2,0)/(xs.length-1))/Math.sqrt(xs.length);};
 /** a is above b by more than the run-to-run spread of either. */
 const clearlyAbove=(a:{mean:number;spread:number},b:{mean:number;spread:number})=>a.mean-b.mean>Math.max(a.spread,b.spread);
 const said=(x:{mean:number;spread:number})=>`${x.mean.toFixed(2)} (spread ${x.spread.toFixed(2)})`;
@@ -137,7 +156,9 @@ describe('match settings: the keeper',()=>{
   process.stdout.write(`\nstay-at-home keeper, metres off his line: line ${said(line.depth)}, sweeper ${said(sweeper.depth)}; sweep frames: line ${said(line.sweeps)}, sweeper ${said(sweeper.sweeps)}\n`);
   expect(line.per.every(p=>p.frames>0)&&sweeper.per.every(p=>p.frames>0),'the depth starts give frames to read').toBe(true);
   expect(clearlyAbove(sweeper.depth,line.depth),'stands higher').toBe(true);
-  expect(clearlyAbove(sweeper.sweeps,line.sweeps),'sweeps more').toBe(true);
+  const lineSweeps=sweepRead({keeper:'line'}),sweeperSweeps=sweepRead({keeper:'sweeper'}),more=sweeperSweeps.map((v,i)=>v-lineSweeps[i]);
+  process.stdout.write(`sweeps over the six starts in our half, 32 seeds: line ${mean(lineSweeps).toFixed(2)}, sweeper ${mean(sweeperSweeps).toFixed(2)}; sweeper more by ${mean(more).toFixed(2)} (95% band ${band(more).toFixed(2)})\n`);
+  expect(mean(more)>band(more),'sweeps more').toBe(true);
  },600000);
  it('Stay on line keeps a born sweeper deeper',()=>{
   const usual=keeperRead(undefined,LIBERO_LINEUP,[]),line=keeperRead({keeper:'line'},LIBERO_LINEUP,[]);

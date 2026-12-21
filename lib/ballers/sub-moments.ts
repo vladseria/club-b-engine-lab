@@ -91,8 +91,7 @@ export function subTiming(m:SubMoment,rate=1){
 export interface SubBoardRow {color:string;code:string;off:{no:number;name:string};on:{no:number;name:string}}
 export interface SubBoard {key:string;at:number;along:'mid'|'lo'|'hi';rows:SubBoardRow[];
  /** The stoppage on the clock the match shows (lib/ballers/match-clock.ts), as the board prints it. */ label:string}
-export interface PitchSub {hold:{pos:number;player:number}[];ghosts:{player:number;x:number;y:number;alpha:number;
- /** (Survival, a friendly mode) a scorer leaving through the colosseum's gate (leave-moments.ts), not a man taken off. */ leave?:boolean}[];arrive:{pos:number;x:number;y:number;k:number}[];fresh:number[];board:SubBoard|null}
+export interface PitchSub {hold:{pos:number;player:number}[];ghosts:{player:number;x:number;y:number;alpha:number}[];arrive:{pos:number;x:number;y:number;k:number}[];fresh:number[];board:SubBoard|null}
 
 /** Where on the bench touchline the board stands (engine x): halfway, where the fourth official is, unless something
  * to watch lies under it there; then the end that keeps clearest of it. */

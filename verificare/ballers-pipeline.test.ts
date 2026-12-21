@@ -246,25 +246,4 @@ describe('compute route (sync mode, Supabase mocked)',()=>{
    expect(JSON.stringify(calls)).not.toContain(secret);
   }finally{globalThis.fetch=real;}
  });
- // Friendlies (supabase/migrations/20261216120000_ballers_friendlies.sql): the third kind has its own two signature
- // purposes and its own doors; a league signature never opens it. The claim answers "done", so nothing is computed.
- it('a friendly dispatch: its own signature, its own claim door',async()=>{
-  const {createHmac}=await import('node:crypto');
-  const secret='s'.repeat(40),match='11111111-2222-4333-8444-666666666666';
-  process.env.BALLERS_COMPUTE_SECRET=secret;process.env.NEXT_PUBLIC_SUPABASE_URL='https://db.example';process.env.NEXT_PUBLIC_SUPABASE_KEY='pk';
-  const calls:{name:string;body:Record<string,unknown>}[]=[];
-  const real=globalThis.fetch;
-  globalThis.fetch=(async(url:string,init:{body:string})=>{calls.push({name:url.split('/').pop()!,body:JSON.parse(init.body)});
-   return new Response(JSON.stringify({ok:false,reason:'done'}));}) as typeof fetch;
-  try{
-   const {POST}=await import('../app/api/ballers/compute/route');
-   const ts=Math.floor(Date.now()/1000),sig=(p:string)=>createHmac('sha256',secret).update(`${p}:${match}:${ts}`).digest('hex');
-   const league=await POST(new Request('http://x',{method:'POST',body:JSON.stringify({match,ts,kind:'friendly',sig:sig('dispatch'),mode:'sync'})}));
-   expect(league.status).toBe(403);expect(calls).toHaveLength(0);
-   const ok=await POST(new Request('http://x',{method:'POST',body:JSON.stringify({match,ts,kind:'friendly',sig:sig('friendly-dispatch'),mode:'sync'})}));
-   expect((await ok.json()).outcome).toBe('not_claimed');
-   expect(calls.map(c=>c.name)).toEqual(['ballers_friendly_claim']);
-   expect(calls[0].body.p_sig).toBe(sig('friendly-claim'));
-  }finally{globalThis.fetch=real;}
- });
 });

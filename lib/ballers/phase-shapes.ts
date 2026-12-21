@@ -13,7 +13,7 @@
 // - Copy rule (RISKS T3): pictures are averages of short spells: "on average
 //   while…", never that a phase "lasts".
 import {PHASES,PITCH_LENGTH,phaseLabels,type Phase} from './phase';
-import {slotsOf,type ReplayEvent,type ReplayFrame,type ReplayHeader} from './replay';
+import type {ReplayEvent,ReplayFrame,ReplayHeader} from './replay';
 
 /** Bump when the shape of what is cached (or how it is computed) changes. */
 export const PHASE_SHAPES_VERSION=1;
@@ -41,16 +41,9 @@ export function phaseShapes(tl:{header:ReplayHeader;frames:readonly ReplayFrame[
  const ids=header.players.map(p=>p.id);
  const mx=(x:number)=>side===0?x:pitchLength-x,my=(y:number)=>side===0?y:-y;
  const per=Object.fromEntries(PHASES.map(p=>[p,{seconds:0,slots:[0,1,2,3,4].map(()=>acc()),who:[0,1,2,3,4].map(()=>({} as Record<string,number>)),ball:acc()}])) as Record<Phase,{seconds:number;slots:Acc[];who:Record<string,number>[];ball:Acc}>;
- // (Survival) a frame that is not the plain ten: each man of the side by who he is and the slot he holds (slotsOf)
- const slots=frames.some(f=>f.p.length!==10)?slotsOf(header,events):null;
  for(let i=0;i+1<frames.length;i++){
   const f=frames[i],dt=(frames[i+1].t-f.t)/1000;if(!(dt>0))continue;
   const bucket=per[labels[i]];bucket.seconds+=dt;
-  if(slots&&f.p.length!==10){
-   f.l?.forEach((pi,pos)=>{const k=slots.get(pi),p=f.p[pos];if(header.players[pi]?.side!==side||k===undefined||k<0||k>4||!p)return;
-    add(bucket.slots[k],mx(p[0]/100),my(p[1]/100),dt);const id=ids[pi];if(id)bucket.who[k][id]=(bucket.who[k][id]??0)+dt;});
-   add(bucket.ball,mx(f.b[0]/100),my(f.b[1]/100),dt);continue;
-  }
   for(let k=0;k<5;k++){
    const pos=side*5+k,p=f.p[pos];if(!p)continue;
    add(bucket.slots[k],mx(p[0]/100),my(p[1]/100),dt);

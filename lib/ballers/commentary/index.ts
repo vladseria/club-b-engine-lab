@@ -54,7 +54,7 @@ export function slotsFor(x:Incident,header:Header):Record<string,string|undefine
   :x.kind==='switch'&&x.facts.sub?SWITCH_REASON[x.facts.sub]:undefined;
  const style=x.kind==='switch'&&x.facts.style?SWITCH_STYLE[x.facts.style]:undefined,shape=x.kind==='switch'?x.facts.shape:undefined;
  return {player:name(x.actors[0]),other:name(x.actors[1]),club,opp,home:header.teams[0].name,away:header.teams[1].name,score:`${x.score[0]}–${x.score[1]}`,min:minOf(x),reason:reason||undefined,style:style||undefined,shape:shape||undefined,
-  passes:x.facts.passes!==undefined?PASS_COUNT[x.facts.passes]??(x.facts.passes>=7?'multe':undefined):undefined,secs:x.facts.surge!==undefined?secondsWords(x.facts.surge):undefined,left:x.facts.left!==undefined?String(x.facts.left):undefined};
+  passes:x.facts.passes!==undefined?PASS_COUNT[x.facts.passes]??(x.facts.passes>=7?'multe':undefined):undefined,secs:x.facts.surge!==undefined?secondsWords(x.facts.surge):undefined};
 }
 /** The template key for an incident. */
 export function lineKey(x:Incident):string{
@@ -73,11 +73,6 @@ export function lineKey(x:Incident):string{
   // (styles) a Short side's one-touch move: one that made a shot, a long one, an ordinary one; a Counter surge's end
   case 'one_touch':return x.facts.shot?'one_touch_chance':(x.facts.passes??0)>=5?'one_touch_long':'one_touch';
   case 'surge':return x.facts.outcome==='shot'?'surge_shot':'surge_lost';
-  // (Inside the Jar) a shot that ended in the glass; (Survival) a scorer who stays, by why
-  case 'chance':case 'wide':return x.facts.glass?`${x.kind}_glass`:x.kind;
-  case 'stays':return x.facts.why==='keeper'?'stays_keeper':'stays_floor';
-  // (21 Dec) the lines that say the ball reached its man only when it did (the incident's `found`)
-  case 'bank':return (x.facts.self?'bank_self':'bank_pass')+(x.facts.found?'':'_missed');
   default:return x.kind;
  }
 }
