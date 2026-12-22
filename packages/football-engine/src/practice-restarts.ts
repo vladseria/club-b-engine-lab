@@ -7,12 +7,10 @@ import {controlReleaseAvailable} from './practice-control.js';
 import type {RestartRoutine,RestartLive} from './practice-restart-live.js';
 import {WORLD} from './world.js';
 import {DROP_DISTANCE} from './practice-injuries.js';
-import {SPLIT,inside as inZone} from './practice-split.js';
 /** 'dropBall' (showcase injuries only, practice-injuries.ts): the referee stopped play for an injury (Law 8). */
 export type RestartKind='kickoff'|'throw'|'goalKick'|'corner'|'freeKick'|'indirect'|'penalty'|'dropBall';
 export interface RestartInfo {kind:RestartKind;side:Side;spot:Vec;taker:string;phase:'gather'|'ready'}
 export interface Restart extends RestartInfo {organized?:boolean;ready:number;legalSince:number|null;positions:Record<string,Vec>;
- /** (the pitch split) the stall guard let it go with a man not set (counted once). */ splitHeld?:boolean;
  /** Live setup (coordinated policy): the routine's slots/posts and the latest plan. */
  routine?:RestartRoutine;live?:RestartLive|null;readyAt?:number;
  /** A manager's routine is in use (its plan id). */
@@ -329,8 +327,7 @@ function readyCheck(restart:ReadyScene,players:PracticePlayer[],relaxed:boolean)
    const reach=(restart.routine?.slots[p.id]?.leash??0)+2.5;
    return (p.side===side||distance(p,spot)>=WORLD.laws.restart.distance.v)&&(relaxed||!aim||distance(p,aim)<reach);
   }
-  // (the pitch split, practice-split.ts) at a kick-off after the quake each man is set in his own half, wherever it is
-  if(kind==='kickoff')return (SPLIT!==null?inZone(SPLIT,p):depth(p.side,p.x)<=(L/2))&&(p.side===side||distance(p,spot)>=WORLD.laws.restart.distance.v);
+  if(kind==='kickoff')return depth(p.side,p.x)<=(L/2)&&(p.side===side||distance(p,spot)>=WORLD.laws.restart.distance.v);
   // a dropped ball: everyone but the man it is dropped for, of both teams, at Law 8's distance
   if(kind==='dropBall')return distance(p,spot)>=DROP_DISTANCE;
   if(kind==='penalty'){

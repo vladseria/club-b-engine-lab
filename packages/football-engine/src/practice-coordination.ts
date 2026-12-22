@@ -34,7 +34,6 @@ import {flightSamples,flightMeeting,expectedPassFlight} from './practice-flight.
 import {defendOutOfPossession,offGoalLine,REGROUP_BEHIND} from './practice-defending.js';
 import type {DefendMemory} from './practice-defending.js';
 import {WORLD} from './world.js';
-import {SPLIT,reachable} from './practice-split.js';
 export {REGROUP_BEHIND};
 
 export type JobPurpose='break'|'playbook'|'shape'|'balance'|'zone'|'press'|'screen'|'counter-press'|'counter-screen'|'trap'|'trap-screen'|'cover'|'mark'|'receive'|'collect'|'second-ball'|'join'|'outlet'|'give-and-go'|'depth'|'link'|'overlap'|'near-post'|'far-post'|'cutback'|'build-up'|'counter-cover'|'last-man'|'width'|'drop'|'pivot'|'third-man'|'shoulder'|'wall'|'spot'|'back-post'|'edge'|'ball';
@@ -404,11 +403,7 @@ export function coordinateFlight(players:PracticePlayer[],ball:MovingBall,side:S
  }
  for(const team of [0,1] as const){
   if(flight.hunters.some(id=>players.find(p=>p.id===id)?.side===team))continue;
-  let pool=players.filter(p=>p.side===team&&p.role!=='GK'&&!unavailable.has(p.id));
-  // (the pitch split, practice-split.ts) a ball coming to rest where no outfielder of his side may go is the keeper's,
-  // if it is in his half: nobody else of his side can ever reach it
-  if(SPLIT!==null&&!pool.some(p=>reachable(SPLIT!,p.id,stop.x))){const k=players.find(p=>p.side===team&&p.role==='GK'&&!unavailable.has(p.id)&&reachable(SPLIT!,p.id,stop.x));if(k)pool=[k];}
-  const candidates=pool
+  const candidates=players.filter(p=>p.side===team&&p.role!=='GK'&&!unavailable.has(p.id))
    .map(p=>({p,score:arrivalTime(p,stop)-(previous?.hunters.includes(p.id)?.25:0)})).sort((a,b)=>a.score-b.score||a.p.id.localeCompare(b.p.id));
   // the defence's reads of a ball rolling to a stop (practice-defending chooses among them)
   if(team!==side&&!flight.defenders?.length)flight.defenders=candidates.map(c=>({id:c.p.id,point:stop,score:arrivalTime(c.p,stop)}));
