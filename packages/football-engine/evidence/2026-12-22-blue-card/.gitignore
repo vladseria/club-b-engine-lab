@@ -2,3 +2,4 @@ results/.bundle.*
 results/.rev-*
 results/replays-*
 results/laptop*.jsonl
+results/blue.jsonl
