@@ -60,5 +60,6 @@ export function readPenalty(k:PenaltyKeeper,p:PenaltyTaker,plan:PenaltyPlan,rand
  * the other side of his body, `at`), only his trailing legs. */
 export function penaltyEdge(k:PenaltyKeeper,dive:PenaltyDive,at:number,crossing:number):KeeperEdge{
  if(dive&&(crossing-at)*dive<0)return {reactionCut:-1,reachAdd:K.TRAILING.v-WORLD.keeper.reach.base.v};
- return keeperEdge(0,0,k.skills.keeping);
+ const ordinary=keeperEdge(0,0,k.skills.keeping);
+ return dive?{reactionCut:ordinary.reactionCut,reachAdd:K.HANDS.v+(k.skills.keeping-K.HANDS_TYPICAL.v)*K.HANDS_PER.v}:ordinary;
 }
