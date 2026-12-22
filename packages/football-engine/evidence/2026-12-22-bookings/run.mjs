@@ -18,7 +18,7 @@ if(!isMainThread){
  const argv=process.argv.slice(2),arg=(k,d)=>{const i=argv.indexOf(`--${k}`);return i>=0?argv[i+1]:d;};
  const {tasks}=await import('./tasks.mjs');
  const label=arg('label','count'),only=arg('only')?new RegExp(arg('only')):null,outDir=path.join(here,'results');mkdirSync(outDir,{recursive:true});
- const todo=shardTasks(tasks().filter(t=>!only||only.test(t.id))),plays=todo.reduce((n,t)=>n+t.plays.length,0);
+ const todo=shardTasks(tasks().filter(t=>(!only||only.test(t.id))&&(!argv.includes('--clash')||t.clash))),plays=todo.reduce((n,t)=>n+t.plays.length,0);
  const local=!process.env.SHARD_TOTAL;if(local&&(plays>4||!(Number(process.env.MATCHES)>=plays)))throw Error(`${plays} matches: at most 4 here, declared in MATCHES; the rest on the public lab`);
  const bundles=await bundleRevs({entry:path.join(here,'row.ts'),revs:parseRevs(arg('revs')),outDir,tag:'bookings'});
  const workers=local?1:simWorkers(4);let failed=0,done=0;console.log(`${label}${shardNote()}: ${todo.length} tasks, ${plays} plays, ${workers} workers`);

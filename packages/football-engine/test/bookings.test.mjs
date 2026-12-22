@@ -52,15 +52,19 @@ test('the key: checked, matches only, plain matches only, kept only when given',
  assert.throws(()=>createSimulationRequest({kind:'training',fixture,setup:createTrainingSetup('middle'),bookings:{v:1}}),/plain matches/);
 });
 test('the match with the book is the match without it, and every foul on a man is in it',()=>{
- // Reckless men, so that a short match has fouls. If this fails, the book reaches the football.
- const fixture=withBench(6);
+ // Reckless men, so that short matches have fouls (which ones differs by platform). If this fails, the book reaches the football.
+ let seen=0;
+ for(const seed of [1,6]){
+ const fixture=withBench(seed);
  for(const t of fixture.teams)for(const p of t.squad){p.skills.defending=2;Object.assign(p.traits,{discipline:0,engagement:1,frustration:1});}
  const run={fixture,durationSeconds:180};
  const base=runMatch(run).result,{bookings,...rest}=runMatch({...run,bookings:{v:1}}).result;
  assert(!('bookings' in base));
  assert.deepEqual(rest,base,'every frame, event and choice');
  const fouls=base.events.filter(e=>e.kind==='foul'&&e.target);
- assert.ok(fouls.length>=2,`${fouls.length} fouls`);
+ seen+=fouls.length;
  assert.deepEqual(bookings.map(b=>[b.time,b.fouler,b.victim]),fouls.map(e=>[e.time,e.actor,e.target]));
  for(const b of bookings.filter(b=>b.kind==='tackle'))assert.equal(b.speed,fouls.find(e=>e.time===b.time).challengeContact.closingSpeed);
+ }
+ assert.ok(seen>=1,'no foul in either match: the check saw nothing');
 });

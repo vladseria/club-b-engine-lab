@@ -11,9 +11,13 @@ const setup={12:{},13:{}};
 for(const g of games)for(const s of g.input.sides)setup[g.round][s.club.code]=s;
 export const CLUBS=Object.keys(setup[12]).sort();
 export const PAIRS=CLUBS.flatMap(h=>CLUBS.filter(a=>a!==h).map(a=>[h,a]));
+// The recorded orders are numbered per match, so two clubs from different matches can share an id, which the engine
+// refuses: then the away side's get a prefix. (The first lab run lost those 356 tasks; run.mjs --clash plays only them.)
+const ids=s=>(s.substitutions??[]).map(o=>o.id);
+const apart=(h,a)=>ids(h).some(x=>ids(a).includes(x))?{clash:true,sides:[h,{...a,substitutions:a.substitutions.map(o=>({...o,id:'away-'+o.id}))}]}:{sides:[h,a]};
 export function tasks(){
  const league=(n,pi)=>{const [h,a]=PAIRS[pi],round=n%2?13:12,seed=(Math.imul(n*1000+pi+1,2654435761)^0x5bd1e995)>>>0;
-  return {pair:`${h}-${a}`,n,seed,kickoff:(pi+n)%2,sides:[setup[round][h],setup[round][a]],
+  return {pair:`${h}-${a}`,n,seed,kickoff:(pi+n)%2,...apart(setup[round][h],setup[round][a]),
    // the league's own injuries key (private.ballers_showcase_config 'league'), without ages
    injuries:{on:true,salt:Math.imul(seed,1597334677)>>>0,scale:.47,strength:.15}};};
  const all=(ns,f)=>ns.flatMap(n=>PAIRS.map((_,pi)=>f(league(n,pi),pi)));
