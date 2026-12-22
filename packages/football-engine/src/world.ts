@@ -465,16 +465,6 @@ export const WORLD=freeze({
    technique:p(.064,'rad','body',['practice-set-pieces.ts:98'],'... plus this times (1 - technique)'),
    tired:p(.012,'rad','body',['practice-set-pieces.ts:98'],'... plus this times tiredness'),
   },
-  penalty:{
-   finishing:p(.45,'x','body',['practice-penalty.ts'],'(penalties, 2026-12-22) technique from the spot, 0..1: this share of finishing'),
-   setPieces:p(.4,'x','body',['practice-penalty.ts'],'... this share of set pieces'),
-   control:p(.15,'x','body',['practice-penalty.ts'],'... and this share of control'),
-   base:p(.018,'rad','body',['practice-penalty.ts'],'a penalty\'s angular error (standard deviation): base (a still ball, nobody near him)'),
-   technique:p(.1,'rad','body',['practice-penalty.ts'],'... plus this times (1 - technique)'),
-   nerve:p(.05,'rad','body',['practice-penalty.ts'],'... plus this times (the typical composure - his): a man who keeps his head errs less'),
-   tired:p(.015,'rad','body',['practice-penalty.ts'],'... plus this times tiredness (as an ordinary shot)'),
-   min:p(.018,'rad','body',['practice-penalty.ts'],'... never under this'),
-  },
   aerial:{
    incomingFrom:p(5,'m/s','body',['practice-aerial.ts:168'],'a header or volley gets harder with an incoming ball faster than this'),
    incomingSpan:p(22,'m/s','body',['practice-aerial.ts:168'],'... by 1 per this much more'),
@@ -956,19 +946,6 @@ export const WORLD=freeze({
    KEEPER_DROP:p(.6,'s','body',['practice-keeper.ts:161'],'Keeper fix (2026-10-19): "if we lose the ball now, how out of position am I". The keeper position study (evidence/2026-10-19-keeper-position) found him offering a pass outside his posts near his own goal (a loss there scored 17.8% with ...'),
    KEEPER_SPRINT:p(.9,'x','body',['practice-keeper.ts:161'],'Keeper fix (2026-10-19): "if we lose the ball now, how out of position am I". The keeper position study (evidence/2026-10-19-keeper-position) found him offering a pass outside his posts near his own goal (a loss there scored 17.8% with ...'),
   },
-  penalty:{
-   LEAD:p(.18,'s','body',['practice-penalty.ts'],'(penalties, 2026-12-22) a keeper who has picked a side pushes off this long before the strike (a foot still on his line)'),
-   DIVE_FOR:p(.6,'s','body',['practice-penalty.ts'],'... and his dive carries him this long after it (as an ordinary dive)'),
-   HANDS:p(-.22,'m','body',['practice-penalty.ts'],'... his hands on the side he dives: this on top of his ordinary reach (less: a man already falling cannot also spread himself; his reaction is the ordinary one, never a set keeper\'s)'),
-   HANDS_PER:p(.04,'m','body',['practice-penalty.ts'],'... plus this per point of keeping above HANDS_TYPICAL (less below it)'),
-   HANDS_TYPICAL:p(8,'skill','body',['practice-penalty.ts'],'... a typical league keeper'),
-   TRAILING:p(.4,'m','body',['practice-penalty.ts'],'... his reach for a ball that goes behind his dive: his trailing legs, no hands'),
-   STAY:p(.12,'x','body',['practice-penalty.ts'],'he stays up when his hunch about the side is weaker than this (his hunch: what the run-up tells him, plus a guess of spread 1)'),
-   TELL:p(.02,'x','body',['practice-penalty.ts'],'what the run-up tells him about a kick right at the post: this'),
-   TELL_EYE:p(.4,'x','body',['practice-penalty.ts'],'... plus this times his eye for it (the mean of his reading and keeping, 0..1)'),
-   TELL_HIDE:p(.3,'x','body',['practice-penalty.ts'],'... less this times how well the taker hides it (the mean of his set pieces and composure, 0..1)'),
-   TELL_MAX:p(.6,'x','body',['practice-penalty.ts'],'... never more than this: it is mostly a guess'),
-  },
   edge:{
    NO_EDGE:{
     reactionCut:p(0,'s','body',['practice-football.ts:134'],'no edge: nothing off his reaction, nothing added to his reach'),
@@ -1322,14 +1299,6 @@ export const WORLD=freeze({
   lesson:{
    PASS_OPENING_SECONDS:p(1.1,'s','free',['practice-lesson.ts:16'],'a lesson\'s drawn pass is still developing (not dropped for a safe option) for this long after it starts'),
    IDEA_PREFERENCE_CAP:p(.2,'A','free',['practice-lesson.ts:23'],'The most an idea may lift a ball carrier\'s option above its ordinary score (score units, after the accent). An idea breaks near-ties toward the drawn pass/carry but never overrides a clearly better choice: uncapped, the drawn through ...'),
-  },
-  penalty:{
-   MIDDLE:p(.05,'p','free',['practice-penalty.ts'],'(penalties, 2026-12-22) a penalty taker goes for the middle of the goal this often'),
-   MIDDLE_DARING:p(.12,'p','free',['practice-penalty.ts'],'... plus this times how daring he is (practice-perception daring)'),
-   MIDDLE_WIDE:p(.5,'m','free',['practice-penalty.ts'],'... and then puts it within this of the centre'),
-   MARGIN_MIN:p(1,'x','free',['practice-penalty.ts'],'(penalties) his margin inside the post, in his own usual misses at that distance: at his greediest'),
-   MARGIN_MAX:p(2.4,'x','free',['practice-penalty.ts'],'... and at his most careful (drawn between the two each kick)'),
-   NEAREST:p(1.1,'m','free',['practice-penalty.ts'],'... but a kick to a side goes at least this far from the centre'),
   },
   setPieces:{
    SHOT_OPTION_QUALITY:p(.015,'x','free',['practice-set-pieces.ts:52'],'Below this read a direct free kick is not offered as a shot at all.'),
