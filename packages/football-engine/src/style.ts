@@ -464,7 +464,7 @@ export interface FreeKickOption{callsShort:Effect<boolean>;callsDelivery:Effect<
 const freeKickOption=(o:{callsShort:boolean;callsDelivery:boolean;callsRoutine:boolean;shotCost:number}):FreeKickOption=>({
  callsShort:{v:o.callsShort,unit:'flag',kind:'optionCreditByFeature',at:['practice-set-pieces.ts:141','practice-set-pieces.ts:142','practice-restart-live.ts:174'],says:'Short: the taker leans to a short ball; the routine offers a short man at another angle'},
  callsDelivery:{v:o.callsDelivery,unit:'flag',kind:'optionCreditByFeature',at:['practice-set-pieces.ts:141','practice-set-pieces.ts:142','practice-restarts.ts:102','practice-restarts.ts:346'],says:'Into the box: the taker leans to a delivery; the routine sets men in the box and waits for them'},
- callsRoutine:{v:o.callsRoutine,unit:'flag',kind:'arrangementConstraint',at:['practice.ts:1418','practice-restarts.ts:94','practice-restart-live.ts:173'],says:'a called routine is laid out in their half (the edge man waits for the knock-down)'},
+ callsRoutine:{v:o.callsRoutine,unit:'flag',kind:'arrangementConstraint',at:['practice.ts:1515','practice-restarts.ts:94','practice-restart-live.ts:173'],says:'a called routine is laid out in their half (the edge man waits for the knock-down)'},
  shotCost:{v:o.shotCost,unit:'A',kind:'situationalOptionCost',at:['practice-set-pieces.ts:149'],says:'a direct shot costs this under the call'},
 });
 /** Free kicks. Values exactly as the code had them at b107e7b2. */
