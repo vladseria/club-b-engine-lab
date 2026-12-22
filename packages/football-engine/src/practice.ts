@@ -70,6 +70,8 @@ import {loftPass,loftOptions,strikeLoftPass,LoftPass,ReceivingSpace} from './pra
 import {advanceFlight,flightSamples,flightMeeting,flightContact,compareFlightContacts} from './practice-flight.js';
 import {Restart,RestartKind,RestartInfo,restartPositions,restartPlayersReady,restartBlockers,restartLabels,restartKickPosition,routineRelaxed,ROUTINE_SETUP_CAP,ROUTINE_SETTLE_EVERY} from './practice-restarts.js';
 import {liveRestart,restartRoutine,authoredRoutine,planLiveRestart,restartHold,restartOptions,settleRestart,SET_PIECE_HOLD,restartRadius} from './practice-restart-live.js';
+import {planPenalty,readPenalty,penaltyEdge,PENALTY_LEAD,PENALTY_DIVE_FOR} from './practice-penalty.js';
+import type {PenaltyPlan,PenaltyDive} from './practice-penalty.js';
 import {chooseFreeKickTaker,choosePenaltyTaker,freeKickOptions,setPiecePlayer,strikeFreeKick,DirectFreeKickPlan} from './practice-set-pieces.js';
 import {createOffsideAwareness,perceivedOffside,runReleaseAllowance,ReleaseCue} from './practice-awareness.js';
 import {feintOptions,feintDuration,finishFeint,feintReleaseOpening,feintFoolChance,FOOLED_FOR,FAKE_TIME,FeintMemory} from './practice-feints.js';
@@ -174,7 +176,7 @@ export type Incident='start'|'pass'|'clearance'|'receive'|'turnover'|'tackle'|'f
  * heuristic, not xG; it is present only for ordinary foot strikes. */
 /** One Counter surge: the side, the second it won the ball (its transition) and the first tick it played the surge. */
 export interface SurgeRecord {side:Side;regain:number;start:number}
-export interface PracticeEvent {/** (Inside the Jar) a pass played off the glass on purpose, to a team-mate or to himself past his man, that met the glass before any man touched it (21 Dec: GLASS-PASS.md; before, every pass struck for the glass). */bank?:'pass'|'self';/** (Inside the Jar, 21 Dec) a pass struck for the glass, whether or not it met it. */bankTry?:'pass'|'self';substitution?:SubstitutionRecord;switch?:SwitchRecord;/** (headcount windows, opt-in) a `headcount` event: a man comes on or goes off for a window (practice-headcount.ts); (friendly modes) or leaves for good (practice-departures.ts DepartureMark). */headcount?:HeadcountMark|DepartureMark;/** (cards, opt-in) a `card` event: a card fires and its window opens, or its window closes (practice-cards.ts). */card?:CardMark;/** (cards, opt-in) a `cardMoment` event: one visible thing a card does (practice-cards.ts CardMomentKind). */cardMoment?:CardMomentMark;/** (player match-states, opt-in) a `state` event: which state begins or ends for its actor (practice-states.ts). */state?:StateMark;/** (showcase injuries, opt-in) an `injury` event, its `treatment`, or a forced change's `substitution` event (practice-injuries.ts). */injury?:InjuryMark;lastTouch?:string;shot?:{aim:Vec;origin:Vec&{z:number};velocity:{vx:number;vy:number;vz:number};assessment?:ShotAssessment;/** (contest) what the defence did to it at the strike (practice-shot-contest). */contest?:Pick<ShotContest,'rush'|'shadow'|'balance'|'poise'|'hurry'|'closer'>};technique?:AerialTechnique;firstTime?:boolean;time:number;kind:Incident;text:string;actor?:string;target?:string;side?:Side;challengeContact?:ChallengeContact;restartKind?:RestartKind;restartSpot?:Vec;restartPlayers?:{id:string;x:number;y:number;vx:number;vy:number}[];incoming?:string;outgoing?:string;pass?:{meetingTime?:number;weight:GroundPass['weight'];aim:Vec;intendedSpeed:number;actualSpeed:number;arrivalSpeed:number};freeKick?:DirectFreeKickPlan;aerial?:{meetingTime?:number;kind:LoftPass['kind'];aim:Vec;intendedSpeed:number;actualSpeed:number;intendedVz:number;actualVz:number;flight:number;apex:number;risk:number}}
+export interface PracticeEvent {/** (penalties, practice-penalty.ts) a penalty's `shot`: which way their keeper went (the sign of y; 0 he stayed up). */penalty?:{dive:PenaltyDive};/** (Inside the Jar) a pass played off the glass on purpose, to a team-mate or to himself past his man, that met the glass before any man touched it (21 Dec: GLASS-PASS.md; before, every pass struck for the glass). */bank?:'pass'|'self';/** (Inside the Jar, 21 Dec) a pass struck for the glass, whether or not it met it. */bankTry?:'pass'|'self';substitution?:SubstitutionRecord;switch?:SwitchRecord;/** (headcount windows, opt-in) a `headcount` event: a man comes on or goes off for a window (practice-headcount.ts); (friendly modes) or leaves for good (practice-departures.ts DepartureMark). */headcount?:HeadcountMark|DepartureMark;/** (cards, opt-in) a `card` event: a card fires and its window opens, or its window closes (practice-cards.ts). */card?:CardMark;/** (cards, opt-in) a `cardMoment` event: one visible thing a card does (practice-cards.ts CardMomentKind). */cardMoment?:CardMomentMark;/** (player match-states, opt-in) a `state` event: which state begins or ends for its actor (practice-states.ts). */state?:StateMark;/** (showcase injuries, opt-in) an `injury` event, its `treatment`, or a forced change's `substitution` event (practice-injuries.ts). */injury?:InjuryMark;lastTouch?:string;shot?:{aim:Vec;origin:Vec&{z:number};velocity:{vx:number;vy:number;vz:number};assessment?:ShotAssessment;/** (contest) what the defence did to it at the strike (practice-shot-contest). */contest?:Pick<ShotContest,'rush'|'shadow'|'balance'|'poise'|'hurry'|'closer'>};technique?:AerialTechnique;firstTime?:boolean;time:number;kind:Incident;text:string;actor?:string;target?:string;side?:Side;challengeContact?:ChallengeContact;restartKind?:RestartKind;restartSpot?:Vec;restartPlayers?:{id:string;x:number;y:number;vx:number;vy:number}[];incoming?:string;outgoing?:string;pass?:{meetingTime?:number;weight:GroundPass['weight'];aim:Vec;intendedSpeed:number;actualSpeed:number;arrivalSpeed:number};freeKick?:DirectFreeKickPlan;aerial?:{meetingTime?:number;kind:LoftPass['kind'];aim:Vec;intendedSpeed:number;actualSpeed:number;intendedVz:number;actualVz:number;flight:number;apex:number;risk:number}}
 /** (contest round) one reception duel, recorded with `record`: who, where, the reads and the outcome. */
 export interface ReceptionDuelRecord {time:number;receiver:string;defender:string;outcome:DuelResult['outcome'];commit:boolean;layoff:boolean;access:number;screen:number;front:number;goalTight:number;closing:number;nick:number;seenNick:number;flight:number;from?:Vec;at:Vec;defenderAt:Vec}
 export interface Choice {assignment?:Pick<FootballJob,'purpose'|'since'|'until'|'target'> & {aim:Vec};time:number;player:number;kind:Duty;reason:string;action?:Action;carry?:CarryAssessment&{aim:Vec;continuing:boolean;committedUntil:number};challenge?:ChallengeRead&{opponent:string;resolvesAt:number}}
@@ -507,7 +509,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  const shownTime=()=>!halfDone?time:kickTick===null?halfDue!:halfDue!+(time-kickTick*STEP);
  const frameStride=duration>900?30:6;
  const get=(id:string)=>byId.get(id)!,sidePlayers=(side:Side)=>players.filter(p=>p.side===side);
- const random=rng(f.seed^0x884411),execution=rng(f.seed^0x547293),duelDraw=rng(f.seed^0x2d1e75),airRandom=rng(f.seed^0x3a1f07),balanceDraw=rng(f.seed^0x6b1a4d),aerialDuels:AerialDuelRecord[]=[],stats:[PracticeStats,PracticeStats]=[blank(),blank()],score:[number,number]=[0,0];
+ const random=rng(f.seed^0x884411),execution=rng(f.seed^0x547293),duelDraw=rng(f.seed^0x2d1e75),airRandom=rng(f.seed^0x3a1f07),balanceDraw=rng(f.seed^0x6b1a4d),penaltyDraw=rng(f.seed^0x51c07a),aerialDuels:AerialDuelRecord[]=[],stats:[PracticeStats,PracticeStats]=[blank(),blank()],score:[number,number]=[0,0];
  const frames:PracticeFrame[]=[],events:PracticeEvent[]=[],choices:Choice[]=[],intents=new Map<string,Intent>(),duelAfter=new Map<string,number>(),wrongfoot=new Map<string,{until:number;aim:Vec;reason?:string}>(),lastChoice=new Map<string,{kind:Duty;reason:string;assignment?:string}>(),intercepts=new Map<string,{at:number;aim:Vec}>(),actionReasons=new Map<string,string>();
  let watchedFlight=0;
  let time=0,side=f.kickoff,receivedAt=0,nextThink=0,recheckAt=0,lastFrom='',releaseBy='',releaseAt=-5,intended='',flags:string[]=[],lastTouch='',assignmentAt=0,presser='',coverer='';
@@ -524,6 +526,10 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  let feint:{attacker:string;defender:string;check:number;aim:Vec;resolved:boolean;finish:number;score:number;review:number}|null=null;
  const feintMemory=new Map<string,FeintMemory>();
  const dives=new Map<string,{aim:Vec;until:number;recoverUntil:number}>();
+ // (penalties, practice-penalty.ts) the penalty being taken: the taker's plan (made as he sets himself), then the side
+ // their keeper has gone (`dive`) and, once he has pushed off, his dive; it outlives the kick, so he finishes the dive he
+ // committed to whatever became of the ball (a goal's kick-off waits for everyone anyway). Null in a match without one.
+ let spotDuel:{taker:string;plan:PenaltyPlan;keeper?:string;dive?:PenaltyDive;aim?:Vec;until?:number}|null=null;
  // Sprint reserve (fraction of each player's own) per practice id; a newcomer starts full.
  const reserves=new Map<string,number>();
  const reserveOf=(p:PracticePlayer)=>reserves.get(p.id)??1;
@@ -730,8 +736,9 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      }
      const pressure=clamp((5-Math.min(...sidePlayers(other(p.side)).map(q=>dist(q,p))))/5,0,1);
      const shotRead=shot&&!o.freeKick?assessShot(p,players):undefined;
-     // (cards: Phantom Penalty) the card's kick goes inside the post, on the side its taker chose
-     if(shotRead&&cardBook&&takingRestart?.kind==='penalty'&&spotKick===p.id)shotRead.aim={x:shotRead.aim.x,y:(shotRead.aim.y<0?-1:1)*(GH-SPOT_KICK_INSIDE)};
+     // (penalties) his plan from the spot: the place he picked and his own error there (practice-penalty planPenalty)
+     const spotted=shotRead&&takingRestart?.kind==='penalty'&&spotDuel?.taker===p.id?spotDuel:null;
+     if(spotted)Object.assign(shotRead!,{aim:{...spotted.plan.aim},deviation:spotted.plan.deviation});
      let aim:Vec,groundStrike:ReturnType<typeof strikeGroundPass>|undefined,loftStrike:ReturnType<typeof strikeLoftPass>|undefined,throwStrike:ReturnType<typeof strikeThrow>|undefined;
      if(aerial){aim=aerial.plan.aim;if(shot)stats[p.side].shots++;else if(clear)stats[p.side].clearances++;else stats[p.side].passes++;}
      else if(takingRestart?.kind==='throw'){throwStrike=strikeThrow(p,ball,o.throwLead?{...target!,...o.throwLead,vx:0,vy:0}:target!,pressure,execution,sidePlayers(other(p.side)));aim=throwStrike.aim;stats[p.side].passes++;}
@@ -750,7 +757,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      // (goal-line freeze, 2026-10-20) not through his own body: from a stance the pulled aim cannot be struck from, he
      // strikes where he set it (hurriedShotAim). Before, every strike was refused there and he stood on the ball to full time.
      if(shotRead&&!aerial&&hurry>0){shotRead.aim=hurriedShotAim(shotRead.aim,theirKeeper,hurry,a=>firstTime||!!restart||inHands||controlStrikeReady(p,ball,controlFor(p),a,'shot'));aim=shotRead.aim;}
-     const strike=aerial?strikeAerial(p,ball,aerial.technique,aerial.plan,pressure,execution):throwStrike?{vx:throwStrike.vx,vy:throwStrike.vy,vz:throwStrike.vz}:o.freeKick?strikeFreeKick(p,ball,o.freeKick,execution):shot?strikeShot(p,ball,shotRead!,execution,hurry,contest?.offBalance??0):clear?strikeClearance(p,ball,aim,pressure,execution,o.clearance??'long'):groundStrike?{vx:groundStrike.vx,vy:groundStrike.vy,vz:0}:{vx:loftStrike!.vx,vy:loftStrike!.vy,vz:loftStrike!.vz};
+     const strike=aerial?strikeAerial(p,ball,aerial.technique,aerial.plan,pressure,execution):throwStrike?{vx:throwStrike.vx,vy:throwStrike.vy,vz:throwStrike.vz}:o.freeKick?strikeFreeKick(p,ball,o.freeKick,execution):shot?strikeShot(p,ball,shotRead!,spotted?penaltyDraw:execution,hurry,contest?.offBalance??0):clear?strikeClearance(p,ball,aim,pressure,execution,o.clearance??'long'):groundStrike?{vx:groundStrike.vx,vy:groundStrike.vy,vz:0}:{vx:loftStrike!.vx,vy:loftStrike!.vy,vz:loftStrike!.vz};
      // The receiver may have moved since selection. Only deviation from the
      // freshly planned, unperturbed aim is error; a new lead is not a mishit.
      const intendedAim=groundStrike?.plan.aim??loftStrike?.plan.aim??aim;
@@ -774,6 +781,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
       const k=theirKeeper,ready=keeperReadyPosition(k,ball,false),face=(Math.cos(k.angle)*(ball.x-k.x)+Math.sin(k.angle)*(ball.y-k.y))/Math.max(.01,dist(k,ball));
       const set=clamp(1-Math.hypot(k.vx,k.vy)/SET_STILL,0,1)*clamp(face+SET_FACING,0,1)*clamp(1-dist(k,ready)/SET_SPOT,0,1);
       shotEdge={id:k.id,...keeperEdge(set,hurry,k.skills.keeping)};
+      // (penalties) he has gone, or stayed up: what his hands can do about this ball (practice-penalty penaltyEdge)
+      if(spotted){const goalX=world(p.side,L);shotEdge={id:k.id,...penaltyEdge(k,spotted.dive??0,k.y,ball.y+ball.vy/ball.vx*(goalX-ball.x))};}
      }
      releaseBy=p.id;releaseAt=time;dispossessed={id:p.id,at:time,kick:true};intended=target?.id??'';lastTouch=p.id;prepared=null;reception=null;flight={hunters:[],meetings:{},coverer:''};assignmentAt=0;if(mustRelease)restartKicker=p.id;mustRelease=false;intercepts.clear();
      bookFor(p.side)?.released(time,p,o);coaching?.release(time,p,o);
@@ -783,6 +792,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      if(o.bank&&!shot&&!clear&&target){const event=events.at(-1)!,plain=event.text;event.bank=event.bankTry=o.bank.self?'self':'pass';event.text=o.bank.self?`${p.name} o trimite în sticlă, pe lângă omul lui, și pleacă după ea.`:`${p.name} joacă mingea în sticlă pentru ${target.name}.`;pendingBank={event,plain};}
      if(firstTime){const event=events.at(-1)!;event.firstTime=true;event.text=shot?`${p.name} șutează din prima!`:clear?`${p.name} respinge din prima.`:`${p.name} trimite din prima către ${target!.name}.`;if(pendingBank?.event===event)pendingBank.plain=event.text;}
      if(aerial){const event=events.at(-1)!;event.technique=aerial.technique;event.text=shot?`${p.name} încearcă poarta ${aerial.technique==='header'?'cu capul':'din voleu'}!`:clear?`${p.name} respinge ${aerial.technique==='header'?'cu capul':'din voleu'}.`:`${p.name} trimite ${aerial.technique==='header'?'cu capul':'din voleu'} către ${target!.name}.`;}
+     if(spotted)events.at(-1)!.penalty={dive:spotted.dive??0};
      if(o.freeKick)events.at(-1)!.freeKick={...o.freeKick,aim:{...o.freeKick.aim}};
      if(groundStrike)events.at(-1)!.pass={meetingTime:groundStrike.plan.meetingTime,weight:groundStrike.plan.weight,aim:{...aim},intendedSpeed:groundStrike.plan.speed,actualSpeed:Math.hypot(strike.vx,strike.vy),arrivalSpeed:groundStrike.plan.arrivalSpeed};
      if(loftStrike)events.at(-1)!.aerial={meetingTime:loftStrike.plan.meetingTime,kind:loftStrike.plan.kind,aim:{...aim},intendedSpeed:loftStrike.plan.speed,actualSpeed:Math.hypot(strike.vx,strike.vy),intendedVz:loftStrike.plan.vz,actualVz:strike.vz,flight:loftStrike.plan.flight,apex:loftStrike.plan.apex,risk:loftStrike.plan.risk};
@@ -2067,6 +2077,10 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     if(live&&restart.kind!=='penalty'&&restart.kind!=='kickoff')reason=live.reason;
     if(p.id===restart.taker&&prepared)reason=prepared.option.reason;
    }
+   // (penalties) their keeper, off his line's middle to the side he picked: pushing off just before the strike, and until
+   // his dive is spent whatever became of the ball
+   const spotDive=spotDuel?.keeper===p.id&&spotDuel.aim&&time<spotDuel.until!?spotDuel:null;
+   if(spotDive&&restart){aim=spotDive.aim!;kind='dive';limit=p.pace;trackingVelocity=undefined;reason='Și-a ales colțul și plonjează.';}
    if(feint?.attacker===p.id&&ball.owner===p.id){kind='feint';reason='Arată într-o parte și încearcă să plece prin cealaltă.';aim=time<feint.check?{x:p.x+sign(p.side),y:p.y-(feint.aim.y-p.y)*.3}:feint.aim;limit=time<feint.check?p.pace*.25:p.pace*.88;}
    const fooled=wrongfoot.get(p.id);if(fooled&&time<fooled.until){aim=fooled.aim;limit=p.pace*.65;kind='wrongfoot';reason=fooled.reason??'A mușcat fenta; are nevoie de timp să întoarcă.';trackingVelocity=undefined;}
    // (duel recovery) knocked down in a duel: he lies where he fell until he can get up, whatever his job (a restart
@@ -2119,7 +2133,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    }
    decision(p,kind,reason);
    const facing=p.angle,acceleration=p.acceleration;limit=Math.min(limit,p.pace);
-   if(kind==='dive'&&dive&&time<dive.until)p.acceleration*=2.2;
+   if(kind==='dive'&&(spotDive||dive&&time<dive.until))p.acceleration*=2.2;
    // a body on the floor slides to a stop well inside a stride (FALL_KEEP took most of his speed as he went down)
    if(kind==='down')p.acceleration*=3;
    // Movement intensity (2026-10-10, practice-intensity): an off-ball positional move is made as hard as the
@@ -2225,12 +2239,26 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   if(!restart)separateTeamMates();
   if(SPLIT!==null)for(const p of players){const was=old.get(p.id);if(was)holdBody(SPLIT,p,was.x);}
   if(restart){const legal=restartPlayersReady(restart,players,routineRelaxed(restart,time))||SPLIT!==null&&splitRelease(restart);restart.legalSince=legal?(restart.legalSince??time):null;}
+  // (penalties) the kick is coming: their keeper makes up his mind and, if he goes, pushes off
+  if(restart?.kind==='penalty'&&restart.phase==='ready'&&spotDuel?.taker===restart.taker&&spotDuel.dive===undefined&&prepared&&time>=prepared.at-PENALTY_LEAD-1e-9&&restart.legalSince!==null){
+   const k=sidePlayers(other(restart.side)).find(q=>q.role==='GK');
+   spotDuel.dive=k?readPenalty(k,get(restart.taker),spotDuel.plan,penaltyDraw):0;
+   if(k&&spotDuel.dive){
+    Object.assign(spotDuel,{keeper:k.id,aim:{x:k.x,y:spotDuel.dive*(GH+1)},until:prepared.at+PENALTY_DIVE_FOR});
+    dives.set(k.id,{aim:spotDuel.aim!,until:spotDuel.until!,recoverUntil:spotDuel.until!+.7});
+   }
+  }
   if(restart&&restart.phase==='gather'){
    const taker=get(restart.taker);
    if(time>=restart.ready&&restart.legalSince!==null&&time-restart.legalSince>=.5){
     const type=restart.kind;own(taker,'silent');restart.phase='ready';restart.readyAt=time;ball={...ball,...restart.spot,vx:0,vy:0,z:0,vz:0};exempt=['throw','corner','goalKick'].includes(type);flags=[];
     mustRelease=true;restrictedGoal=type==='indirect'||type==='throw'||type==='dropBall';nextThink=time+.25;receivedAt=time;say('restart',type==='dropBall'?`${restartLabels[type]} pentru ${taker.name}. Jocul se reia.`:`${restartLabels[type]}. ${taker.name} se pregătește să execute.`,taker);lastFrom='';
-    if(type==='penalty'){prepared={option:{kind:'shoot',aim:{x:world(taker.side,L),y:0},score:1,reason:'Încearcă să transforme lovitura de pedeapsă.'},at:time+.5};}
+    if(type==='penalty'){prepared={option:{kind:'shoot',aim:{x:world(taker.side,L),y:0},score:1,reason:'Încearcă să transforme lovitura de pedeapsă.'},at:time+.5};
+     // (penalties) he picks his place; their keeper reads him just before the strike (below, PENALTY_LEAD)
+     const plan=planPenalty(taker,penaltyDraw);
+     // (cards: Phantom Penalty) the card's kick goes inside the post, on the side its taker chose
+     if(cardBook&&spotKick===taker.id)plan.aim.y=(plan.aim.y<0?-1:1)*(GH-SPOT_KICK_INSIDE);
+     spotDuel={taker:taker.id,plan};}
    }
   }else if(ball.owner){
    const p=get(ball.owner),before={x:ball.x,y:ball.y};if(!restart)stats[p.side].possession+=STEP;
