@@ -7,10 +7,12 @@ import {controlReleaseAvailable} from './practice-control.js';
 import type {RestartRoutine,RestartLive} from './practice-restart-live.js';
 import {WORLD} from './world.js';
 import {DROP_DISTANCE} from './practice-injuries.js';
+import {SPLIT,inside as inZone} from './practice-split.js';
 /** 'dropBall' (showcase injuries only, practice-injuries.ts): the referee stopped play for an injury (Law 8). */
 export type RestartKind='kickoff'|'throw'|'goalKick'|'corner'|'freeKick'|'indirect'|'penalty'|'dropBall';
 export interface RestartInfo {kind:RestartKind;side:Side;spot:Vec;taker:string;phase:'gather'|'ready'}
 export interface Restart extends RestartInfo {organized?:boolean;ready:number;legalSince:number|null;positions:Record<string,Vec>;
+ /** (the pitch split) the stall guard let it go with a man not set (counted once). */ splitHeld?:boolean;
  /** Live setup (coordinated policy): the routine's slots/posts and the latest plan. */
  routine?:RestartRoutine;live?:RestartLive|null;readyAt?:number;
  /** A manager's routine is in use (its plan id). */
@@ -40,17 +42,18 @@ export const restartLabels:Record<RestartKind,string>={kickoff:'Lovitură de în
 /** A boundary-clamped setup can put the ball underneath the taker. Keep the
  * ordinary setup when playable; otherwise find a real stance beside the ball.
  * This moves only the body destination, never the restart spot or kick rules. */
-export function restartKickPosition(p:PracticePlayer,spot:Vec,aim:Vec,kind:RestartKind):Vec{
+export function restartKickPosition(p:PracticePlayer,spot:Vec,aim:Vec,kind:RestartKind,stand?:(v:Vec)=>boolean):Vec{
  const dx=aim.x-spot.x,dy=aim.y-spot.y,length=Math.hypot(dx,dy)||1;
  const angle=Math.atan2(dy,dx),margin=kind==='corner'?.8:-.3;
  const bounded=(v:Vec)=>({x:clamp(v.x,-margin,L+margin),y:clamp(v.y,-W/2-margin,W/2+margin)});
  const ideal={x:spot.x-dx/length*.65,y:spot.y-dy/length*.65},normal=bounded(ideal);
  const playable=(v:Vec)=>controlReleaseAvailable({...p,...v,angle:Math.atan2(aim.y-v.y,aim.x-v.x)},spot,aim);
- if(playable(normal))return normal;
+ // (Earthquake, practice-split.ts) `stand`: where he may stand (his half); absent, anywhere
+ if(playable(normal)&&(!stand||stand(normal)))return normal;
  const candidates:Vec[]=[];
  for(let i=0;i<24;i++){
   const a=angle+Math.PI+i*Math.PI/12,v={x:spot.x+Math.cos(a)*.65,y:spot.y+Math.sin(a)*.65},b=bounded(v);
-  if(distance(v,b)>1e-8||!playable(v))continue;
+  if(distance(v,b)>1e-8||!playable(v)||stand&&!stand(v))continue;
   candidates.push(v);
  }
  candidates.sort((a,b)=>distance(a,ideal)-distance(b,ideal)||distance(a,p)-distance(b,p));
@@ -327,7 +330,8 @@ function readyCheck(restart:ReadyScene,players:PracticePlayer[],relaxed:boolean)
    const reach=(restart.routine?.slots[p.id]?.leash??0)+2.5;
    return (p.side===side||distance(p,spot)>=WORLD.laws.restart.distance.v)&&(relaxed||!aim||distance(p,aim)<reach);
   }
-  if(kind==='kickoff')return depth(p.side,p.x)<=(L/2)&&(p.side===side||distance(p,spot)>=WORLD.laws.restart.distance.v);
+  // (the pitch split, practice-split.ts) at a kick-off after the quake each man is set in his own half, wherever it is
+  if(kind==='kickoff')return (SPLIT!==null?inZone(SPLIT,p):depth(p.side,p.x)<=(L/2))&&(p.side===side||distance(p,spot)>=WORLD.laws.restart.distance.v);
   // a dropped ball: everyone but the man it is dropped for, of both teams, at Law 8's distance
   if(kind==='dropBall')return distance(p,spot)>=DROP_DISTANCE;
   if(kind==='penalty'){

@@ -29,7 +29,7 @@ import {forwardRank} from './practice-headcount.js';
  * No dice: no power draws. A card that needs them gets its own stream (rng(seed ^ salt ^ CARD_SALT)), never one of the
  * match's own streams.
  */
-export type PowerId='ten-out-of-ten'|'the-man-he-will-be'|'phantom-penalty'|'no-whistle'|'ghost-tackle'|'the-line'|'fly-keeper'|'trojan-corner'|'shut-the-shop'|'the-tunnel'|'not-over';
+export type PowerId='ten-out-of-ten'|'the-man-he-will-be'|'phantom-penalty'|'no-whistle'|'ghost-tackle'|'the-line'|'fly-keeper'|'trojan-corner'|'shut-the-shop'|'the-tunnel'|'not-over'|'earthquake';
 /** The score the card needs, from its side's view. */
 export type CardScore='any'|'losing'|'winning'|'not-losing'|'not-ahead';
 /** Where it may fire: `live` at the first tick of live play where it holds (or a stoppage, whichever comes first);
@@ -99,11 +99,18 @@ export const POWERS:Record<PowerId,Power>={
   * five thrown forward. */
  'not-over':{text:'If you are losing at 15:00, the match plays on for 2 more minutes with all of yours thrown forward.',
   score:'losing',notBefore:0,fires:'full-time',seconds:2*MINUTE,hits:'own',men:'all',state:'all-in'},
+ /** The owner (22 Dec, on the Scissors spike; named Earthquake the same day): "Keep it under no score condition, just happens at
+  * min 10 or something in that game, keep it until final. And not 'domnul foarfeca', let's just do an earthquake type of
+  * thing." At 10:00 at any score, in live play (an earthquake doesn't wait for a throw-in) or at a stoppage that comes
+  * first, to full time, both sides. The pitch splits along halfway (practice-split.ts): the keeper and the two most
+  * defensive keep their half, the two most attacking go up, and nobody crosses it again. No state: the crack is the mark. */
+ 'earthquake':{text:'At 10:00 an earthquake splits the pitch along halfway: to the final whistle nobody crosses it. Your keeper and two stay home, two go up. Both sides.',
+  score:'any',notBefore:600,secondHalf:true,fires:'live',seconds:null,hits:'both',men:'none'},
 };
 /** Each card's name as the friendlies print it (English), for the engine's Romanian event lines. */
 export const CARD_NAMES:Record<PowerId,string>={'ten-out-of-ten':'Ten Out of Ten','the-man-he-will-be':'The Man He\'ll Be','phantom-penalty':'Phantom Penalty',
  'no-whistle':'No Whistle','ghost-tackle':'Ghost Tackle','the-line':'The Line','fly-keeper':'Fly Keeper','trojan-corner':'Trojan Corner',
- 'shut-the-shop':'Shut the Shop','the-tunnel':'The Tunnel','not-over':'Not Over'};
+ 'shut-the-shop':'Shut the Shop','the-tunnel':'The Tunnel','not-over':'Not Over','earthquake':'Earthquake'};
 export const MAX_CARDS=1;// per side
 /** Trojan Corner: their keeper goes back to being a keeper this long after the corner is kicked (or as soon as the ball
  * is yours). The card's "one corner, and 0:20 after it". */
@@ -145,7 +152,11 @@ export interface CardInput {id:string;side:Side;power:PowerId;
 /** One card as it went: `from` when it (first) fired, `until` when its window closes (planned; it may be past full time:
  * the match ended first). `times`: every second it fired, for a card that fires more than once. Neither when it never
  * fired. */
-export interface CardRecord {id:string;side:Side;power:PowerId;status:'waiting'|'fired';from?:number;until?:number;times?:number[]}
+export interface CardRecord {id:string;side:Side;power:PowerId;status:'waiting'|'fired';from?:number;until?:number;times?:number[];
+ /** (Earthquake) who keeps which half: every man's at the quake (`zones`: 0 the half his side defends, 1 the far half), and
+  * every later change (`moves`: a substitute taking his man's, a Survival kick-off re-forming a side). */ split?:SplitRecord}
+export interface SplitRecord {zones:Record<string,0|1>;moves:{id:string;at:number;to:0|1}[];
+ /** (the safety net, practice.ts splitRelease) a restart let go with men not yet set: when, which kind, whom it waited for. */ held?:{at:number;kind:string;waiting:string[]}[]}
 /** What a `card` event carries: which card, and whether its window opens (with its planned close) or closes. */
 export interface CardMark {id:string;power:PowerId;on:boolean;until?:number}
 /**
@@ -163,9 +174,11 @@ export interface CardMark {id:string;power:PowerId;on:boolean;until?:number}
  *  - `shaken`: `player` would have been hurt, or was knocked flat: only shaken (No Whistle);
  *  - `whistle`: the final whistle doesn't come (Not Over);
  *  - `no-effect` (review I-2, 22 Dec): the card fired and could do nothing, `player` the man it could not touch (The Tunnel:
- *    taking him would leave his side without an outfielder, Survival's floor, and nobody could come on).
+ *    taking him would leave his side without an outfielder, Survival's floor, and nobody could come on);
+ *  - `quake` (Earthquake, 22 Dec): the pitch splits along halfway, no `player` (both sides); from here every man keeps
+ *    his half (the record's `split`), and men in the wrong half run to theirs.
  */
-export type CardMomentKind='ghost'|'phantom'|'offside'|'tunnel'|'keeper-up'|'keeper-back'|'note'|'play-on'|'shaken'|'whistle'|'no-effect';
+export type CardMomentKind='ghost'|'phantom'|'offside'|'tunnel'|'keeper-up'|'keeper-back'|'note'|'play-on'|'shaken'|'whistle'|'no-effect'|'quake';
 export interface CardMomentMark {id:string;power:PowerId;kind:CardMomentKind;player?:string}
 
 const ID=/^[A-Za-z0-9_.:@+-]{1,64}$/;

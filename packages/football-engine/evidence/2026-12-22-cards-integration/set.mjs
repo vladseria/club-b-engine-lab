@@ -36,6 +36,10 @@ const NATURAL={
  'the-tunnel':[['survival','survival-19',0],['survival','survival-19',1],['survival','survival-7',0],['survival','survival-7',1]],
  'not-over':[['plain','jar-23',0],['plain','jar-23',1],['plain','jar-19',0],['plain','jar-19',1]],
  'not-over#survival':[['survival','survival-19',0],['survival','survival-19',1],['survival','survival-7',0],['survival','survival-7',1],['survival','survival-23',0],['survival','survival-23',1]],
+ // (Earthquake, 22 Dec; evidence/2026-12-22-scissors) at 10:00 at any score: it always fires, once in each mode
+ 'earthquake#plain':[['plain','jar-19',0]],
+ 'earthquake#jar':[['jar','jar-19',0]],
+ 'earthquake#survival':[['survival','survival-19',0]],
 };
 /** The engine builder's demo replays as index.json records them (engine seconds; moments [t, kind]); the four tuned cards' as
  *  regenerated on the tuned engine (cards-engine 31abebd28). (Review fixes, 22 Dec: M-9 whistles a carded match where nothing

@@ -44,17 +44,18 @@ import {validateSubstitutionOrders,triggerHolds,resolveOrder,triggerText,MAX_TRI
 import type {SubstitutionOrder,SubstitutionNote,SubstitutionRecord} from './practice-substitutions.js';
 import {validateTacticsSwitches,switchDue,applyTacticsSwitch,slotsPlaceable,switchTriggerText} from './practice-switch.js';
 import type {TacticsSwitch,SwitchNote,SwitchRecord} from './practice-switch.js';
-import {ADVANTAGE_MAX,INJURY_TREATMENT,Injuries,injuryReplacement,validateInjuries} from './practice-injuries.js';
+import {ADVANTAGE_MAX,INJURY_TREATMENT,Injuries,injuryReplacement,validateInjuries,DROP_DISTANCE} from './practice-injuries.js';
 import type {InjuryInput,InjuryMark,InjuryRecord} from './practice-injuries.js';
 import {PlayerStates,STATE_EFFECTS} from './practice-states.js';
 import type {Form,StateMark,StateRecord} from './practice-states.js';
 import {Cards,validateCards,POWERS,CARD_NAMES,sides as cardSides,strikerOf,youngestTwo,offsideMen,campArc,KEEPER_UP_ROLE,FLY_ROLE,FLY_DEEPEST,SPOT_KICK_INSIDE,LINE_GAP,LINE_MIN,TROJAN_AFTER,GHOST_DOWN,GHOST_SPRINT,GHOST_RUN,NO_WHISTLE_HIT,NO_WHISTLE_DOWN,SHAKEN_SECONDS,CAMP_ZONE,PHANTOM_DOWN} from './practice-cards.js';
-import type {CardInput,CardMark,CardRecord,CardMoment,CardMomentKind,CardMomentMark,CardWindow,PowerId} from './practice-cards.js';
+import type {CardInput,CardMark,CardRecord,CardMoment,CardMomentKind,CardMomentMark,CardWindow,PowerId,SplitRecord} from './practice-cards.js';
 import {bestRated} from './practice-rating.js';
 import {Headcount,validateHeadcount,pickJoiners,pickLeavers,extraSlot,coverFor,forwardRank} from './practice-headcount.js';
 import type {HeadcountInput,HeadcountMark,HeadcountRecord,HeadcountWindow} from './practice-headcount.js';
 import {WALLS,JAR_SHOT_MISS,raiseWalls,lowerWalls,wallAt,backOffWall,jarWalls,validateGlass,validateSight} from './practice-walls.js';
 import type {GlassInput,SightInput} from './practice-walls.js';
+import {SPLIT,raiseSplit,lowerSplit,assignZones,rebalance,aimInside,holdBody,reachable,inside as inZone,farOf,homeOf,LONG_SHOT_DEPTH,REACH_OVER} from './practice-split.js';
 import {Departures,SURVIVAL_FLOOR,smallSideRoles,creditedScorer} from './practice-departures.js';
 import type {DepartureMark} from './practice-departures.js';
 import {validateMode} from './practice-modes.js';
@@ -68,7 +69,7 @@ import type {PassPricing} from './practice-passing.js';
 import {loftPass,loftOptions,strikeLoftPass,LoftPass,ReceivingSpace} from './practice-loft.js';
 import {advanceFlight,flightSamples,flightMeeting,flightContact,compareFlightContacts} from './practice-flight.js';
 import {Restart,RestartKind,RestartInfo,restartPositions,restartPlayersReady,restartBlockers,restartLabels,restartKickPosition,routineRelaxed,ROUTINE_SETUP_CAP,ROUTINE_SETTLE_EVERY} from './practice-restarts.js';
-import {liveRestart,restartRoutine,authoredRoutine,planLiveRestart,restartHold,restartOptions,settleRestart,SET_PIECE_HOLD} from './practice-restart-live.js';
+import {liveRestart,restartRoutine,authoredRoutine,planLiveRestart,restartHold,restartOptions,settleRestart,SET_PIECE_HOLD,restartRadius} from './practice-restart-live.js';
 import {chooseFreeKickTaker,choosePenaltyTaker,freeKickOptions,setPiecePlayer,strikeFreeKick,DirectFreeKickPlan} from './practice-set-pieces.js';
 import {createOffsideAwareness,perceivedOffside,runReleaseAllowance,ReleaseCue} from './practice-awareness.js';
 import {feintOptions,feintDuration,finishFeint,feintReleaseOpening,feintFoolChance,FOOLED_FOR,FAKE_TIME,FeintMemory} from './practice-feints.js';
@@ -261,6 +262,8 @@ export function laneRisk(from:Vec,to:Vec,defenders:PracticePlayer[],speed=16,del
   for(let end=0;end<2;end++){
    const t=end===0?projection:Math.min(1,projection+.15);
    const flight=length*t/speed,available=Math.max(0,flight+delay-REACTION_DEFENDER_REACTION),px=from.x+dx*t,py=from.y+dy*t;
+   // (the pitch split, practice-split.ts) a stretch of the lane past his line is not his to cut out
+   if(SPLIT!==null&&!reachable(SPLIT,p.id,px))continue;
    const ux=px-p.x,uy=py-p.y,gap=Math.hypot(ux,uy),norm=gap||1,towards=p.vx*(ux/norm)+p.vy*(uy/norm);
    const reach=Math.max(0,Math.min(p.pace*available,towards*available+.5*p.acceleration*available*available));
    risk=Math.max(risk,clamp((reach+1.1-gap)/2,0,1));
@@ -338,7 +341,9 @@ export function practiceOptions(p:PracticePlayer,players:PracticePlayer[],runnin
  // (cards: Fly Keeper, Trojan Corner) a side whose keeper is up front has no keeper: its goal is as exposed as it gets
  const goal={x:world(p.side,L),y:0},keeper=defenders.find(q=>q.role==='GK'),exposure=keeper?L-depth(p.side,keeper.x):L;
  // An audacious player ("shoots on sight") looks at goal from further out (shotZone).
- if(shotZone(p)||(forward>X(48)&&exposure>X(15)&&p.traits.risk>.6)){
+ // (Earthquake, the pitch split: the card's "long passes, long shots and keepers' kicks") a man held in his home half,
+ // near his line, may try his luck from there
+ if(shotZone(p)||(forward>X(48)&&exposure>X(15)&&p.traits.risk>.6)||SPLIT!==null&&forward>=LONG_SHOT_DEPTH&&!reachable(SPLIT,p.id,world(p.side,L/2+REACH_OVER+.5))){
   const assessment=assessShot(p,players),uncovered=exposure>X(15)&&assessment.keeperCoverage<.25;
   // (shot decision, 2026-10-15, owner: "what's the chance" is a skill, "do I
   // take it" is a personality) Two steps, kept apart:
@@ -428,6 +433,11 @@ export function foulRestartFor(attacking:Side,spot:Vec):'penalty'|'freeKick'{con
  * here, lowered in `finally` whatever happens, never across an `await` (the whole match is this one synchronous call).
  * Every other match goes straight through with nothing set. */
 export function simulatePractice(...args:Parameters<typeof playPractice>):PracticeResult{
+ // (cards, the pitch split) a card may raise the split mid-match: it is always lowered after the match
+ if(args[4]?.cards?.length){try{return simulateMode(...args);}finally{lowerSplit();}}
+ return simulateMode(...args);
+}
+function simulateMode(...args:Parameters<typeof playPractice>):PracticeResult{
  const mode=args[4]?.mode,glass=args[4]?.glass,sight=args[4]?.sight;
  if((glass!==undefined||sight!==undefined)&&mode!=='jar')throw Error('Glass and sight belong to the Jar.');
  if(mode===undefined)return playPractice(...args);
@@ -793,7 +803,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    const replacement:PracticePlayer={...outgoing,...source,id:`${team}:${source.id}`,role:outgoing.role,lane:outgoing.lane,side:team,
     number:f.teams[team].squad.findIndex(q=>q.id===source.id)+1,archetype:source.archetype??'',temperament:source.temperament??'',
     vx:0,vy:0,basePace,pace:basePace*(MOTION_LEGS_SUB_PACE_FLOOR+MOTION_LEGS_SUB_PACE_SHARE*source.energy/100),acceleration:gk?MOTION_LEGS_KEEPER_ACCEL_BASE+source.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc'};
-   players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);subCounts[team]++;
+   players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);subCounts[team]++;
    if(replacement.form)delete replacement.form;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
    say('substitution',`${f.teams[team].name}: ${outgoing.name} iese, ${replacement.name} intră cu energie proaspătă.`,replacement,outgoing);
    Object.assign(events.at(-1)!,{incoming:replacement.id,outgoing:outgoing.id});cut=true;
@@ -822,7 +832,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    const replacement:PracticePlayer={...outgoing,...source,id:`${team}:${source.id}`,role:outgoing.role,lane:outgoing.lane,side:team,number:outgoing.number,
     archetype:source.archetype??'',temperament:source.temperament??'',vx:0,vy:0,basePace,pace:basePace*(MOTION_LEGS_SUB_PACE_FLOOR+MOTION_LEGS_SUB_PACE_SHARE*source.energy/100),
     acceleration:gk?MOTION_LEGS_KEEPER_ACCEL_BASE+source.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc'};
-   players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);gone.add(outgoing.id);madeCounts[team]++;
+   players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);gone.add(outgoing.id);madeCounts[team]++;
    for(const [id,target] of [...marks])if(id===outgoing.id||target===outgoing.id)marks.delete(id);
    if(replacement.form)delete replacement.form;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
    const own:[number,number]=[score[team],score[other(team)]],reason=triggerText(order.trigger,outgoing.name);
@@ -920,7 +930,41 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   if(w&&power.men==='keeper')for(const id of men??[])keeperUp(get(id),card);
   if(w&&card.power==='the-line'){lineWas.set(card.id,f.teams[card.side].tactics.line);f.teams[card.side].tactics={...f.teams[card.side].tactics,line:'high'};}
   if(card.power==='no-whistle'&&inj&&!inj.spare)inj.spare=p=>{const q=byId.get(p.id);if(!q||!hardOn())return false;shaken(q,'hurt');return true;};
+  if(w&&card.power==='earthquake')quake(card,i);
   return w;
+ };
+ // ---- (Earthquake, practice-split.ts) The pitch splits along halfway at the card's moment, to full time: every man is given
+ // his half (assignZones: the keeper and the two most defensive home, the two most attacking up) and from here nobody crosses
+ // it. Every read is asked afresh at once (the jobs, the meetings, each man's intent): men in the wrong half run to theirs.
+ // A keeper up front for another card (Fly Keeper, Trojan Corner) is still his side's keeper: his half is his own, and he
+ // stays bound to it while he is up (the quake wins). The card's record says who keeps which half (`split`).
+ let splitRecord:SplitRecord|undefined;
+ const splitKeeper=(p:{id:string;role:string})=>p.role==='GK'||keepersUp.has(p.id);
+ const quake=(card:CardInput,i:number)=>{
+  if(SPLIT!==null){cardSay('no-effect',card,'Pământul s-a rupt deja: terenul e deja în două.');return;}
+  const split={zones:assignZones(players,splitKeeper)};raiseSplit(split);
+  splitRecord=cardBook!.records[i].split={zones:Object.fromEntries(players.map(p=>[p.id,split.zones.get(p.id)===homeOf(p.side)?0:1])),moves:[]};
+  cardSay('quake',card,'Cutremur! Terenul se rupe în două la centru: de acum nimeni nu mai trece de jumătate.');
+  intents.clear();assignmentAt=0;nextThink=Math.min(nextThink,time);recheckAt=0;
+ };
+ /** (Earthquake) A man who comes on takes the half of the man he replaces. */
+ const splitHeir=(outgoing:PracticePlayer,incoming:PracticePlayer)=>{
+  const z=SPLIT!.zones.get(outgoing.id);if(!z)return;
+  SPLIT!.zones.set(incoming.id,z);splitRecord?.moves.push({id:incoming.id,at:time,to:z===homeOf(incoming.side)?0:1});
+ };
+ /** (Earthquake, after a Survival leave) the side re-forms to its counts: one man walks to the other half (rebalance). */
+ const splitReform=()=>{
+  for(const id of rebalance(SPLIT!,players,splitKeeper))splitRecord?.moves.push({id,at:time,to:SPLIT!.zones.get(id)===homeOf(get(id).side)?0:1});
+ };
+ // (Earthquake) The safety net: a restart whose men are still not set SPLIT_GRACE s past its ready time is let go, and the
+ // record says so (`held`: the kind and the men it waited for). The spike needed it about once in four matches; with
+ // splitAim, splitSpots' dropped slots and the taker's stance (splitTaker, the kick-off's strike, restartKickPosition) the
+ // build's own screen is the check that it is never needed (evidence/2026-12-22-scissors/FINDINGS.md).
+ const SPLIT_GRACE=6;
+ const splitRelease=(r:Restart):boolean=>{
+  if(time<r.ready+SPLIT_GRACE)return false;
+  if(!r.splitHeld){r.splitHeld=true;if(splitRecord)(splitRecord.held??=[]).push({at:time,kind:r.kind,waiting:restartBlockers(r,players,routineRelaxed(r,time)).map(q=>q.id)});}
+  return true;
  };
  /** A window closes now: its keeper back, its men out of its state, and the `card` event that says so. */
  const closeWindow=(w:CardWindow)=>{
@@ -1035,7 +1079,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   const replacement:PracticePlayer={...outgoing,...source,id:`${them}:${source.id}`,role:outgoing.role,lane:outgoing.lane,side:them,number:outgoing.number,
    archetype:source.archetype??'',temperament:source.temperament??'',vx:0,vy:0,basePace,pace:basePace*(MOTION_LEGS_SUB_PACE_FLOOR+MOTION_LEGS_SUB_PACE_SHARE*source.energy/100),
    acceleration:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc'};
-  players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);gone.add(outgoing.id);
+  players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);gone.add(outgoing.id);if(SPLIT!==null)splitHeir(outgoing,replacement);
   for(const [a,b] of [...marks])if(a===outgoing.id||b===outgoing.id)marks.delete(a);
   if(replacement.form)delete replacement.form;rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(q=>rosterIndex.get(q.id)!);
   cardSay('tunnel',card,`${outgoing.name} rămâne în tunel la pauză. Cineva a avut o vorbă cu el.`,outgoing,replacement);
@@ -1247,7 +1291,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    const replacement:PracticePlayer={...outgoing,...source,id:`${team}:${source.id}`,role:outgoing.role,lane:outgoing.lane,side:team,number:outgoing.number,
     archetype:source.archetype??'',temperament:source.temperament??'',vx:0,vy:0,basePace,pace:basePace*(MOTION_LEGS_SUB_PACE_FLOOR+MOTION_LEGS_SUB_PACE_SHARE*source.energy/100),
     acceleration:gk?MOTION_LEGS_KEEPER_ACCEL_BASE+source.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc'};
-   players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);gone.add(outgoing.id);
+   players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);gone.add(outgoing.id);
    if(options.substitutions==='planned')subCounts[team]++;else madeCounts[team]++;
    for(const [id,target] of [...marks])if(id===outgoing.id||target===outgoing.id)marks.delete(id);
    if(replacement.form)delete replacement.form;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
@@ -1265,6 +1309,68 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   const out=own.filter(p=>p.role!=='GK'),settled=out.filter(p=>!fresh?.has(p.id));
   return near(settled.length?settled:out.length?out:own);
  };
+ // (Earthquake, the pitch split) Every place a restart gives a man is in his half, and a man of the other side is kept the
+ // Laws' distance from the ball along his own side of the line (sideways first, then deeper into his half). It holds for
+ // the restart's own spots (splitSpots, once, at the stoppage) and for every live plan's jobs and settled points (after
+ // each planLiveRestart), since a man walks to whichever of them is his: a spot or a job the split clamps onto his line
+ // was otherwise inside the Laws' distance whenever the ball lay near halfway, and the kick waited for a man who could
+ // never get there (the spike's stall guard let about one restart in four matches go that way). The engine's own radius
+ // for the kind (restartRadius) is the one its plans keep; a penalty's and a goal kick's rules are about the boxes.
+ const splitAim=(r:Restart,p:PracticePlayer,aim:Vec):Vec=>{
+  const split=SPLIT!,at=aimInside(split,p.id,aim,.5);
+  if(at===aim||p.side===r.side||r.kind==='penalty'||r.kind==='goalKick')return at;
+  const R=r.kind==='dropBall'?DROP_DISTANCE+.45:restartRadius(r.kind);
+  if(dist(at,r.spot)>=R)return at;
+  const dy=Math.sqrt(Math.max(0,R*R-(at.x-r.spot.x)**2)),up=at.y>=r.spot.y?1:-1;
+  let y=r.spot.y+up*dy;if(Math.abs(y)>W/2-.5)y=r.spot.y-up*dy;
+  if(Math.abs(y)<=W/2-.5)return {x:at.x,y};
+  const z=split.zones.get(p.id),deeper=z&&z.lo>0?1:-1;
+  return aimInside(split,p.id,{x:r.spot.x+deeper*R,y:at.y},.5);
+ };
+ /** (Earthquake) The restart's own spots, at the stoppage. At a kick-off a man up stands a few metres into the far half
+  * (the side kicking off nearer, the other side outside the circle). A routine's slot or post a man can never reach
+  * (past his line) is dropped, so the kick never waits for him: a corner's routine is never relaxed. */
+ const splitSpots=(r:Restart)=>{
+  const split=SPLIT!;
+  for(const p of players){
+   if(p.id===r.taker)continue;
+   let at=r.positions[p.id];if(!at)continue;
+   const z=split.zones.get(p.id);
+   if(r.kind==='kickoff'&&z&&z===farOf(p.side))at={x:world(p.side,L/2+(p.side===r.side?3:restartRadius('kickoff')+1)),y:clamp(p.lane*Y(14),-(W/2-1),W/2-1)};
+   r.positions[p.id]=splitAim(r,p,at);
+  }
+  if(r.routine){
+   for(const [id,slot] of Object.entries(r.routine.slots))if(!reachable(split,id,slot.aim.x))delete r.routine.slots[id];
+   for(const [id,post] of Object.entries(r.routine.posts))if(!reachable(split,id,post.x))delete r.routine.posts[id];
+  }
+ };
+ /** (Earthquake) Every live plan's jobs and settled points, after each re-plan (splitAim). */
+ const splitJobs=(r:Restart)=>{
+  if(!r.live)return;
+  for(const [id,job] of Object.entries(r.live.jobs)){const q=byId.get(id);if(!q||id===r.taker)continue;const aim=splitAim(r,q,job.aim);if(aim!==job.aim)r.live.jobs[id]={...job,aim,velocity:undefined};}
+ };
+ /** (the pitch split) how far behind the ball a restart's taker stands (restartPositions). */
+ const TAKER_BEHIND=.65,SPOT_IN=1;
+ /** (the pitch split) Who takes a restart: a man whose half the spot is in and who can stand behind the ball there (the
+  * taker's spot is TAKER_BEHIND m behind it: restartPositions): the side's nearest outfielder, else its keeper (Survival:
+  * a lone man up leaves his keeper to take what falls in the home half). With nobody of the side in that half (never, by
+  * the roles rule; kept so a restart can never be left without a taker), the other side takes it. A ball near his line
+  * is moved SPOT_IN m into the taker's half (the spike's lab: a free kick a few cm past a man's line, and a kick-off taken
+  * by a man up, froze for the rest of the match: he could never get behind the ball). */
+ const splitTaker=(kind:Restart['kind'],team:Side,spot:Vec,taker:PracticePlayer):{kind:Restart['kind'];team:Side;spot:Vec;taker:PracticePlayer}=>{
+  const split=SPLIT!,behind=(t:Side)=>spot.x+(t===0?-TAKER_BEHIND:TAKER_BEHIND);
+  const fits=(q:PracticePlayer,t:Side)=>reachable(split,q.id,spot.x)&&inZone(split,{id:q.id,x:behind(t)});
+  let pick:PracticePlayer|undefined=taker;
+  if(!fits(taker,team)){
+   const able=(t:Side,strict:boolean)=>sidePlayers(t).filter(p=>(strict?fits(p,t):reachable(split,p.id,spot.x))&&(kind!=='goalKick'||p.role==='GK')).sort((a,b)=>(a.role==='GK'?1:0)-(b.role==='GK'?1:0)||dist(a,spot)-dist(b,spot));
+   pick=able(team,true)[0]??able(team,false)[0];
+   if(!pick){team=other(team);if(kind==='corner'){kind='goalKick';spot={x:world(team,X(5.5)),y:0};}if(kind==='penalty')kind='freeKick';pick=able(team,true)[0]??able(team,false)[0]??sidePlayers(team)[0];}
+  }
+  // a dead ball near his line goes SPOT_IN m into his half, so he can stand behind it whichever way he plays it (the
+  // lab: a free kick 0.2 m inside his half, played back into it, needed him to stand over the line, and never came)
+  if(kind!=='kickoff'){const z=split.zones.get(pick!.id);if(z){const lo=z.lo>0?z.lo+SPOT_IN:z.lo,hi=z.hi<L?z.hi-SPOT_IN:z.hi;if(spot.x<lo||spot.x>hi)spot={x:clamp(spot.x,lo,hi),y:spot.y};}}
+  return {kind,team,spot,taker:pick!};
+ };
  const startRestart=(kind:Restart['kind'],team:Side,spot:Vec,opening?:{taker:string;force:boolean},interval=false)=>{
   if(pendingBank)settleBank(false);
   for(const b of playbooks)b.end(time,'restart');
@@ -1278,7 +1384,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   // (Survival) the scorers go off first: a scorer hurt as he scored is never replaced by the forced change (it finds
   // him gone), since nobody replaces a scorer
   // (cards: a keeper up front) he counts as the keeper he is when the leaves are settled: never the last outfielder
-  if(departures&&!lastAttack&&!halfAttack){const up=cardBook?players.filter(q=>keepersUp.has(q.id)):[];for(const k of up)k.role='GK';applyDepartures();for(const k of up)if(players.includes(k)&&!flyHome.has(k.id))k.role=keepersUp.get(k.id)?.role??k.role;}
+  if(departures&&!lastAttack&&!halfAttack){const up=cardBook?players.filter(q=>keepersUp.has(q.id)):[];for(const k of up)k.role='GK';applyDepartures();for(const k of up)if(players.includes(k)&&!flyHome.has(k.id))k.role=keepersUp.get(k.id)?.role??k.role;if(SPLIT!==null)splitReform();}
   if(inj){if(!lastAttack&&!halfAttack)injured=applyInjuries(interval);else announceInjuries();}
   if(!lastAttack&&!halfAttack){if(headcount)closeHeadcount();applySubstitutions();applyOrders();applySwitches();if(cardBook)applyCards(kind,team,interval);if(headcount)openHeadcount();}
   awareness.clear();coordination=null;
@@ -1294,12 +1400,17 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   const book=coordinated&&liveRestart(kind)?playbooks.find(b=>b.config.side===team):undefined;
   const candidates=sidePlayers(team).filter(p=>kind==='goalKick'?p.role==='GK':p.role!=='GK');
   const engineTaker=opening?get(opening.taker):kind==='freeKick'||kind==='indirect'?chooseFreeKickTaker(players,team,spot,f.teams[team].tactics.taker,kind):kind==='penalty'?choosePenaltyTaker(players,team,f.teams[team].tactics.taker):kind==='dropBall'?dropTaker(team,spot,injured?.fresh):candidates.slice().sort((a,b)=>dist(a,spot)-dist(b,spot))[0];
-  const authored=book?.chooseRoutine(time,kind,team,spot,players,laneRisk,!!opening?.force,engineTaker.id)??null;
-  const taker=authored?get(authored.taker):engineTaker;
+  let authored=book?.chooseRoutine(time,kind,team,spot,players,laneRisk,!!opening?.force,engineTaker.id)??null;
+  let taker=authored?get(authored.taker):engineTaker;
+  // (Earthquake) the taker is a man whose half the spot is in and who can stand behind the ball there (splitTaker); a
+  // routine that named another man gives way to the engine's own
+  if(SPLIT!==null){const c=splitTaker(kind,team,spot,taker);if(c.taker!==taker)authored=null;({kind,team,spot,taker}=c);}
   transitionAt=-10;inHands=false;groundDelivery=false;aerialDelivery=false;carryPlan=null;defense=null;support=null;teamShapes=[null,null];completedPass=undefined;passContinuation=undefined;restart={kind,side:team,spot,taker:taker.id,ready:time+(injured?.treated?INJURY_TREATMENT:kind==='kickoff'?5:2),phase:'gather',legalSince:null,organized:coordinated,positions:restartPositions(kind,team,spot,taker.id,players,coordinated,f.teams[team].tactics.setPiece),...(coordinated&&(kind==='freeKick'||kind==='indirect')&&S.FREE_KICK[f.teams[team].tactics.setPiece??'mixed'].callsRoutine.v?{call:f.teams[team].tactics.setPiece as 'short'|'delivery'}:{})};if(coordinated&&liveRestart(kind)){restart.routine=restartRoutine(restart,players,restart.positions,f.teams[team].tactics.setPiece);restart.live=null;}
   if(authored&&restart.routine){restart.routine=authoredRoutine(restart.routine,authored.slots);for(const [id,s] of Object.entries(authored.slots))restart.positions[id]={...s.aim};restart.authored=book!.routineId;}
   // (cards: Trojan Corner) their corner with the card on: all of theirs but the taker in the box
   if(cardBook)trojanSet();
+  // (Earthquake) every spot in his half, the Laws' distance kept on his side of the line
+  if(SPLIT!==null)splitSpots(restart);
   resetClock();restartAssignAt=0;side=team;ball={...ball,...spot,vx:0,vy:0,z:0,vz:0,owner:null,mode:'loose'};prepared=null;feint=null;flags=[];intents.clear();presser='';coverer='';assignmentAt=0;restartKicker='';lapses.clear();
  };
  // (walls, practice-walls.ts; Inside the Jar) The ball came back off the glass: nobody's pass or shot any more, a loose
@@ -1704,6 +1815,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     restart.settle={at:time,aims:{...restart.settle?.aims,...settled.aims}};
    }
    if(restart.settle)for(const [id,aim] of Object.entries(restart.settle.aims)){const p=get(id);restart.live.jobs[id]={aim,speed:p.pace*.85,reason:p.side===restart.side?'Rămâne pe loc, la distanța regulamentară, până la execuție.':'Arbitrul cere distanța: stă pe loc până la execuție.'};}
+   // (Earthquake) every job in his half, the Laws' distance kept on his side of the line
+   if(SPLIT!==null)splitJobs(restart);
    restartAssignAt=time+REACTION_CADENCE_ASSIGN;
   }
   // (receive round) Whoever will meet the ball reads his reception while it is on its way (practice-receive): from his
@@ -1837,7 +1950,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   // old corner was clear; keeping the old stance can otherwise deadlock a shot.
   if(owner&&prepared?.option.kind==='shoot'&&!prepared.option.freeKick&&!restart)prepared.option.aim=assessShot(owner,players).aim;
   if(restart?.phase==='ready'&&prepared&&restart.kind!=='throw'){
-   restart.positions[restart.taker]=restartKickPosition(get(restart.taker),restart.spot,prepared.option.aim,restart.kind);
+   restart.positions[restart.taker]=restartKickPosition(get(restart.taker),restart.spot,prepared.option.aim,restart.kind,SPLIT===null?undefined:v=>inZone(SPLIT!,{id:restart!.taker,x:v.x}));
   }
   const authoredAim=owner?playbook?.ownerAim(owner):undefined;
   if(authoredAim&&!prepared)carry=authoredAim;
@@ -1995,6 +2108,15 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     const ref=inside?p:dist(aim,owner)<KEEPER_BODY?(dist(aim,owner)>.1?aim:p):null,r=ref?dist(ref,owner):0;
     if(ref&&r>.1){aim={x:owner.x+(ref.x-owner.x)/r*KEEPER_BODY,y:owner.y+(ref.y-owner.y)/r*KEEPER_BODY};trackingVelocity=undefined;}
    }
+   // (the pitch split, practice-split.ts) wherever his job sends him, his aim stays in his half; a man still walking to
+   // his half heads well into it at a jog at least. Not the man on the ball setting a kick: his `aim` is where the ball
+   // goes, not where he goes (held, he could never line it up, and froze with it: the lab's second run, 100 to 186 s);
+   // his body is still held after the step
+   if(SPLIT!==null&&!(kind==='prepare'&&p.id===owner?.id)){
+    const walking=!inZone(SPLIT,p),held=aimInside(SPLIT,p.id,aim,walking?3:p.id===restart?.taker?0:undefined);
+    if(held!==aim){aim=held;if(trackingVelocity)trackingVelocity={x:0,y:trackingVelocity.y};}
+    if(walking){limit=Math.max(limit,p.pace*.75);if(kind==='hold'||kind==='down')kind='track';}
+   }
    decision(p,kind,reason);
    const facing=p.angle,acceleration=p.acceleration;limit=Math.min(limit,p.pace);
    if(kind==='dive'&&dive&&time<dive.until)p.acceleration*=2.2;
@@ -2084,6 +2206,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    const previous=old.get(p.id)!;
    p.x=clamp(p.x,Math.min(-margin,previous.x),Math.max(L+margin,previous.x));
    p.y=clamp(p.y,Math.min(-W/2-margin,previous.y),Math.max(W/2+margin,previous.y));
+   // (Earthquake) his body stays in his half (or, walking to it, no further from it)
+   if(SPLIT!==null)holdBody(SPLIT,p,previous.x);
    const speed=Math.hypot(p.vx,p.vy);
    // (cards: player states) a man who doesn't tire spends no energy and keeps his sprint reserve full
    if(p.form?.tireless)reserves.set(p.id,1);
@@ -2099,7 +2223,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   }
   if(steered?.length)STEER_PROBE!({time,ball:{...ball},men:steered});
   if(!restart)separateTeamMates();
-  if(restart){const legal=restartPlayersReady(restart,players,routineRelaxed(restart,time));restart.legalSince=legal?(restart.legalSince??time):null;}
+  if(SPLIT!==null)for(const p of players){const was=old.get(p.id);if(was)holdBody(SPLIT,p,was.x);}
+  if(restart){const legal=restartPlayersReady(restart,players,routineRelaxed(restart,time))||SPLIT!==null&&splitRelease(restart);restart.legalSince=legal?(restart.legalSince??time):null;}
   if(restart&&restart.phase==='gather'){
    const taker=get(restart.taker);
    if(time>=restart.ready&&restart.legalSince!==null&&time-restart.legalSince>=.5){
@@ -2119,6 +2244,10 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     // Own-goal guard: a ball running away from its outfield "owner" toward his own
     // net is not under control. It is loose, so everyone (his keeper first) plays it.
     if(retained&&p.role!=='GK'&&dist(p,ball)>.9&&ownGoalBound(p.side,ball)){ball.owner=null;ball.mode='loose';retained=false;}
+    // (the pitch split) a ball that has run on past his line, out of his foot's reach, is not his any more: it is loose,
+    // for the men of that half (the lab's first run: a man held on his line "kept" a ball 2 m over it for 95 s)
+    // (not while he is still walking to his half with it: the ball is in the half he is leaving)
+    if(retained&&SPLIT!==null&&dist(p,ball)>.9&&!reachable(SPLIT,p.id,ball.x)&&inZone(SPLIT,p)){ball.owner=null;ball.mode='loose';retained=false;}
     if(!retained){prepared=null;firstTouch=null;feint=null;carryPlan=null;assignmentAt=0;intended='';flags=[];releaseBy=p.id;releaseAt=time;intents.clear();dispossessed={id:p.id,at:time};}
    }
    if(!resolveExit(before)&&ball.owner===p.id){
@@ -2234,6 +2363,14 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      // (decide round) a kick he cannot get away before the man closing him is on him is worth less (priceCaught)
      if(!mustRelease&&!inHands&&!restart)available=priceCaught(p,players,available,time,ball);
      if(mustRelease){available=restart?.kind==='throw'?throwOptions(p,ball,players,available):free?freeKickOptions(p,players,restart!,available,f.teams[p.side].tactics):available.filter(o=>o.kind==='pass'||o.kind==='through'||o.kind==='loft');if(!available.length){const q=sidePlayers(p.side).filter(q=>q.id!==p.id).sort((a,b)=>dist(a,p)-dist(b,p))[0];available=[{kind:'pass',target:q.id,aim:q,score:1,reason:'Reia jocul cu o pasă către colegul apropiat.'}];}}
+     // (the pitch split) a dead ball on his line (the kick-off's centre spot) can only be struck from his own side of it:
+     // the balls he can play are those whose run-up stands in his half (over the line, to the other half's men)
+     if(mustRelease&&SPLIT!==null&&restart&&restart.kind!=='throw'){
+      const ok=(aim:Vec)=>{const d=dist(ball,aim)||1;return inZone(SPLIT!,{id:p.id,x:ball.x-(aim.x-ball.x)/d*TAKER_BEHIND});};
+      const kept=available.filter(o=>ok(o.aim));
+      if(kept.length)available=kept;
+      else{const q=sidePlayers(p.side).filter(q=>q.id!==p.id&&ok(q)).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(q)available=[{kind:'pass',target:q.id,aim:{x:q.x,y:q.y},score:1,reason:'Reia jocul peste linie: e singura direcție în care poate lovi.'}];}
+     }
      if(inHands){
       available=available.filter(o=>o.kind==='pass'||o.kind==='through'||o.kind==='loft');
       if(!available.length){const q=sidePlayers(p.side).filter(q=>q.id!==p.id).sort((a,b)=>dist(a,p)-dist(b,p))[0];available.push({kind:'loft',target:q.id,aim:q,score:.1,reason:'Colegul e departe; caută o repunere lungă.'});}
@@ -2293,7 +2430,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     // (keeper with the ball in his hands) a last look: the man on him has stepped into the throw he set, so he holds it
     // and chooses again (once a spell, inside the four seconds)
     if(inHands&&prepared&&!keeperRelook&&time>=prepared.at&&time-receivedAt<KEEPER_HOLD-STEP&&throwIntoMan(p,prepared.option.aim,sidePlayers(other(p.side)).filter(q=>q.role!=='GK').map(q=>keeperSees(p,q)),prepared.option.kind==='loft')>=KEEPER_LAST){keeperRelook=true;prepared=null;nextThink=time;}
-    if(prepared&&time>=prepared.at&&(restart||inHands?Math.abs(angleDiff(Math.atan2(prepared.option.aim.y-p.y,prepared.option.aim.x-p.x),p.angle))<.32:controlStrikeReady(p,ball,controlFor(p),prepared.option.aim,prepared.option.kind==='shoot'?'shot':prepared.option.kind==='clear'?'clearance':'pass'))&&(!restart||restartPlayersReady(restart,players,routineRelaxed(restart,time))&&(restart.kind==='throw'||controlReleaseAvailable(p,ball,prepared.option.aim)))){
+    if(prepared&&time>=prepared.at&&(restart||inHands?Math.abs(angleDiff(Math.atan2(prepared.option.aim.y-p.y,prepared.option.aim.x-p.x),p.angle))<.32:controlStrikeReady(p,ball,controlFor(p),prepared.option.aim,prepared.option.kind==='shoot'?'shot':prepared.option.kind==='clear'?'clearance':'pass'))&&(!restart||(restartPlayersReady(restart,players,routineRelaxed(restart,time))||SPLIT!==null&&splitRelease(restart))&&(restart.kind==='throw'||controlReleaseAvailable(p,ball,prepared.option.aim)))){
      releaseOption(prepared.option.hurried?{...p,skills:{...p.skills,passing:Math.max(1,p.skills.passing-HURRY_POINTS)}}:p,prepared.option);
     }
    }

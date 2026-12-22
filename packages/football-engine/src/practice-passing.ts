@@ -20,6 +20,7 @@ import {daring,perceive} from './practice-perception.js';
 import {feltPressure,possessionSafety,readerMargin,readKickHorizon,carrierMeets} from './practice-possession.js';
 import type {PasserRead} from './practice-possession.js';
 import {WORLD} from './world.js';
+import {SPLIT,FAR,reachable} from './practice-split.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const BALL_KICK_SHOT_BASE=WORLD.ball.kick.shotBase.v;
 const BALL_KICK_SHOT_PER=WORLD.ball.kick.shotPer.v;
@@ -139,7 +140,9 @@ export function receptionTime(p:PracticePlayer,aim:Vec):number{
  const along=p.vx*ux+p.vy*uy,gap=Math.max(0,d-(along<-.5?0:RECEIVING_REACH));
  const speed=p.pace*MOTION_ARRIVAL_RUN_SHARE,v=clamp(along,-speed,speed),a=p.acceleration;
  const accelerate=(speed-v)/a,covered=v*accelerate+.5*a*accelerate*accelerate;
- return gap<=covered?(-v+Math.sqrt(v*v+2*a*gap))/a:accelerate+(gap-covered)/speed;
+ const t=gap<=covered?(-v+Math.sqrt(v*v+2*a*gap))/a:accelerate+(gap-covered)/speed;
+ // (the pitch split, practice-split.ts) a reception past his line is out of his reach
+ return SPLIT!==null&&!reachable(SPLIT,p.id,aim.x)?t+FAR:t;
 }
 
 /** Decelerating flight, including opponents able to reach the receiver's end of the lane.
@@ -179,6 +182,8 @@ export function groundPassRisk(from:Vec,to:Vec,opponents:PracticePlayer[],speed:
   for(const fraction of [projection,Math.min(end,projection+.15)]){
    const flight=passFlightTime(length*fraction,speed),available=Math.max(0,flight-REACTION_DEFENDER_REACTION);
    const point={x:from.x+dx*fraction,y:from.y+dy*fraction},gap=distance(p,point);
+   // (the pitch split, practice-split.ts) a stretch of the lane past his line is not his to cut out
+   if(SPLIT!==null&&!reachable(SPLIT,p.id,point.x))continue;
    const towards=clamp(((point.x-p.x)*p.vx+(point.y-p.y)*p.vy)/Math.max(.001,gap),-p.pace,p.pace);
    const accelerating=Math.min(available,(p.pace-towards)/p.acceleration);
    const reach=Math.max(0,towards*accelerating+.5*p.acceleration*accelerating*accelerating+p.pace*(available-accelerating));

@@ -59,6 +59,14 @@ export function check(input: FrozenInput, raw: EngineResult, cm: CompactMatch) {
   need(ev.every(e => (e.cd !== undefined) === (e.k === 'card') && (e.cm !== undefined) === (e.k === 'cardMoment')), 'cd/cm only on their events');
   // (review M-5) a half-time card opens with its real close (set at the second half's kick), so its time left never jumps
   if (fired && card.power === 'the-man-he-will-be') need(cd.find(e => e.cd?.on)?.cd?.u === (typeof rec?.until === 'number' ? ms(rec.until) : -1), 'a half-time card opens with its close');
+  // (Earthquake) the card opens once, to full time, and its one moment is the quake at the same second, on no man; who keeps
+  // which half stays in the engine's result (the record's `split`), never in the replay: the men's places say it
+  if (fired && card.power === 'earthquake') {
+    const q = mo.filter(e => e.cm?.m === 'quake');
+    need(cd.length === 1 && cd[0].cd?.on === 1 && cd[0].cd.u === undefined, 'the quake opens once, to full time');
+    need(q.length === 1 && q[0].t === cd[0]?.t && q[0].a === undefined && ev.indexOf(q[0]) > ev.indexOf(cd[0]), 'one quake moment right after the card, on no man');
+    need(!!rec?.split && !JSON.stringify(chunks).includes('"split"'), 'the halves in the result, not in the replay');
+  }
   // each card's record, on the last chunk only, in ms
   const want = (raw.cards ?? []).map(c => ({id: c.id, side: c.side, power: c.power, status: c.status, ...(typeof c.from === 'number' ? {from: ms(c.from)} : {}),
     ...(typeof c.until === 'number' ? {until: ms(c.until)} : {}), ...(c.times?.length ? {times: c.times.map(ms)} : {})}));
@@ -103,7 +111,8 @@ export function check(input: FrozenInput, raw: EngineResult, cm: CompactMatch) {
   const subs = ev.filter(e => e.k === 'substitution').map(e => ({t: e.t, a: e.a, g: e.g, sb: e.sb?.k ?? null}));
   return {fails, facts: {status: rec?.status ?? null, from: rec?.from ?? null, until: rec?.until ?? null, times: rec?.times ?? null, played, fullTime: fullAt,
     whistle: end, score: cm.score, cardEvents: cd.length, moments: kinds, states, subs, lastChunkKB: +(sizes[sizes.length - 1] / 1024).toFixed(1),
-    maxChunkKB: +(Math.max(...sizes) / 1024).toFixed(1), headerHasAge: JSON.stringify(h).includes('"age"')}};
+    maxChunkKB: +(Math.max(...sizes) / 1024).toFixed(1), headerHasAge: JSON.stringify(h).includes('"age"'),
+    ...(rec?.split ? {up: Object.values(rec.split.zones).filter(z => z === 1).length, moves: rec.split.moves.length, held: rec.split.held?.length ?? 0} : {})}};
 }
 
 /** The replay as the demo keeps it (the friendly modes' demo shape: lib/ballers/live-demo/serve.ts reads it). */

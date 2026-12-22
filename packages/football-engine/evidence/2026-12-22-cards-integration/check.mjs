@@ -22,7 +22,11 @@ const out=path.join(here,'results'),reps=path.join(out,'replays');mkdirSync(reps
 const bundle=path.join(out,'.check.bundle.mjs'),capture=path.join(here,'capture.ts');
 const toCapture={name:'capture',setup(b){b.onResolve({filter:/football-engine\/src\/index$/},a=>
  a.importer.endsWith(path.join('lib','ballers','compute.ts'))?{path:capture}:undefined);}};
-await build({entryPoints:[path.join(here,'check.ts')],bundle:true,format:'esm',platform:'node',target:'node22',outfile:bundle,logLevel:'warning',plugins:[toCapture]});
+// (Earthquake, 22 Dec) compute.ts's card list knows the engine's new card (cards-shim.ts: the app's own list gains it on its
+// branch; until then only this one card is let through, every other field checked as ever)
+const toShim={name:'cards-shim',setup(b){b.onResolve({filter:/friendlies\/cards$/},a=>
+ a.importer.endsWith(path.join('lib','ballers','compute.ts'))?{path:path.join(here,'cards-shim.ts')}:undefined);}};
+await build({entryPoints:[path.join(here,'check.ts')],bundle:true,format:'esm',platform:'node',target:'node22',outfile:bundle,logLevel:'warning',plugins:[toCapture,toShim]});
 const mod=await import(pathToFileURL(bundle).href);
 for(const u of todo){
  const {rows,run}=u.kind==='natural'?mod.natural(u,inputs,AGES):mod.demo(u,inputs);

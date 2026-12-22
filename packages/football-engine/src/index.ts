@@ -46,7 +46,7 @@ export type {InjuryInput,InjuryRecord,InjuryCause,InjuryMark} from './practice-i
 export {STATE_EFFECTS,INJURED_FORM,INJURED_SKILLS,INJURED_HABITS,ALL_TEN,SHAKEN_FORM} from './practice-states.js';
 export type {StateId,StateRecord,StateMark,StateEffect,Form} from './practice-states.js';
 export {validateCards,POWERS,MAX_CARDS,CARD_NAMES,TROJAN_AFTER,GHOST_DOWN,SHAKEN_SECONDS} from './practice-cards.js';
-export type {CardInput,CardRecord,CardMark,CardMomentKind,CardMomentMark,CardScore,CardMoment,CardMen,PowerId,Power} from './practice-cards.js';
+export type {CardInput,CardRecord,CardMark,CardMomentKind,CardMomentMark,CardScore,CardMoment,CardMen,PowerId,Power,SplitRecord} from './practice-cards.js';
 export {validateHeadcount,EXTRA_SLOTS,HEADCOUNT_MAX} from './practice-headcount.js';
 export type {HeadcountInput,HeadcountRecord,HeadcountMark} from './practice-headcount.js';
 export {validateMode,MATCH_MODES} from './practice-modes.js';

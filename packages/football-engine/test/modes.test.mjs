@@ -22,7 +22,9 @@ test('mode input: carried only when set, refused where it does not belong',()=>{
  assert(!('mode' in createSimulationRequest({kind:'match',fixture:f}).input),'no key, no mode');
  assert.equal(createSimulationRequest({kind:'match',fixture:f,mode:'jar'}).input.mode,'jar');
  assert.equal(createSimulationRequest({kind:'match',fixture:f,mode:'survival'}).input.mode,'survival');
- for(const extra of [{mode:'moon'},{mode:'jar',cards:[{id:'c',side:0,power:'blitz',trigger:{kind:'always'}}]},
+ // (22 Dec, the cards contract: cards play in every friendly mode; this used to assert a mode refused them)
+ assert.equal(createSimulationRequest({kind:'match',fixture:f,mode:'jar',cards:[{id:'c',side:0,power:'earthquake'}]}).input.cards.length,1);
+ for(const extra of [{mode:'moon'},
   {mode:'survival',headcount:[{id:'h',side:0,change:'join',count:1,trigger:{kind:'always'},seconds:30}]},
   {mode:'jar',coaching:{side:0,focus:'press'}}])assert.throws(()=>createSimulationRequest({kind:'match',fixture:f,...extra}));
  assert.throws(()=>createSimulationRequest({kind:'training',fixture:f,setup:{},mode:'jar'}),/match|setup/);

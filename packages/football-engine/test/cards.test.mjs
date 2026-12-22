@@ -5,6 +5,7 @@ import {runMatch,createSimulationRequest} from '../dist/index.js';
 import {Cards,POWERS,validateCards,offsideMen,strikerOf,youngestTwo,campSpots,campArc,scoreHolds,CAMP_DEPTH,CAMP_RADIUS} from '../dist/practice-cards.js';
 import {PlayerStates,STATE_EFFECTS} from '../dist/practice-states.js';
 import {STEP} from '../dist/movement.js';
+import {assignZones,rebalance,HOME,AWAY} from '../dist/practice-split.js';
 
 // Cards in friendlies (practice-cards.ts; deliverables/ballers-friendlies/CARDS-ENGINE.md). The match-free tests guard the
 // printed rules and the pure reads; the match tests (one short match each, played on the public lab, never on the laptop:
@@ -124,5 +125,56 @@ test('every power fires when forced, in a plain match and a mode, and the match 
   assert(fired||corner||power==='the-man-he-will-be'||power==='the-tunnel',`${power} fired`);
   assert(r.frames.at(-1).time>=239,'the match reached full time');
   if(power==='not-over'&&fired)assert(r.played>=240+POWERS['not-over'].seconds-STEP,'Not Over plays on');
+ }
+});
+
+// ---- Earthquake (practice-split.ts; evidence/2026-12-22-scissors/FINDINGS.md) ----
+test('earthquake: who keeps which half (the keeper and the most defensive home, the most attacking up), and the re-form',()=>{
+ // If this fails: the split's rule changed (the lab's tables were read under it), or a keeper up for another card was
+ // counted as an outfielder.
+ const men=[{id:'k0',side:0,role:'GK',x:3},{id:'a',side:0,role:'CB',x:30},{id:'b',side:0,role:'FB',x:10},{id:'c',side:0,role:'CM',x:20},{id:'d',side:0,role:'ST',x:22},
+  {id:'k1',side:1,role:'AM',x:30},{id:'e',side:1,role:'CB',x:40},{id:'g',side:1,role:'ST',x:30},{id:'h',side:1,role:'W',x:36}];
+ const keeper=p=>p.role==='GK'||p.id==='k1',zones=assignZones(men,keeper),z=id=>zones.get(id);
+ assert.deepEqual(['k0','a','b','c','d'].map(z),[HOME,HOME,HOME,AWAY,AWAY],'four: the two most attacking go up, wherever they stand');
+ assert.deepEqual(['k1','e','g','h'].map(z),[AWAY,AWAY,HOME,HOME],'three: two up; a keeper up front (an AM now) keeps his own half');
+ // Survival: side 0 loses c and d (they scored): the more attacking of the two at home (the FB) walks up; side 1 down to
+ // one man: he goes up, his keeper alone at home
+ const left=men.filter(p=>!['c','d','g','h'].includes(p.id)),split={zones};
+ assert.deepEqual(rebalance(split,left,keeper).sort(),['b','e']);
+ assert.deepEqual(['a','b','e','k1'].map(z),[HOME,AWAY,HOME,AWAY]);
+});
+const halfOf=(rec,id,t)=>rec.split.moves.filter(m=>m.id===id&&m.at<=t+1e-9).at(-1)?.to??rec.split.zones[id];
+/** Men past their half, frame by frame, from `from` on (a man whose zone changed is given 8 s to walk; a body pushed a
+ * few centimetres over the line in a contact is not a man across it: the spike's own tolerance). */
+const CROSS_TOLERANCE=.05;
+const crossings=(r,rec,from)=>{
+ let lineup=r.frames[0].lineup??r.players.map((_,i)=>i),over=0;
+ for(const f of r.frames){if(f.lineup)lineup=f.lineup;if(f.time<from)continue;
+  f.players.forEach((q,k)=>{const p=r.players[lineup[k]],z=halfOf(rec,p.id,f.time);if(z===undefined||rec.split.moves.some(m=>m.id===p.id&&f.time<m.at+8))return;
+   const home=p.side===0?q.x<=24+CROSS_TOLERANCE:q.x>=24-CROSS_TOLERANCE;if(z===0!==home)over++;});}
+ return over;
+};
+
+test('earthquake: at its second, nothing before it changes, nobody crosses after it, and no restart waits on the split',{skip:!MATCHES},()=>{
+ // If this fails: the card leaks into play before it fires, a man crosses the split, or a restart waited for a man the split
+ // held (the safety net's `held`).
+ const cards=[{id:'q',side:1,power:'earthquake',notBefore:60}],r=play(cards,{durationSeconds:150}),[rec]=r.cards,base=play(undefined,{durationSeconds:150});
+ assert.equal(rec.status,'fired');assert(Math.abs(rec.from-60)<=STEP+1e-9,`fired at 60 s (${rec.from})`);
+ const before=x=>x.time<rec.from-1e-9;
+ assert.deepEqual(r.frames.filter(before),base.frames.filter(before));assert.deepEqual(r.events.filter(before),base.events.filter(before));
+ const at=r.events.filter(e=>Math.abs(e.time-rec.from)<1e-9);
+ assert.deepEqual(at.filter(e=>e.kind==='card'||e.kind==='cardMoment').map(e=>e.kind==='card'?`card ${e.card.on}`:e.cardMoment.kind),['card true','quake']);
+ assert.equal(Object.values(rec.split.zones).filter(z=>z===1).length,4,'two up on each side');
+ assert.equal(crossings(r,rec,rec.from+8),0,'no man past his half from 8 s after the quake');
+ assert(r.events.some(e=>e.time>rec.from&&e.kind==='pass'),'and the ball still moves');
+ assert.equal(rec.split.held,undefined,'no restart let go by the safety net');
+});
+
+test('earthquake meets Fly Keeper or Trojan Corner: the quake wins, the keeper up stays in his half, nothing breaks',{skip:!MATCHES},()=>{
+ // If this fails: two cards at once broke a match, or a keeper up front for another card crossed the split.
+ for(const [other,mode] of [['fly-keeper','survival'],['trojan-corner',undefined]]){
+  const r=play([{id:'q',side:0,power:'earthquake',notBefore:30},{id:'o',side:1,power:other,trigger:{kind:'always'},notBefore:30}],mode?{mode}:{}),rec=r.cards[0];
+  assert.equal(rec.status,'fired');assert(r.frames.at(-1).time>=239,`${other}: the match reached full time`);
+  assert.equal(crossings(r,rec,rec.from+8),0,`${other}: nobody past his half, the keepers included`);
  }
 });
