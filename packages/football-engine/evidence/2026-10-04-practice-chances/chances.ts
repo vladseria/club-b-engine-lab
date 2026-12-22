@@ -25,6 +25,6 @@ export function play(t:any){
  const st=(s:0|1)=>{const x=c.stats[s];return {possession:Math.round(x.possession*10)/10,passes:x.passes,completed:x.completed,shots:x.shots,goals:x.goals};};
  return {setup:t.setup,seed:t.seed,...(t.lever?{lever:t.lever}:{}),...(t.pair?{pair:t.pair,cell:t.cell}:{}),group:t.group,build:r.engineBuild.slice(0,8),duration:inp.duration,
   score:c.score,stats:[st(0),st(1)],
-  // [side, q|null, kind (0 read, 1 header, 2 volley, 3 free kick), goal, and 1 for a penalty (22 Dec 2026)]
-  shots:shots.map(s=>[sideOf.get(s.a!),s.q??null,s.q!==undefined?0:s.sk??-1,scored.has(s)?1:0,...(s.rk==='penalty'?[1]:[])]),ms};
+  // [side, q|null, kind (0 read, 1 header, 2 volley, 3 free kick), goal]
+  shots:shots.map(s=>[sideOf.get(s.a!),s.q??null,s.q!==undefined?0:s.sk??-1,scored.has(s)?1:0]),ms};
 }

@@ -29,7 +29,7 @@ export function kick(t:any,keepFrames=false){
  const score=r.score[side]>0,direct=end?.kind==='goal';
  const out=direct?'goal':end?.kind==='save'?'save':end?.kind==='block'?(end.actor===gk.id?'save':'block'):'off';
  const at=(d:number)=>{const q=r.frames.filter((fr:any)=>fr.time<=shot.time+d+1e-6).at(-1);return q.players[gi];};
- const row:any={id:t.id,out,rebound:!direct&&score,held:end?.kind==='save'&&/prinde/.test(end.text),wait:r2(shot.time),aimY:r2(s.aim.y),y:r2(yAt),z:r2(zAt),v:r2(Math.hypot(s.velocity.vx,s.velocity.vy)),q:Math.round((s.assessment?.quality??-1)*1000)/1000,
+ const row:any={id:t.id,out,rebound:!direct&&score,held:end?.kind==='save'&&/prinde/.test(end.text),wait:r2(shot.time),aimY:r2(s.aim.y),y:r2(yAt),z:r2(zAt),v:r2(Math.hypot(s.velocity.vx,s.velocity.vy)),
   gk0:r2(at(0).y),gk25:r2(at(.25).y),gk60:r2(at(.6).y),taker:[tk.skills.finishing,tk.skills.setPieces,tk.skills.control],keeper:[gk.skills.keeping,gk.skills.reading,gk.skills.pace],hurry:r2(s.contest?.hurry??0),...(shot.penalty?{plan:shot.penalty}:{}),ms:Math.round(performance.now()-c0)};
  if(keepFrames)row.trace={side,gi,ti:r.players.indexOf(tk),t0:shot.time,men:r.players.map((p:any)=>({side:p.side,n:p.number,role:p.role})),events:r.events.map((e:any)=>[r2(e.time),e.kind,e.text]),
   frames:r.frames.filter((fr:any)=>fr.time>=shot.time-1&&fr.time<=shot.time+2.5).map((fr:any)=>({t:r2(fr.time-shot.time),p:fr.players.map((p:any)=>[r2(p.x),r2(p.y)]),b:[r2(fr.ball.x),r2(fr.ball.y),r2(fr.ball.z)]}))};
