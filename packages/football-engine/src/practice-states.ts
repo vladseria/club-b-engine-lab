@@ -1,5 +1,4 @@
 import type {Side,Skills,Traits} from './model.js';
-import {WORLD} from './world.js';
 
 /**
  * Player match-states (1 Nov 2026; deliverables/ballers-showcase/contracts/ENGINE.md §10 and
@@ -23,33 +22,18 @@ import {WORLD} from './world.js';
  *    and put back when it ends). Every duel, jump, touch and strike already reads p.skills, and every decision's
  *    appetite (taking a man on, running in behind, stepping in to press or tackle, a risky pass, a shot from range, a
  *    keeper leaving his line) reads p.traits, so neither needs a call-site change: he decides with what he has now.
- * Deterministic (no dice) and opt-in: the book exists only with the injury key or the cards key on (practice-cards.ts:
- * a card's window puts its men in a state), so a match without either never reaches any of this, and no other man's
- * skills, habits or legs are touched.
- *
- * (cards, 22 Dec 2026: deliverables/ballers-friendlies/CARDS-ENGINE.md) Three more kinds of effect, beside the
- * multipliers, each optional on a row:
- *  - SET TO (`set`): a skill or habit is set to exactly a value while the state holds. It never lowers one that is
- *    already higher (`lower` would let it: no row uses that today). It applies after every multiplier, so a man
- *    injured and set to 10 is at 10.
- *  - LEGS OF (`legsOf`): his top speed and push off the mark as an outfielder of that pace skill would have them
- *    (practicePlayers' formulas), never slower than his own: a pace-10 man's legs for a man of pace 6 are x1.20 / x1.16.
- *  - DOESN'T TIRE (`tireless`): while it holds he spends no energy and his sprint reserve stays full (practice.ts reads
- *    `form.tireless` where it spends them), so he can sprint flat out for as long as it lasts.
- * A row with none of the effects is a MARK only (the card's men "under a card": the watch's mark and nothing else).
+ * Deterministic (no dice) and opt-in: the book exists only with the injury key or the cards key on (practice-cards.ts,
+ * the 15 Dec spike: a card's window puts a whole side in a state), so a match without either never reaches any of
+ * this, and no other man's skills, habits or legs are touched.
  */
-export type StateId='injured'|'perfect'|'prime'|'hard'|'shaken'|'flying'|'camped'|'all-in';
-/** How his body works while the state holds: multipliers (1 = as he is). `tireless`: he doesn't tire (above). */
-export interface Form {top:number;acceleration:number;strike:number;reach:number;tireless?:true}
+export type StateId='injured'|'quick';
+/** How his body works while the state holds: multipliers (1 = as he is). */
+export interface Form {top:number;acceleration:number;strike:number;reach:number}
 export type HabitKey='risk'|'dribble'|'runs'|'engagement'|'audacity'|'keeperSweep';
 export interface StateEffect {
  form:Form;
  /** Multipliers on his own skills (only those named). */ skills:Partial<Record<keyof Skills,number>>;
  /** Multipliers on his own habits (only those named, and only those he has). */ habits:Partial<Record<HabitKey,number>>;
- /** (cards) Set to exactly these while it holds, after the multipliers; never lowering a higher value unless `lower`. */
- set?:{skills?:Partial<Record<keyof Skills,number>>;habits?:Partial<Record<HabitKey,number>>;lower?:true};
- /** (cards) His legs as an outfielder of this pace skill has them, never slower than his own. */ legsOf?:number;
- /** (cards) He doesn't tire while it holds. */ tireless?:true;
  /** The engine's event text (Romanian, as every engine event) as it starts, and as it ends before full time. */
  begins:(name:string)=>string;ends:(name:string)=>string;
 }
@@ -76,34 +60,17 @@ export interface StateEffect {
 export const INJURED_FORM:Form={top:.55,acceleration:.5,strike:.75,reach:.75};
 export const INJURED_SKILLS:StateEffect['skills']={strength:.6,aerial:.5,defending:.8,control:.85,passing:.9,finishing:.85,setPieces:.85,keeping:.8};
 export const INJURED_HABITS:StateEffect['habits']={dribble:.3,runs:.3,engagement:.6,risk:.6,audacity:.3,keeperSweep:.5};
-const SAME:Form={top:1,acceleration:1,strike:1,reach:1};
-/** Every skill at 10 (the cards' "perfect 10"; a keeper's keeping too, which an outfielder never uses). */
-export const ALL_TEN:Partial<Record<keyof Skills,number>>={passing:10,control:10,finishing:10,defending:10,pace:10,strength:10,stamina:10,reading:10,aerial:10,setPieces:10,keeping:10};
-/** (No Whistle) shaken, not hurt: heavy legs for a few seconds (the card's 10 s) after a knock that would have hurt him. */
-export const SHAKEN_FORM:Form={top:.7,acceleration:.6,strike:1,reach:1};
-const mark=(on:string,off:string):StateEffect=>({form:SAME,skills:{},habits:{},begins:name=>`${name} ${on}`,ends:name=>`${name} ${off}`});
+/** Quick (the cards spike's probe, practice-cards.ts POWERS.probe; not a proposed card): a quarter more top speed and
+ * push off the mark, nothing else. The one channel a still frame shows: an outfielder of pace 6 tops out near 8.6 m/s
+ * instead of 6.9. Legs above his listed pace are allowed (section 5 of the states' design note). */
+export const QUICK_FORM:Form={top:1.25,acceleration:1.25,strike:1,reach:1};
 export const STATE_EFFECTS:Record<StateId,StateEffect>={
  injured:{form:INJURED_FORM,skills:INJURED_SKILLS,habits:INJURED_HABITS,
   begins:name=>`${name} se ridică și continuă, accidentat.`,ends:name=>`${name} și-a revenit.`},
- /** (Ten Out of Ten) every skill at 10, a pace-10 man's legs, and he doesn't tire. His habits are his own. */
- perfect:{form:SAME,skills:{},habits:{},set:{skills:ALL_TEN},legsOf:10,tireless:true,
-  begins:name=>`${name} primește nota 10 la toate.`,ends:name=>`${name} revine la notele lui.`},
- /** (The Man He'll Be) the same: the man he could become, every skill at 10 and a sprinter's legs, tireless. */
- prime:{form:SAME,skills:{},habits:{},set:{skills:ALL_TEN},legsOf:10,tireless:true,
-  begins:name=>`${name} joacă precum omul care va deveni.`,ends:name=>`${name} e din nou de vârsta lui.`},
- /** (No Whistle) every man steps in as hard as he can: his engagement (stepping in to press and tackle) at the top. */
- hard:{form:SAME,skills:{},habits:{},set:{habits:{engagement:1}},begins:name=>`${name} intră tare în fiecare duel.`,ends:name=>`${name} se potolește.`},
- shaken:{form:SHAKEN_FORM,skills:{},habits:{},begins:name=>`${name} se ridică amețit.`,ends:name=>`${name} și-a revenit.`},
- /** Marks only: a man under a card whose effect is not in his body (the keeper up front, the camp, the last push). */
- flying:mark('pleacă din poartă și joacă în câmp.','se întoarce în poartă.'),
- camped:mark('se baricadează în fața porții.','iese din baricadă.'),
- 'all-in':mark('aruncă totul în atac.','se oprește.'),
+ quick:{form:QUICK_FORM,skills:{},habits:{},begins:name=>`${name} prinde aripi.`,ends:name=>`${name} revine la pasul lui.`},
 };
 /** No skill above this (the engine's validated range), no habit above 1. */
 const SKILL_MAX=12;
-const LEGS=WORLD.motion.legs;
-/** An outfielder's top speed and acceleration at a pace skill (practicePlayers' formulas). */
-const topAt=(pace:number)=>LEGS.paceBase.v+pace*LEGS.pacePer.v,accelerationAt=(pace:number)=>LEGS.accelBase.v+pace*LEGS.accelPer.v;
 
 /** One state as it happened: who, which, from when (match seconds), and until when when it ended before full time. */
 export interface StateRecord {player:string;side:Side;id:StateId;from:number;until?:number}
@@ -150,12 +117,6 @@ export class PlayerStates {
   }
   return {began,ended};
  }
- /** (cards) His state `id` now ends at `at` (a card's window closed early, or its close is known only now): it ends
-  * at the first tick from then (only ever moved earlier, or set where it had none: full time). */
- cut(player:string,id:StateId,at:number):void{
-  for(const w of this.waiting)if(w.p.id===player&&w.r.id===id&&(w.r.until===undefined||w.r.until>at))w.r.until=at;
-  const a=this.active.get(player);if(a)for(const r of a.states)if(r.id===id&&(r.until===undefined||r.until>at))r.until=at;
- }
  /** Something else replaced his skills or habits while a state held (a plan switch sets a keeper's sweeping habit):
   * what it changed becomes his own, and the state applies on top of it again. */
  private rebase(a:Active){
@@ -178,15 +139,6 @@ export class PlayerStates {
    for(const [k,m] of Object.entries(e.skills) as [keyof Skills,number][])skills[k]=Math.min(SKILL_MAX,skills[k]*m);
    for(const [k,m] of Object.entries(e.habits) as [HabitKey,number][]){const v=traits[k];if(v!==undefined)traits[k]=Math.min(1,v*m);}
    form.top*=e.form.top;form.acceleration*=e.form.acceleration;form.strike*=e.form.strike;form.reach*=e.form.reach;
-   // (cards) legs of a faster man: relative to his own listed pace, never slower than his own
-   if(e.legsOf!==undefined){const own=a.own.skills.pace;form.top*=Math.max(1,topAt(e.legsOf)/topAt(own));form.acceleration*=Math.max(1,accelerationAt(e.legsOf)/accelerationAt(own));}
-   if(e.tireless)form.tireless=true;
-  }
-  // (cards) set to: after every multiplier, never lowering a higher value (unless the row says so)
-  for(const r of a.states){
-   const set=STATE_EFFECTS[r.id].set;if(!set)continue;
-   for(const [k,v] of Object.entries(set.skills??{}) as [keyof Skills,number][])skills[k]=set.lower?v:Math.max(skills[k],v);
-   for(const [k,v] of Object.entries(set.habits??{}) as [HabitKey,number][])traits[k]=set.lower?v:Math.max(traits[k]??0,v);
   }
   p.skills=skills;p.traits=traits;p.form=form;a.shown={skills,traits};
  }
