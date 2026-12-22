@@ -46,7 +46,7 @@ export type {InjuryInput,InjuryRecord,InjuryCause,InjuryMark} from './practice-i
 export {STATE_EFFECTS,INJURED_FORM,INJURED_SKILLS,INJURED_HABITS} from './practice-states.js';
 export type {StateId,StateRecord,StateMark,StateEffect,Form} from './practice-states.js';
 export {validateCards,POWERS,MAX_CARDS} from './practice-cards.js';
-export type {CardInput,CardRecord,CardMark,PowerId,Power} from './practice-cards.js';
+export type {CardInput,CardRecord,CardMark,CardMoment,CardMomentKind,PowerId,Power} from './practice-cards.js';
 export {validateHeadcount,EXTRA_SLOTS,HEADCOUNT_MAX} from './practice-headcount.js';
 export type {HeadcountInput,HeadcountRecord,HeadcountMark} from './practice-headcount.js';
 export {validateMode,MATCH_MODES} from './practice-modes.js';
@@ -135,7 +135,7 @@ export function createSimulationRequest(input: SimulationInput): SimulationReque
  if(glass&&mode!=='jar')throw Error('Glass belongs to the Jar.');
  if(sight&&mode!=='jar')throw Error('Sight belongs to the Jar.');
  if(mode&&input.kind!=='match')throw Error('Match modes belong to matches.');
- if(mode&&(cards.length||headcount.length||input.coaching||input.playbook||input.playbooks?.length))throw Error('A match mode plays alone for now (no cards, headcount windows, coaching or drawn plans).');
+ if(mode&&(headcount.length||input.coaching||input.playbook||input.playbooks?.length))throw Error('A match mode plays alone for now (no headcount windows, coaching or drawn plans; cards may play with it, 22 Dec).');
  const normalized: NormalizedInput={kind:input.kind,fixture:structuredClone(input.fixture),durationSeconds,record:input.record??true,policy:input.policy??'coordinated',substitutions:input.substitutions??'none',...(input.kind==='training'?{setup:structuredClone(input.setup)}:{}),...(input.coaching?{coaching:structuredClone(input.coaching)}:{}),...(input.playbook?{playbook:structuredClone(input.playbook)}:{}),...(input.playbooks?{playbooks:structuredClone(input.playbooks)}:{}),...(orders.length?{substitutionOrders:orders}:{}),...(switches.length?{tacticsSwitches:switches}:{}),...(injuries?{injuries}:{}),...(cards.length?{cards}:{}),...(headcount.length?{headcount}:{}),...(mode?{mode}:{}),...(glass?{glass}:{}),...(sight?{sight}:{})} as NormalizedInput;
  return {schemaVersion:INPUT_SCHEMA_VERSION,engineBuild:ENGINE_BUILD,input:normalized};
 }
