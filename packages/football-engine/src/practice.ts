@@ -1769,8 +1769,10 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     if(ref&&r>.1){aim={x:owner.x+(ref.x-owner.x)/r*KEEPER_BODY,y:owner.y+(ref.y-owner.y)/r*KEEPER_BODY};trackingVelocity=undefined;}
    }
    // (the pitch split, practice-split.ts) wherever his job sends him, his aim stays in his half; a man still walking to
-   // his half heads well into it at a jog at least
-   if(SPLIT!==null){
+   // his half heads well into it at a jog at least. Not the man on the ball setting a kick: his `aim` is where the ball
+   // goes, not where he goes (held, he could never line it up, and froze with it: the lab's second run, 100 to 186 s);
+   // his body is still held after the step
+   if(SPLIT!==null&&!(kind==='prepare'&&p.id===owner?.id)){
     const walking=!inZone(SPLIT,p),held=aimInside(SPLIT,p.id,aim,walking?3:undefined);
     if(held!==aim){aim=held;if(trackingVelocity)trackingVelocity={x:0,y:trackingVelocity.y};}
     if(walking){limit=Math.max(limit,p.pace*.75);if(kind==='hold'||kind==='down')kind='track';}
@@ -1900,7 +1902,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     if(retained&&p.role!=='GK'&&dist(p,ball)>.9&&ownGoalBound(p.side,ball)){ball.owner=null;ball.mode='loose';retained=false;}
     // (the pitch split) a ball that has run on past his line, out of his foot's reach, is not his any more: it is loose,
     // for the men of that half (the lab's first run: a man held on his line "kept" a ball 2 m over it for 95 s)
-    if(retained&&SPLIT!==null&&dist(p,ball)>.9&&!reachable(SPLIT,p.id,ball.x)){ball.owner=null;ball.mode='loose';retained=false;}
+    // (not while he is still walking to his half with it: the ball is in the half he is leaving)
+    if(retained&&SPLIT!==null&&dist(p,ball)>.9&&!reachable(SPLIT,p.id,ball.x)&&inZone(SPLIT,p)){ball.owner=null;ball.mode='loose';retained=false;}
     if(!retained){prepared=null;firstTouch=null;feint=null;carryPlan=null;assignmentAt=0;intended='';flags=[];releaseBy=p.id;releaseAt=time;intents.clear();dispossessed={id:p.id,at:time};}
    }
    if(!resolveExit(before)&&ball.owner===p.id){
