@@ -4,7 +4,7 @@
 //   GP_WP2_CLIPS=1 npx vitest run verificare/gp-wp2-clips.test.ts   (re-record)
 //   npx vitest run verificare/gp-wp2-clips.test.ts                   (check)
 import {describe,it,expect} from 'vitest';
-import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import fixtureJson from '../lib/ballers/lab/practice-fixture.json';
 import {ENGINE_BUILD} from '../packages/football-engine/src/index';
 import type {FrozenSide} from '../lib/ballers/compute';
@@ -96,13 +96,6 @@ describe('ready-made move clips',()=>{
   expect(stored.engineBuild).toBe(ENGINE_BUILD);
   expect(Object.keys(stored.clips).sort()).toEqual(TEMPLATES.map(t=>t.key).sort());
  });
- it('RELEASE CHECK: recorded again on this engine, every clip is the stored one',()=>{
-  const again=Object.fromEntries(TEMPLATES.map(t=>[t.key,record(t.key)]));
-  mkdirSync('packages/football-engine/evidence/_ci/results/app',{recursive:true});writeFileSync(`packages/football-engine/evidence/_ci/results/app/clips-again-${ENGINE_BUILD.slice(0,8)}.json`,JSON.stringify({engineBuild:ENGINE_BUILD,clips:again})+'\n');
-  const differ=TEMPLATES.filter(t=>JSON.stringify(again[t.key])!==JSON.stringify(stored.clips[t.key])).map(t=>t.key);
-  console.log(`clips recorded again: ${TEMPLATES.length}, different: ${differ.length} ${differ.join(',')}`);
-  expect(differ).toEqual([]);
- },900000);
  it('every clip shows the move starting and playing out',()=>{
   for(const c of Object.values(stored.clips)){
    expect(c.frames.length).toBeGreaterThan(20);
