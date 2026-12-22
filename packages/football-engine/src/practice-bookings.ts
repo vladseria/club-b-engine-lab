@@ -14,8 +14,8 @@ import type {PracticePlayer} from './practice.js';
  */
 export interface BookingInput {v:1;
  /** The lab's only (evidence/2026-12-22-blue-card): `force` sends these men off at the first stoppage from `at` (s) with no
-  * foul, and the fouls' own blues stay on paper; `seconds`: another length than BLUE_SECONDS. A match never carries it. */
- lab?:{force?:{side:0|1;player:string;at:number}[];seconds?:number}}
+  * foul, and the fouls' own blues stay on paper; `penalties`: every man who gives a penalty away is sent off for it; `seconds`: another length than BLUE_SECONDS. A match never carries it. */
+ lab?:{force?:{side:0|1;player:string;at:number}[];penalties?:boolean;seconds?:number}}
 /** What a `booking` event carries: the colour shown (the second yellow is the blue), the reason said next to it, every
  * reason that holds (strongest first) and his fouls so far. */
 export interface BookingMark {colour:'yellow'|'blue';reason:BookingReason;reasons:BookingReason[];nth:number}
@@ -59,6 +59,7 @@ export function validateBookings(value:unknown):BookingInput{
  const lab=(value as {lab?:unknown}).lab;if(lab===undefined)return {v:1};
  const l=lab as NonNullable<BookingInput['lab']>;
  if(!l||typeof l!=='object'||l.seconds!==undefined&&!(Number.isFinite(l.seconds)&&l.seconds>=5&&l.seconds<=900)
+  ||l.penalties!==undefined&&typeof l.penalties!=='boolean'
   ||l.force!==undefined&&(!Array.isArray(l.force)||!l.force.every(x=>x&&(x.side===0||x.side===1)&&typeof x.player==='string'&&Number.isFinite(x.at)&&x.at>=0)))throw Error('Invalid bookings.lab.');
  return {v:1,lab:structuredClone(l)};
 }

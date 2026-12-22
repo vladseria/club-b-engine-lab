@@ -37,6 +37,9 @@ export function play(t:any,bookings:any,keep:boolean){
  if(!bookings)return {out};
  out.bookings=r.bookings.map((b:any)=>[r1(b.time),b.fouler,b.reasons.join('+'),b.blue?1:0]);
  out.blues=r.blues.map((b:any)=>({...b,role:r.players.find((p:any)=>p.id===(b.serves??b.player))?.role}));
+ // each penalty: [its second, the side that shot, what came next up to the next goal or restart]
+ out.pens=r.events.flatMap((e:any,i:number)=>{if(e.kind!=='shot'||e.restartKind!=='penalty')return [];const next:string[]=[];
+  for(const n of r.events.slice(i+1)){if(n.kind==='blue'||n.kind==='booking')continue;if(n.kind==='restart')break;next.push(n.kind);if(n.kind==='goal')break;}return [[e.time,e.side,next.join(' ')]];});
  out.notes=(r.substitutionNotes??[]).map((n:any)=>({o:n.order,s:n.status,t:n.time,d:n.detail}));
  // how many are on, side by side, while the blues last: [side 0, side 1] -> seconds
  const on:Record<string,number>={};let line:number[]=[0,1,2,3,4,5,6,7,8,9];

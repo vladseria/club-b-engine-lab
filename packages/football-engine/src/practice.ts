@@ -582,7 +582,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  const controls=new Map<string,TouchControl>(),controlContacts:ControlContact[]=[],receptionDuels:ReceptionDuelRecord[]=[];
  const controlFor=(p:PracticePlayer)=>{let state=controls.get(p.id);if(!state){state=captureControl(p,ball);state.time=time;controls.set(p.id,state);}return state;};
  let noHandsSide:Side|null=null,noHandsKeeper='';
- const noteTouch=(id:string)=>{lastTouch=id;const p=get(id);if(p.role!=='GK'||p.side!==noHandsSide)noHandsSide=null;if(id!==noHandsKeeper)noHandsKeeper='';};
+ const noteTouch=(id:string)=>{lastTouch=id;const p=get(id);blues?.touched(id,p.side,p.role==='GK');if(p.role!=='GK'||p.side!==noHandsSide)noHandsSide=null;if(id!==noHandsKeeper)noHandsKeeper='';};
  const collectContacts=(state:TouchControl)=>{if(state.contacts.length){for(const c of state.contacts)noteTouch(c.actor);if(record)controlContacts.push(...state.contacts);needsFrame=true;state.contacts.length=0;}};
  const canUseHands=(p:PracticePlayer)=>p.role==='GK'&&p.side!==noHandsSide&&p.id!==noHandsKeeper;
  // (styles as identities, slice 2) Counter's surge as it happened: each regain after which the side played the surge
@@ -684,6 +684,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  const isDown=(id:string)=>time<(downs.get(id)??0);
  const own=(p:PracticePlayer,kind:'receive'|'turnover'|'save'|'silent'='receive',hands=false)=>{
   if(pendingBank)settleBank(false);
+  blues?.held();
   feintMemory.delete(p.id);
   playbook=bookFor(p.side);const arrivingPass=ball.mode==='pass';coaching?.receive(time,p,releaseBy,arrivingPass);playbook?.received(time,p,releaseBy,arrivingPass,players,ball);if(arrivingPass&&kind==='receive'&&releaseBy&&get(releaseBy).side===p.side){completedPass={from:releaseBy,to:p.id,at:time};
    const clock=recycle[p.side],reached=depth(p.side,p.x);if(clock.max<0)clock.max=releaseFrom?depth(p.side,releaseFrom.x):reached;
@@ -798,6 +799,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
       if(spotted){const goalX=world(p.side,L);shotEdge={id:k.id,...penaltyEdge(k,spotted.dive??0,k.y,ball.y+ball.vy/ball.vx*(goalX-ball.x))};}
      }
      releaseBy=p.id;releaseAt=time;dispossessed={id:p.id,at:time,kick:true};intended=target?.id??'';lastTouch=p.id;prepared=null;reception=null;flight={hunters:[],meetings:{},coverer:''};assignmentAt=0;if(mustRelease)restartKicker=p.id;mustRelease=false;intercepts.clear();
+     blues?.kicked(p.id,takingRestart?.kind==='penalty');
      bookFor(p.side)?.released(time,p,o);coaching?.release(time,p,o);
      say(shot?'shot':clear?'clearance':'pass',shot?o.freeKick?`${p.name} execută direct lovitura liberă!`:`${p.name} încearcă poarta!`:clear?`${p.name} îndepărtează mingea din zona periculoasă!`:loftStrike?`${p.name} ${loftStrike.plan.kind==='chip'?'strecoară o pasă săltată':'ridică mingea peste linie'} pentru ${target!.name}${o.run?', care atacă spațiul':''}.`:o.delivery?.kind==='cutback'?`${p.name} întoarce mingea din lateral pentru ${target!.name}.`:o.delivery?.kind==='square'?`${p.name} trimite în fața porții pentru ${target!.name}.`:o.kind==='through'?`${p.name} trimite în spațiu pentru ${target!.name}.`:`${p.name} pasează către ${target!.name}.`,p,target??undefined);
      if(shot)events.at(-1)!.shot={aim:{...aim},origin:{x:ball.x,y:ball.y,z:ball.z},velocity:{vx:ball.vx,vy:ball.vy,vz:ball.vz},...(!aerial&&shotRead?{assessment:{...shotRead,aim:{...shotRead.aim}}}:{}),...(contest?{contest:{rush:contest.rush,shadow:contest.shadow,balance:contest.balance,poise:contest.poise,hurry:contest.hurry,...(contest.closer?{closer:contest.closer}:{})}}:{})};
@@ -1281,10 +1283,12 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  const blueSay=(p:PracticePlayer,text:string,mark:BlueMark,target?:PracticePlayer)=>{events.push({time,kind:'blue',text,actor:p.id,...(target?{target:target.id}:{}),side:p.side,blue:mark});needsFrame=true;};
  /** A foul that earned a card, said once everything about the foul itself is, right before its restart. */
  const bookedFoul=(r:BookingRecord|undefined,fouler:PracticePlayer,victim:PracticePlayer)=>{
-  if(!r?.reasons.length)return;
-  const {mark,text}=bookingSaid(r,fouler.name);
-  events.push({time,kind:'booking',text,actor:fouler.id,target:victim.id,side:fouler.side,booking:mark});needsFrame=true;
-  if(r.blue&&!bookInput!.lab?.force)blues!.ask(fouler.id,fouler.side,time);
+  if(!r)return;const lab=bookInput!.lab;
+  if(r.reasons.length){
+   const {mark,text}=bookingSaid(r,fouler.name);
+   events.push({time,kind:'booking',text,actor:fouler.id,target:victim.id,side:fouler.side,booking:mark});needsFrame=true;
+  }
+  if(r.blue&&!lab?.force||lab?.penalties&&r.penalty)blues!.ask(fouler.id,fouler.side,time,r.penalty);
  };
  // Who plays where on a side a man short: each man's own place is kept by his slot number (a substitute inherits it), and
  // the short shape is worked out from those places at every change, so everyone is back in his own when the side is whole.
@@ -1484,6 +1488,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   // (cards: a keeper up front) he counts as the keeper he is when the leaves are settled: never the last outfielder
   if(departures&&!lastAttack&&!halfAttack){const up=cardBook?players.filter(q=>keepersUp.has(q.id)):[];for(const k of up)k.role='GK';applyDepartures();for(const k of up)if(players.includes(k)&&!flyHome.has(k.id))k.role=keepersUp.get(k.id)?.role??k.role;if(SPLIT!==null)splitReform();}
   // (the referee's blue cards) the men back and the men off come before every other change
+  blues?.restart(kind);
   let back:ReadonlySet<string>|null=null;if(blues&&!lastAttack&&!halfAttack&&time>0)back=applyBlues();
   if(inj){if(!lastAttack&&!halfAttack)injured=applyInjuries(interval);else announceInjuries();}
   if(!lastAttack&&!halfAttack){if(headcount)closeHeadcount();applySubstitutions();applyOrders();if(back)back=saidBack(back);applySwitches();if(cardBook)applyCards(kind,team,interval);if(headcount)openHeadcount();}
@@ -1541,7 +1546,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    // that makes changes); an own goal asks nobody: nobody on the scoring side scored it
    // (the man every screen names: the scoring side's shot on target owns the goal, practice-departures.ts creditedScorer)
    if(departures){const who=creditedScorer(events,events.length-1,scorer,last.id,id=>byId.get(id)?.side);if(who)departures.ask(who,scorer,'scored',time);}
-   // (a blue) conceding with fewer men on brings one back at this kick-off
+   // (a blue) conceding with fewer men on brings one back at this kick-off, never for the penalty of his own foul
    if(blues&&sidePlayers(other(scorer)).length<sidePlayers(scorer).length)blues.conceded(other(scorer));
    startRestart('kickoff',other(scorer),{x:(L/2),y:0});
   }else if(exit.endLine){

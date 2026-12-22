@@ -16,7 +16,7 @@ if(!isMainThread){
  const mods={};for(const [n,f] of Object.entries(workerData.bundles))mods[n]=await import(pathToFileURL(f).href);
  parentPort.on('message',t=>{try{
   const row={id:t.id,block:t.block,pair:t.pair,n:t.n,styles:t.sides.map(s=>s.style),...(t.force?{force:t.force}:{})};
-  for(const [rev,key] of t.plays){const {out,kept}=mods[rev].play(t,key,t.block!=='F'||workerData.keepAll);row[rev]=out;
+  for(const [rev,key] of t.plays){const {out,kept}=mods[rev].play(t,key,!'FP'.includes(t.block)&&!(t.block==='R'&&rev==='base')||workerData.keepAll);row[rev]=out;
    if(kept)writeFileSync(path.join(workerData.dir,`${t.id.replaceAll(':','_')}.json.gz`),gzipSync(JSON.stringify(kept)));}
   parentPort.postMessage({row});
  }catch(e){parentPort.postMessage({error:`${t.id} ${e?.stack??e}`});}});

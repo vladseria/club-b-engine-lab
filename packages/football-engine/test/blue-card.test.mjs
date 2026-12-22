@@ -55,6 +55,44 @@ test('full time drops the rest: a blue nobody left for, and one still running, h
  assert.deepEqual(b.records,[{id:'blue-0',side:0,player:'0:a',given:800,left:800},{id:'blue-1',side:0,player:'0:b',given:899}]);
 });
 
+
+// ---- the penalty of the blue's own foul (the owner, 22 Dec): its goal brings nobody back for that blue
+/** `0:a` gives a penalty away and goes; it is struck by `1:t`. */
+const spot=(...men)=>{const x=book(...men);x.b.ask('0:a',0,10,true);x.b.restart('penalty');x.stop(10);x.b.kicked('1:t',true);return x;};
+const four=()=>[man('g',0,'GK'),man('a'),man('b'),man('c'),man('d')];
+const goal=(x,t)=>{x.b.conceded(0);x.b.restart('kickoff');x.stop(t);};
+test('the goal of the penalty his own foul gave away leaves him off; the next one brings him back',()=>{
+ const x=spot(...four());goal(x,14);assert.deepEqual(x.log,['0:a off']);assert.equal(x.b.records[0].back,undefined);
+ goal(x,60);assert.deepEqual(x.log,['0:a off','0:a back']);assert.deepEqual([x.b.records[0].back,x.b.records[0].how],[60,'goal']);
+ // and with no later goal he serves the whole two minutes
+ const y=spot(...four());goal(y,14);y.stop(129);assert.equal(y.log.length,1);y.stop(131);assert.equal(y.b.records[0].how,'time');
+});
+test('off the post or their keeper it is still the penalty; a rebound, a follow-up or a ball held is a later goal',()=>{
+ const after=(...did)=>{const x=spot(...four());for(const d of did)d(x.b);goal(x,14);return x.log.length===1;};
+ const keeper=b=>b.touched('0:g',0,true),own=b=>b.touched('1:t',1,false);
+ assert(after(own),'the strike itself');assert(after(own,keeper),'off their keeper and in');
+ assert(!after(own,keeper,own),'the taker again, off the keeper');assert(!after(keeper,b=>b.kicked('1:u',false)),'a follow-up shot');
+ assert(!after(b=>b.kicked('1:t',false)),'the taker\'s second kick');assert(!after(keeper,b=>b.touched('0:b',0,false)),'in off a defender after the save');
+ assert(!after(b=>b.touched('1:g',1,true)),'the other keeper is nobody special');assert(!after(b=>b.held()),'the keeper held it');
+ assert(!after(b=>b.restart('corner')),'saved behind: a goal from the corner');
+ assert(!after(b=>b.restart('penalty'),b=>b.kicked('1:t',true)),'another foul\'s penalty');
+});
+test('a penalty that is not his: a goal from a team-mate\'s, or from a foul that was no penalty, brings him back',()=>{
+ const x=book(...four());x.b.ask('0:a',0,10);x.b.restart('freeKick');x.stop(10);x.b.kicked('1:t',false);goal(x,14);assert.equal(x.log.at(-1),'0:a back');
+ const y=book(...four());y.b.ask('0:a',0,10);y.b.restart('freeKick');y.stop(10);y.b.restart('penalty');y.stop(40);y.b.kicked('1:t',true);goal(y,44);assert.equal(y.log.at(-1),'0:a back');
+});
+test('two men off: the goal of the second\'s own penalty brings back the first, not him',()=>{
+ const x=book(...four());x.b.ask('0:b',0,5);x.stop(5);
+ x.b.ask('0:a',0,60,true);x.b.restart('penalty');x.stop(60);x.b.kicked('1:t',true);goal(x,64);
+ assert.deepEqual(x.log,['0:b off','0:a off','0:b back']);goal(x,80);assert.equal(x.log.at(-1),'0:a back');
+});
+test('a keeper\'s blue: the man who serves it stays off for the keeper\'s own penalty',()=>{
+ const b=new Blues(120),server=man('d');let off=null;b.ask('0:g',0,10,true);b.restart('penalty');
+ b.leaves(10,10,()=>server,()=>true,p=>{off=p;},()=>{});assert.equal(off,server);
+ b.kicked('1:t',true);b.touched('0:g',0,true);b.conceded(0);assert.deepEqual(b.returns(14,14),[]);
+ b.restart('kickoff');b.conceded(0);assert.deepEqual(b.returns(60,60),[server]);assert.equal(b.records[0].serves,'0:d');
+});
+
 // ---- in the match
 const SECONDS=180,fixture=(seed,edit)=>{const f=withBench(seed);edit?.(f);return f;};
 const play=(lab,{seed=13009,seconds=SECONDS,edit,...input}={})=>runMatch({fixture:fixture(seed,edit),durationSeconds:seconds,...(lab?{bookings:{v:1,lab}}:{}),...input}).result;
@@ -176,5 +214,23 @@ test('"if he is booked": only once he has a card, at that stoppage; validated; n
   return;
  }
  assert.fail('nobody was booked in eight short matches');
+});
+test('in the match: a penalty\'s fouler stays off when it is scored, and comes back for a later goal or his time',()=>{
+ // reckless side 0 at the back of a side that shoots straight; the lab's `penalties` sends every man off who gives one away
+ const edit=f=>{for(const p of f.teams[0].squad){p.skills.defending=2;Object.assign(p.traits,{discipline:0,engagement:1,frustration:1});}for(const p of f.teams[1].squad)Object.assign(p.skills,{finishing:10,pace:9,control:9,passing:9});};
+ let scored=0;
+ for(const seed of [19,...Array.from({length:40},(_,i)=>i+1)]){if(scored)break;
+  const r=play({penalties:true},{seed,seconds:300,edit});
+  for(const b of r.blues.filter(b=>b.side===0&&b.left!==undefined)){
+   const kick=r.events.find(e=>e.time>=b.left&&e.kind==='shot'&&e.restartKind==='penalty');if(!kick||kick.time>b.left+12)continue;
+   const i=r.events.indexOf(kick),next=r.events.slice(i+1).find(e=>['shot','pass','save','clearance','block','out','goal','restart'].includes(e.kind));
+   if(next?.kind!=='goal'||r.blues.length>1)continue;
+   assert.equal(next.side,1);assert.notEqual(b.back,next.time,`seed ${seed}: back for his own penalty`);
+   assert(r.frames.filter(f=>f.time>next.time&&f.time<(b.back??1e9)).every(f=>count(r,f,0)===4),'four at the kick-off and on');scored++;
+   const g=r.events.find(e=>e.kind==='goal'&&e.side===1&&e.time>next.time);
+   if(g&&b.how==='goal')assert.equal(b.back,g.time);else if(b.how==='time')assert(b.back>=b.up);
+  }
+ }
+ assert(scored,'no penalty of his own scored in 40 short matches');
 });
 const r0=e=>e.actor.slice(2);
