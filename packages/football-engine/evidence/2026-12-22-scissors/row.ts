@@ -62,7 +62,7 @@ function read(r: Result) {
   // frames from 10:00, with each frame's men
   let lineup = r.frames[0].lineup ?? players.map((_, i) => i);
   const frames: {f: Frame; ids: string[]}[] = [];
-  for (const f of r.frames) {if (f.lineup) lineup = f.lineup; if (f.time >= t10 - 1e-9) frames.push({f, ids: lineup.map(i => byIdx(i).id)});}
+  for (const f of r.frames) {if (f.lineup) lineup = f.lineup; if (f.time >= t10 - 1e-9) frames.push({f, ids: f.players.map((_, k) => byIdx(lineup[k]).id)});}
   // the longest restart (stoppage to kick), the restarts over 12 s, and for each long one what it waited on at 8 s in
   const restarts: {kind: string; at: number; s: number; readyAfter: number | null; at8?: unknown}[] = [];
   let cur: {kind: string; key: string; at: number; last: number; ready: number | null; at8?: unknown} | null = null;
