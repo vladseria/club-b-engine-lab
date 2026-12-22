@@ -46,6 +46,8 @@ import {validateTacticsSwitches,switchDue,applyTacticsSwitch,slotsPlaceable,swit
 import type {TacticsSwitch,SwitchNote,SwitchRecord} from './practice-switch.js';
 import {ADVANTAGE_MAX,INJURY_TREATMENT,Injuries,injuryReplacement,validateInjuries,DROP_DISTANCE} from './practice-injuries.js';
 import type {InjuryInput,InjuryMark,InjuryRecord} from './practice-injuries.js';
+import {Bookings,foulFacts,validateBookings} from './practice-bookings.js';
+import type {BookingInput,BookingRecord} from './practice-bookings.js';
 import {PlayerStates,STATE_EFFECTS} from './practice-states.js';
 import type {Form,StateMark,StateRecord} from './practice-states.js';
 import {Cards,validateCards,POWERS,CARD_NAMES,sides as cardSides,strikerOf,youngestTwo,offsideMen,campArc,KEEPER_UP_ROLE,FLY_ROLE,FLY_DEEPEST,SPOT_KICK_INSIDE,LINE_GAP,LINE_MIN,TROJAN_AFTER,GHOST_DOWN,GHOST_SPRINT,GHOST_RUN,NO_WHISTLE_HIT,NO_WHISTLE_DOWN,SHAKEN_SECONDS,CAMP_ZONE,PHANTOM_DOWN} from './practice-cards.js';
@@ -191,6 +193,8 @@ export interface PracticeResult {version:string;seed:number;duration:number;play
  surges?:SurgeRecord[];
  /** (showcase injuries) present exactly when the input turned injuries on (practice-injuries.ts); empty when nobody was hurt. */
  injuries?:InjuryRecord[];
+ /** (referee's bookings, practice-bookings.ts) present exactly when the input carried `bookings`: every foul on a man, and what it earned on paper. */
+ bookings?:BookingRecord[];
  /** (player match-states, practice-states.ts) every state that began, present only when one did (today: a hurt man who plays on). */
  states?:StateRecord[];
  /** (cards, practice-cards.ts) present exactly when the input carried cards: each as it went (fired or still waiting). */
@@ -447,7 +451,7 @@ function simulateMode(...args:Parameters<typeof playPractice>):PracticeResult{
  raiseWalls(jarWalls(glass===undefined?undefined:validateGlass(glass),sight===undefined?undefined:validateSight(sight)));
  try{return playPractice(...args);}finally{lowerWalls();}
 }
-function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(seconds:number)=>void,record=true,options:{policy?:'classic'|'coordinated';substitutions?:'none'|'planned';initialRestart?:{kind:RestartKind;side:Side;spot:Vec};playbook?:PlaybookConfig;playbooks?:PlaybookConfig[];trainingSetup?:TrainingSetup;coaching?:CoachingIntent;substitutionOrders?:SubstitutionOrder[];tacticsSwitches?:TacticsSwitch[];lastAttack?:boolean;injuries?:InjuryInput;cards?:CardInput[];headcount?:HeadcountInput[];/** (friendly modes) one optional key; absent, a plain match. */mode?:MatchMode;/** (Inside the Jar, the lab and the dev demo) a livelier or deader glass (practice-walls.ts GlassInput); absent: JAR_WALLS. */glass?:GlassInput;/** (Inside the Jar, the lab and the dev demo) the vision curve for glass angles (practice-walls.ts SightInput); absent: reading 4 never to 10 always. */sight?:SightInput}={}):PracticeResult{
+function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(seconds:number)=>void,record=true,options:{policy?:'classic'|'coordinated';substitutions?:'none'|'planned';initialRestart?:{kind:RestartKind;side:Side;spot:Vec};playbook?:PlaybookConfig;playbooks?:PlaybookConfig[];trainingSetup?:TrainingSetup;coaching?:CoachingIntent;substitutionOrders?:SubstitutionOrder[];tacticsSwitches?:TacticsSwitch[];lastAttack?:boolean;injuries?:InjuryInput;/** (referee's bookings) one optional key; absent, no book. */bookings?:BookingInput;cards?:CardInput[];headcount?:HeadcountInput[];/** (friendly modes) one optional key; absent, a plain match. */mode?:MatchMode;/** (Inside the Jar, the lab and the dev demo) a livelier or deader glass (practice-walls.ts GlassInput); absent: JAR_WALLS. */glass?:GlassInput;/** (Inside the Jar, the lab and the dev demo) the vision curve for glass angles (practice-walls.ts SightInput); absent: reading 4 never to 10 always. */sight?:SightInput}={}):PracticeResult{
  if(!Number.isInteger(fixture.seed)||fixture.seed<0||fixture.seed>0xffffffff||!Number.isFinite(duration)||duration<10||duration>5400||options.substitutions!==undefined&&!['none','planned'].includes(options.substitutions))throw Error('Invalid practice duration or seed');
  if(options.initialRestart&&(!['kickoff','penalty','freeKick','indirect','throw','corner','goalKick'].includes(options.initialRestart.kind)||![0,1].includes(options.initialRestart.side)||!Number.isFinite(options.initialRestart.spot.x)||!Number.isFinite(options.initialRestart.spot.y)))throw Error('Invalid opening scenario');
  if(options.policy!==undefined&&!['classic','coordinated'].includes(options.policy))throw Error('Invalid practice policy');
@@ -461,6 +465,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  // Opt-in injuries (practice-injuries.ts, Bebe's showcase). Absent or off, none of their code runs and their dice are never drawn.
  const injuryInput=options.injuries===undefined?undefined:validateInjuries(options.injuries,f);
  const inj=injuryInput?.on?new Injuries(injuryInput,f.seed):null,injuryEvery=Math.round(1/STEP);
+ // Opt-in referee's bookings (practice-bookings.ts), on paper only: the book reads each foul and changes nothing.
+ const bookings=options.bookings===undefined?null:new Bookings();if(bookings)validateBookings(options.bookings);
  // Opt-in cards (practice-cards.ts; friendlies, 22 Dec). Absent or empty, none of their code runs.
  const cardBook=options.cards?.length?new Cards(validateCards(options.cards)):null;
  // Opt-in headcount windows (practice-headcount.ts, the 16 Dec trial). Absent or empty, none of their code runs.
@@ -2334,6 +2340,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     const tackler=(met:boolean)=>lunged(d,{reach:touch.reach,closing:touch.closingSpeed,followThrough:touch.followThrough,met,hit},balanceDraw());
     const note=(victim:Balance|null,own:Balance)=>Object.assign(events.at(-1)!,{balance:{hit:Math.round(hit*100)/100,victim:victim&&{challenge:Math.round(victim.challenge*100)/100,touch:Math.round(victim.touch*100)/100,down:Math.round(victim.down*100)/100},tackler:{challenge:Math.round(own.challenge*100)/100,down:Math.round(own.down*100)/100}}});
     if(foul&&!playedOn){stats[d.side].fouls++;const type=foulRestartFor(p.side,touch.spot);say('foul',type==='penalty'?`${d.name} îl agață pe ${p.name}, în careu. Penalty!`:`${d.name} îl agață pe ${p.name}. Fluier — mingea rămâne la ${f.teams[p.side].name}.`,d,p);Object.assign(events.at(-1)!,{challengeContact:touch});
+     if(bookings)bookings.foul(foulFacts({time,kind:'tackle',penalty:type==='penalty',speed:touch.closingSpeed},d,p,players));
      const victim=struck(p,hit,hit>0?balanceDraw():1),own=tackler(true);note(victim,own);if(victim.down)events.at(-1)!.text+=` ${p.name} rămâne jos.`;
      if(inj)inj.contact(p,victim,d,time,true);
      startRestart(type,p.side,touch.spot);unbalance(p,victim,d.id);unbalance(d,own,p.id);}
@@ -2543,6 +2550,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      if(contest&&duel&&duel.outcome==='foul'){
       const fouler=duel.fouler!,victim=duel.winner,spot={x:ball.x,y:ball.y},type=foulRestartFor(victim.side,spot);stats[fouler.side].fouls++;
       say('foul',type==='penalty'?`${fouler.name} sare prin spatele lui ${victim.name} în duelul aerian, în careu. Penalty!`:`${fouler.name} sare prin spatele lui ${victim.name} în duelul aerian. Fault.`,fouler,victim);
+      if(bookings)bookings.foul(foulFacts({time,kind:'air',penalty:type==='penalty'},fouler,victim,players));
       noteDuel('foul');if(inj)inj.contact(victim,{hit:0,down:0},fouler,time,true);startRestart(type,victim.side,spot);
      }else if(contest&&duel&&(duel.winner!==p||duel.outcome==='knock')||hit.challenge){
       // the winner of the contest, or a defender who attacked the ball and got to it with nobody on him
@@ -2668,6 +2676,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
        if(duel.outcome==='foul'){
         stats[duelist.side].fouls++;const spot={x:body.x,y:body.y},type=foulRestartFor(p.side,spot);
         say('foul',type==='penalty'?`${duelist.name} intră prin ${p.name} la preluare, în careu. Penalty!`:`${duelist.name} intră prin ${p.name} la preluare. Fluier — mingea rămâne la ${f.teams[p.side].name}.`,duelist,p);
+        if(bookings)bookings.foul(foulFacts({time,kind:'reception',penalty:type==='penalty',speed:duel.closing},duelist,p,players));
         if(inj)inj.contact(p,{hit:0,down:0},duelist,time,true);
         startRestart(type,p.side,spot);
        }else{
@@ -2763,7 +2772,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  if(glassSaid.length)sayGlass();
  if(inj)announceInjuries();
  say('end',`Fluier final. ${span(duration)}, destule povești pentru marginea terenului.`);frame();
- return {version:PRACTICE_VERSION,seed:f.seed,duration,...(lastAttack||kickTick!==null?{played:time}:{}),teams:[f.teams[0].name,f.teams[1].name],players:roster,frames,events,choices,stats,score,controlContacts:record?controlContacts:undefined,...(record?{receptionDuels}:{}),...(record&&aerialDuels.length?{aerialDuels}:{}),...(record&&airChallenges.length?{aerialChallenges:airChallenges}:{}),...(playbooks.length?{playbookSelections:playbooks.flatMap(b=>b.selections.map(sel=>({...sel,side:b.config.side}))),...(playbooks.some(b=>b.standing.notes.length)?{standingNotes:playbooks.flatMap(b=>b.standing.notes)}:{})}:{}),...(coaching?{coachingNotes:coaching.notes}:{}),...(orders.length?{substitutionNotes:orderNotes}:{}),...(switches.length?{switchNotes}:{}),...(surges.length?{surges}:{}),...(inj?{injuries:inj.records}:{}),...(states?.records.length?{states:states.records}:{}),...(cardBook?{cards:cardBook.records}:{}),...(headcount?{headcount:headcount.records}:{}),...(mode?{mode:mode==='jar'?{kind:'jar' as const,rebounds,at:glassAt}:{kind:'survival' as const,departures:departures!.records}}:{})};
+ return {version:PRACTICE_VERSION,seed:f.seed,duration,...(lastAttack||kickTick!==null?{played:time}:{}),teams:[f.teams[0].name,f.teams[1].name],players:roster,frames,events,choices,stats,score,controlContacts:record?controlContacts:undefined,...(record?{receptionDuels}:{}),...(record&&aerialDuels.length?{aerialDuels}:{}),...(record&&airChallenges.length?{aerialChallenges:airChallenges}:{}),...(playbooks.length?{playbookSelections:playbooks.flatMap(b=>b.selections.map(sel=>({...sel,side:b.config.side}))),...(playbooks.some(b=>b.standing.notes.length)?{standingNotes:playbooks.flatMap(b=>b.standing.notes)}:{})}:{}),...(coaching?{coachingNotes:coaching.notes}:{}),...(orders.length?{substitutionNotes:orderNotes}:{}),...(switches.length?{switchNotes}:{}),...(surges.length?{surges}:{}),...(inj?{injuries:inj.records}:{}),...(bookings?{bookings:bookings.records}:{}),...(states?.records.length?{states:states.records}:{}),...(cardBook?{cards:cardBook.records}:{}),...(headcount?{headcount:headcount.records}:{}),...(mode?{mode:mode==='jar'?{kind:'jar' as const,rebounds,at:glassAt}:{kind:'survival' as const,departures:departures!.records}}:{})};
 }
 export function samplePractice(r:PracticeResult,t:number):PracticeFrame{
  const time=clamp(t,0,r.played??r.duration);let lo=0,hi=r.frames.length-1;
