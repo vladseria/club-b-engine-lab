@@ -8,6 +8,7 @@ import {gzipSync} from 'node:zlib';
 import type {Computed,FrozenInput} from './compute';
 import {computedPlayerLines} from './match-lines';
 import {timeline} from './replay';
+import {bookingRows} from './booking-rows';
 import {halfTimeScore,type PlayerLine} from './stats';
 export * from './compute';
 
@@ -55,6 +56,9 @@ export function submission(c:Computed,input:FrozenInput){
   // Ballers fitness: each man's energy spent, only for an input frozen with the `fitness` marker (the submit door
   // records his load from it); absent otherwise, so the payload, and the ledger's byte count, stay as they were.
   ...(c.energy?{energy:c.energy}:{}),
+  // (the referee's cards) every yellow of a match frozen with the bookings key, a blue's second one included, in their order
+  // ([] when nobody was booked: the submit door tells that from an old compute); absent otherwise.
+  ...(input.bookings?{bookings:bookingRows(c)}:{}),
   // Per-player lines (lib/ballers/stats.ts), stored on the result row so they
   // share its full-time gate, each with his mark and role (version 3: what
   // growth reads at the round close). Omitted if the derivation fails: a

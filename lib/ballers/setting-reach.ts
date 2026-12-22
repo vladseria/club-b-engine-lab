@@ -35,7 +35,10 @@ export interface Reach {
   * habit at the switch. The setting acts through its existing sites after that, so no phase or Also line changed.
   * Survival (friendly modes, Dec 2026): practice.ts's four new commit reads keep each side's own commit (at kick-off,
   * and again after its change of plan) and raise it by the side's man advantage at the stoppages that change the count.
-  * Only Survival's book (`mode: 'survival'`) uses them; no league or showcase match has a mode, so no reach changed. */
+  * Only Survival's book (`mode: 'survival'`) uses them; no league or showcase match has a mode, so no reach changed.
+  * Referee cards (the `bookings` key, 22 Dec 2026): practice.ts's two new commit reads do the same while a man is off for a
+  * blue: they keep each side's own commit and, at the stoppages that change the count, give the side with the spare man one
+  * more. At full strength it is the side's own again, and without the key neither is reached, so no phase or Also line changed. */
  sites:Readonly<Record<string,number>>;
  /** Plain words for what the reads do, for whoever reviews a change here. */
  why:string;
@@ -58,7 +61,7 @@ export const REACH:Readonly<Record<ReachKey,Reach>>={
   sites:{'practice-support.ts':2,'practice-coordination.ts':6,'practice-attacking-space.ts':1,'practice.ts':2,'team-approach.ts':2},
   why:'Where the striker (or the furthest-forward winger in 2-2) looks to receive, also in a counter’s first seconds (a Pivot or Drops deep keeps his job there).'},
  commit:{phases:['build','attack'],
-  sites:{'practice-shape.ts':1,'practice-build-up.ts':1,'practice-coordination.ts':5,'practice-exposure.ts':1,'practice-arrangements.ts':2,'practice-job-selection.ts':1,'practice-support.ts':2,'practice-attacking-space.ts':1,'practice.ts':5,'team-approach.ts':1,'practice-switch.ts':4},
+  sites:{'practice-shape.ts':1,'practice-build-up.ts':1,'practice-coordination.ts':5,'practice-exposure.ts':1,'practice-arrangements.ts':2,'practice-job-selection.ts':1,'practice-support.ts':2,'practice-attacking-space.ts':1,'practice.ts':7,'team-approach.ts':1,'practice-switch.ts':4},
   why:'How many join an attack and how many stay back while you have the ball.'},
  transition:{phases:['build','attack'],
   sites:{'team-approach.ts':5,'practice-coordination.ts':2,'practice-transition.ts':1,'index.ts':2},

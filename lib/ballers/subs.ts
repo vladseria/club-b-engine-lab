@@ -67,7 +67,8 @@ export function engineOrder<T extends {trigger:SubstitutionTrigger}>(o:T):T{
 }
 
 /** The plain-English choices in prep. */
-/** `booked` (the referee's bookings, 22 Dec): the engine knows it; prep does not offer it yet (WHEN_OPTIONS). */
+/** `booked` (the referee's bookings, 22 Dec): the engine knows it; a league's prep offers it while the space's
+ * `bookings` switch is on (components/ballers/next/ready/words.ts WHEN_BOOKED); WHEN_OPTIONS, the older prep's list, never does. */
 export type When='tired'|'losing'|'drawing'|'winning'|'up2'|'down2'|'half'|'booked';
 export const WHEN_OPTIONS:{value:When;label:string}[]=[
  {value:'tired',label:'if a player is tired'},
@@ -114,7 +115,7 @@ function triggerPhrase(t:SubstitutionTrigger,name:Name):string{
 }
 /** "Rex on for Van Pisi if Van Pisi is tired, not before 10:00." */
 export function orderPhrase(o:PrepOrder,name:Name):string{
- const out=o.trigger.kind==='tired'?o.trigger.player:o.out;
+ const out=o.trigger.kind==='tired'||o.trigger.kind==='booked'?o.trigger.player:o.out;
  return `${name(o.in)} on for ${out?name(out):'the most tired player'} ${triggerPhrase(o.trigger,name)}${o.notBefore?`, not before ${clock(o.notBefore)}`:''}.`;
 }
 
