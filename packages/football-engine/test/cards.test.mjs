@@ -5,7 +5,6 @@ import {runMatch,createSimulationRequest} from '../dist/index.js';
 import {Cards,POWERS} from '../dist/practice-cards.js';
 import {QUICK_FORM} from '../dist/practice-states.js';
 import {STEP} from '../dist/movement.js';
-import {assignZones,HOME,AWAY} from '../dist/practice-split.js';
 
 // Cards (practice-cards.ts; the 15 Dec spike, evidence/2026-12-15-cards-reach/REACH.md): the plumbing only. One scene,
 // 150 s (no half-time), side 0 with a "tired" order that can fire from 75 s, so a man comes on while the window is open.
@@ -66,32 +65,4 @@ test('card input: refused where it does not belong',()=>{
  const f=withBench(SEED),bad=[[{...card({kind:'always'}),power:'nope'}],[{...card({kind:'tired',player:'van',threshold:50})}],[card({kind:'always'}),{...card({kind:'always'}),id:'c1'}]];
  for(const cards of bad)assert.throws(()=>createSimulationRequest({kind:'match',fixture:f,cards}));
  assert.throws(()=>createSimulationRequest({kind:'training',fixture:f,setup:{},cards:[card({kind:'always'})]}),/matches|setup/);
-});
-
-// The Scissors (practice-split.ts; the 22 Dec spike, evidence/2026-12-22-scissors-spike/FINDINGS.md): who keeps which half,
-// and the boundary held. One 150 s scene (no half-time, so the shown clock is the match's), the quake moved to 60 s.
-test('the scissors: who keeps which half, by each rule',()=>{
- // If this fails: the split rules changed (the findings' tables were read under these).
- const men=[{id:'k0',side:0,role:'GK',x:3},{id:'a',side:0,role:'CB',x:30},{id:'b',side:0,role:'FB',x:10},{id:'c',side:0,role:'CM',x:20},{id:'d',side:0,role:'ST',x:22},
-  {id:'k1',side:1,role:'GK',x:45},{id:'e',side:1,role:'CB',x:40},{id:'g',side:1,role:'ST',x:30}];
- const stand=assignZones(men,'stand'),roles=assignZones(men,'roles');
- assert.deepEqual(['k0','a','b','c','d','k1','e','g'].map(id=>stand.get(id)),[HOME,AWAY,HOME,HOME,HOME,AWAY,AWAY,AWAY],'where each stands');
- assert.deepEqual(['k0','a','b','c','d'].map(id=>roles.get(id)),[HOME,HOME,HOME,AWAY,AWAY],'the two most attacking go up');
- assert.deepEqual(['k1','e','g'].map(id=>roles.get(id)),[AWAY,AWAY,HOME],'two outfielders: one each, the more attacking up');
-});
-
-test('the scissors: the quake at its second, nothing before it changes, and nobody crosses halfway after it',()=>{
- // If this fails: the card leaks into play before it fires, or a man crosses the split.
- const r=play([{id:'s',side:1,power:'the-scissors',split:'roles',notBefore:60}]),[rec]=r.cards,base=none();
- assert.equal(rec.status,'fired');assert(Math.abs(rec.from-60)<=STEP+1e-9,`fired live at 60 s (${rec.from})`);
- const before=x=>x.time<rec.from-1e-9;
- assert.deepEqual(r.frames.filter(before),base.frames.filter(before));assert.deepEqual(r.events.filter(before),base.events.filter(before));
- assert(r.events.some(e=>e.kind==='cardMoment'&&e.cardMoment.kind==='quake'&&Math.abs(e.time-rec.from)<1e-9),'the quake moment');
- assert.deepEqual(rec.split.counts,[[2,2],[2,2]],'two and two each');
- let lineup=ID,over=0;
- for(const f of r.frames){if(f.lineup)lineup=f.lineup;if(f.time<rec.from+8)continue;
-  f.players.forEach((q,k)=>{const p=r.players[lineup[k]],z=rec.split.zones[p.id]??rec.split.zones[r.events.find(e=>e.kind==='substitution'&&e.actor===p.id)?.target];
-   const home=p.side===0?q.x<=24:q.x>=24;if(z!==undefined&&(z===0)!==home&&Math.abs(q.x-24)>.05)over++;});}
- assert.equal(over,0,'no man past his half from 8 s after the quake');
- assert(r.events.some(e=>e.time>rec.from&&e.kind==='pass'),'and the ball still moves');
 });

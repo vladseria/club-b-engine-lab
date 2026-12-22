@@ -1,2 +1,3 @@
 results/.*
+results/lab-*/
 results/*.run.json.gz

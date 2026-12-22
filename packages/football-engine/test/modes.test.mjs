@@ -22,8 +22,7 @@ test('mode input: carried only when set, refused where it does not belong',()=>{
  assert(!('mode' in createSimulationRequest({kind:'match',fixture:f}).input),'no key, no mode');
  assert.equal(createSimulationRequest({kind:'match',fixture:f,mode:'jar'}).input.mode,'jar');
  assert.equal(createSimulationRequest({kind:'match',fixture:f,mode:'survival'}).input.mode,'survival');
- // (22 Dec, the cards contract: cards play in every friendly mode; this used to assert a mode refused them)
- assert.equal(createSimulationRequest({kind:'match',fixture:f,mode:'jar',cards:[{id:'c',side:0,power:'the-scissors'}]}).input.cards.length,1);
+ // (22 Dec, the Rewind spike) cards may now play in a mode (CARDS-BUILD-BRIEF.md): the cards entry left this list (rewind.test.mjs)
  for(const extra of [{mode:'moon'},
   {mode:'survival',headcount:[{id:'h',side:0,change:'join',count:1,trigger:{kind:'always'},seconds:30}]},
   {mode:'jar',coaching:{side:0,focus:'press'}}])assert.throws(()=>createSimulationRequest({kind:'match',fixture:f,...extra}));
