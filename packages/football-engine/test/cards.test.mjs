@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {withBench} from './constructed-scenes.mjs';
 import {runMatch,createSimulationRequest} from '../dist/index.js';
-import {Cards,POWERS,validateCards,offsideMen,strikerOf,youngestTwo,campSpots,scoreHolds,CAMP_DEPTH} from '../dist/practice-cards.js';
+import {Cards,POWERS,validateCards,offsideMen,strikerOf,youngestTwo,campSpots,campArc,scoreHolds,CAMP_DEPTH,CAMP_RADIUS} from '../dist/practice-cards.js';
 import {PlayerStates,STATE_EFFECTS} from '../dist/practice-states.js';
 import {STEP} from '../dist/movement.js';
 
@@ -62,6 +62,12 @@ test('the pure reads: the offside line, the striker, the youngest, the camp',()=
  const spots=campSpots([{id:'a',y:5},{id:'b',y:-5},{id:'c',y:0},{id:'d',y:1}],1);
  assert.deepEqual([...spots.keys()],['b','c','d','a'],'in the order they stand across, so nobody crosses');
  assert([...spots.values()].every(s=>Math.abs(s.x-(48-CAMP_DEPTH))<1e-9),'shoulder to shoulder, in front of his own goal');
+ // the wall (tuning round): on an arc round side 0's goal, facing the ball, shoulder to shoulder, nobody crossing
+ const wall=campArc([{id:'a',x:6,y:3},{id:'b',x:6,y:-3},{id:'c',x:7,y:0},{id:'d',x:5,y:1}],0,{x:20,y:8});
+ assert([...wall.values()].every(s=>Math.abs(Math.hypot(s.x,s.y)-CAMP_RADIUS)<1e-6),'all at the box edge, round the goal');
+ const mid=[...wall.values()].reduce((m,s)=>({x:m.x+s.x/4,y:m.y+s.y/4}),{x:0,y:0});
+ assert(Math.abs(Math.atan2(mid.y,mid.x)-Math.atan2(8,20))<.05,'centred on the line from the goal to the ball');
+ assert.deepEqual([...wall.keys()],['b','c','d','a'],'in the order they stand round the goal');
 });
 
 test('player states: set to 10 never lowers, legs of a faster man, tireless; a window can end early',()=>{

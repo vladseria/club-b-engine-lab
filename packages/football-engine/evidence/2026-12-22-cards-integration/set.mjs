@@ -26,7 +26,7 @@ export const AGES=[{'cca52be0-d8c5-4566-a5be-81dcac932f64':31,'91dce7f8-c872-4ec
 const NATURAL={
  'ten-out-of-ten':[['plain','jar-19',0],['plain','jar-19',1],['plain','jar-7',0],['plain','jar-7',1]],
  'the-man-he-will-be':[['jar','jar-19',0],['jar','jar-7',0]],
- 'phantom-penalty':[['survival','survival-19',0],['survival','survival-7',0]],
+ 'phantom-penalty':[['survival','survival-7',0],['survival','survival-19',0]],
  'no-whistle':[['plain','jar-23',0],['plain','jar-19',0]],
  'ghost-tackle':[['jar','jar-23',0],['jar','jar-19',0]],
  'the-line':[['plain','jar-19',0],['plain','jar-19',1],['plain','jar-7',0],['plain','jar-7',1]],
@@ -37,14 +37,15 @@ const NATURAL={
  'not-over':[['plain','jar-23',0],['plain','jar-23',1],['plain','jar-19',0],['plain','jar-19',1]],
  'not-over#survival':[['survival','survival-19',0],['survival','survival-19',1],['survival','survival-7',0],['survival','survival-7',1],['survival','survival-23',0],['survival','survival-23',1]],
 };
-/** The engine builder's demo replays as index.json records them (engine seconds; moments [t, kind]). */
+/** The engine builder's demo replays as index.json records them (engine seconds; moments [t, kind]); the four tuned cards' as
+ *  regenerated on the tuned engine (cards-engine 31abebd28). */
 const DEMO=[{power:'ten-out-of-ten',mode:'plain',seed:19,fired:451.9,until:null,played:907.6,score:[9,1],moments:[]},
  {power:'the-man-he-will-be',mode:'jar',seed:19,fired:452.5,until:578.1,played:911,score:[4,4],moments:[]},
- {power:'phantom-penalty',mode:'survival',seed:19,fired:598.2,until:598.2,played:909.6,score:[3,3],moments:[[598.2,'phantom']]},
+ {power:'phantom-penalty',mode:'survival',seed:7,fired:489,until:489,played:907.1,score:[1,1],moments:[[489,'phantom']]},
  {power:'no-whistle',mode:'plain',seed:23,fired:451.7,until:571.7,played:907.3,score:[2,0],moments:[[484,'shaken'],[507.7,'shaken'],[516.5,'shaken'],[540.3,'shaken'],[545.6,'shaken'],[563.2,'shaken'],[563.2,'play-on']]},
  {power:'ghost-tackle',mode:'jar',seed:23,fired:605.6,until:665.6,played:908.1,score:[2,4],moments:[[618.7,'ghost'],[619.6,'ghost'],[622.4,'ghost'],[642.1,'ghost']]},
- {power:'the-line',mode:'plain',seed:19,fired:607.5,until:697.5,played:907.6,score:[7,1],moments:[[622.6,'offside'],[666.6,'offside']]},
- {power:'fly-keeper',mode:'survival',seed:19,fired:729.6,until:789.6,played:909.6,score:[5,3],moments:[[729.6,'keeper-up'],[789.6,'keeper-back']]},
+ {power:'the-line',mode:'plain',seed:19,fired:607.5,until:697.5,played:907.9,score:[6,1],moments:[[615.9,'offside'],[678.3,'offside']]},
+ {power:'fly-keeper',mode:'survival',seed:19,fired:729.6,until:774.6,played:909.6,score:[3,3],moments:[[729.6,'keeper-up'],[774.6,'keeper-back']]},
  {power:'trojan-corner',mode:'plain',seed:7,fired:287.9,until:null,times:[287.9,607,780],played:908.2,score:[2,2],moments:[[287.9,'keeper-up'],[287.9,'note'],[299.1,'keeper-back'],[607,'keeper-up'],[607,'note'],[623.1,'keeper-back'],[780,'keeper-up'],[780,'note'],[791.6,'keeper-back']]},
  {power:'shut-the-shop',mode:'jar',seed:19,fired:788.1,until:null,played:908.1,score:[3,3],moments:[]},
  {power:'the-tunnel',mode:'survival',seed:19,fired:452.6,until:452.6,played:916,score:[3,3],moments:[[452.6,'tunnel']]},
