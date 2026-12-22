@@ -38,7 +38,7 @@ import {WORLD} from './world.js';
  *    `form.tireless` where it spends them), so he can sprint flat out for as long as it lasts.
  * A row with none of the effects is a MARK only (the card's men "under a card": the watch's mark and nothing else).
  */
-export type StateId='injured'|'perfect'|'prime'|'hard'|'shaken'|'spot-kick'|'flying'|'camped'|'all-in';
+export type StateId='injured'|'perfect'|'prime'|'hard'|'shaken'|'flying'|'camped'|'all-in';
 /** How his body works while the state holds: multipliers (1 = as he is). `tireless`: he doesn't tire (above). */
 export interface Form {top:number;acceleration:number;strike:number;reach:number;tireless?:true}
 export type HabitKey='risk'|'dribble'|'runs'|'engagement'|'audacity'|'keeperSweep';
@@ -94,9 +94,6 @@ export const STATE_EFFECTS:Record<StateId,StateEffect>={
  /** (No Whistle) every man steps in as hard as he can: his engagement (stepping in to press and tackle) at the top. */
  hard:{form:SAME,skills:{},habits:{},set:{habits:{engagement:1}},begins:name=>`${name} intră tare în fiecare duel.`,ends:name=>`${name} se potolește.`},
  shaken:{form:SHAKEN_FORM,skills:{},habits:{},begins:name=>`${name} se ridică amețit.`,ends:name=>`${name} și-a revenit.`},
- /** (Phantom Penalty, the tuning round) the taker of the penalty nobody saw, for that kick only: his finishing and his
-  * control (the steadiness of the strike) at 10. The league's penalties are untouched. */
- 'spot-kick':{form:SAME,skills:{},habits:{},set:{skills:{finishing:10,control:10}},begins:name=>`${name} pune mingea pe punct, sigur pe el.`,ends:name=>`${name} a executat.`},
  /** Marks only: a man under a card whose effect is not in his body (the keeper up front, the camp, the last push). */
  flying:mark('pleacă din poartă și joacă în câmp.','se întoarce în poartă.'),
  camped:mark('se baricadează în fața porții.','iese din baricadă.'),

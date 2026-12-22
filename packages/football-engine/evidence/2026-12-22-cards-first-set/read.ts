@@ -58,13 +58,7 @@ export function readCards(r:any,t:{power?:string;side?:0|1}){
    const ph=events.find(e=>e.kind==='cardMoment'&&e.cardMoment!.kind==='phantom');
    if(ph){const g=events.find(e=>e.kind==='goal'&&e.time>ph.time&&e.time<ph.time+20);x.penaltyGoal=!!g&&g.side===side;x.at=r1(ph.time);
     // what happened next (the penalty's own events): kind, and the restart it was
-    x.after=events.filter(e=>e.time>ph.time&&e.time<ph.time+20&&e.kind!=='state').slice(0,8).map(e=>e.kind+(e.restartKind?':'+e.restartKind:''));
-    // the kick itself: where he aimed, how hard, where their keeper stood, and what came of it (the tuning round's Glass House question)
-    const kick:any=events.find(e=>e.time>ph.time&&e.kind==='shot'&&(e as any).restartKind==='penalty');
-    if(kick){const k=roster.findIndex((p:any)=>p.side!==side&&p.role==='GK'),fr=frames.find(f=>f.time>=kick.time-1e-6),at=fr?(fr.lineup??ID).indexOf(k):-1,next=events.find(e=>e.time>kick.time&&['goal','save','block','out','glass'].includes(e.kind));
-     // and the flight: the ball and their keeper 0.1, 0.2, 0.3 s after the strike (the Glass House question)
-     const path=[.1,.2,.3].map(d=>{const g=frames.find(f=>f.time>=kick.time+d-1e-6);if(!g)return null;const ki=(g.lineup??ID).indexOf(k);return [r1(g.ball.x),r1(g.ball.y),r1(g.ball.z),ki>=0?r1(g.players[ki].x):null,ki>=0?r1(g.players[ki].y):null];});
-     x.kick={aimY:r1(kick.shot?.aim?.y??NaN),speed:r1(Math.hypot(kick.shot?.velocity?.vx??0,kick.shot?.velocity?.vy??0)),keeper:at>=0?[r1(fr.players[at].x),r1(fr.players[at].y)]:null,next:next?.kind,path};}}
+    x.after=events.filter(e=>e.time>ph.time&&e.time<ph.time+20&&e.kind!=='state').slice(0,8).map(e=>e.kind+(e.restartKind?':'+e.restartKind:''));}
    break;}
   case 'no-whistle':{
    x.fouls=events.filter(e=>e.kind==='foul'&&inWin(e)).length;x.playOn=moments['play-on']??0;x.shaken=moments.shaken??0;
@@ -84,13 +78,7 @@ export function readCards(r:any,t:{power?:string;side?:0|1}){
    break;}
   case 'shut-the-shop':{
    x.clearances=events.filter(e=>e.kind==='clearance'&&inWin(e)&&sideOf(e.actor)===side).length;
-   const theirs=events.filter(e=>e.kind==='shot'&&inWin(e)&&sideOf(e.actor)!==side);x.theirShots=theirs.length;
-   // (tuning round) how far out they shot from (m from the goal's centre), how many our men blocked, and the goals' shots
-   const far=(e:any)=>{const o=e.shot?.origin;return o?Math.hypot((side===0?0:L)-o.x,o.y):NaN;};
-   x.shots10=theirs.filter(e=>far(e)<10).length;x.shots16=theirs.filter(e=>far(e)>=10&&far(e)<16).length;x.shotsFar=theirs.filter(e=>far(e)>=16).length;
-   x.blocks=events.filter(e=>e.kind==='block'&&inWin(e)&&sideOf(e.actor)===side).length;
-   x.goalFrom=events.filter(e=>e.kind==='goal'&&inWin(e)&&e.side!==side).map(g=>{const sh=theirs.filter(e=>e.time<=g.time).at(-1);return sh?r1(far(sh)):null;});
-   break;}
+   x.theirShots=events.filter(e=>e.kind==='shot'&&inWin(e)&&sideOf(e.actor)!==side).length;break;}
   case 'the-tunnel':{
    const tu=events.find(e=>e.kind==='cardMoment'&&e.cardMoment!.kind==='tunnel');if(tu){x.man=tu.actor;x.replaced=!!tu.target;}break;}
   case 'not-over':{

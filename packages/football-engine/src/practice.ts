@@ -48,7 +48,7 @@ import {ADVANTAGE_MAX,INJURY_TREATMENT,Injuries,injuryReplacement,validateInjuri
 import type {InjuryInput,InjuryMark,InjuryRecord} from './practice-injuries.js';
 import {PlayerStates,STATE_EFFECTS} from './practice-states.js';
 import type {Form,StateMark,StateRecord} from './practice-states.js';
-import {Cards,validateCards,POWERS,CARD_NAMES,sides as cardSides,strikerOf,youngestTwo,offsideMen,campArc,KEEPER_UP_ROLE,FLY_ROLE,FLY_DEEPEST,SPOT_KICK_INSIDE,LINE_GAP,LINE_MIN,TROJAN_AFTER,GHOST_DOWN,GHOST_SPRINT,GHOST_RUN,NO_WHISTLE_HIT,NO_WHISTLE_DOWN,SHAKEN_SECONDS,CAMP_ZONE,PHANTOM_DOWN} from './practice-cards.js';
+import {Cards,validateCards,POWERS,CARD_NAMES,sides as cardSides,strikerOf,youngestTwo,offsideMen,campSpots,KEEPER_UP_ROLE,TROJAN_AFTER,GHOST_DOWN,GHOST_SPRINT,GHOST_RUN,NO_WHISTLE_HIT,NO_WHISTLE_DOWN,SHAKEN_SECONDS,CAMP_ZONE,PHANTOM_DOWN} from './practice-cards.js';
 import type {CardInput,CardMark,CardRecord,CardMoment,CardMomentKind,CardMomentMark,CardWindow,PowerId} from './practice-cards.js';
 import {bestRated} from './practice-rating.js';
 import {Headcount,validateHeadcount,pickJoiners,pickLeavers,extraSlot,coverFor,forwardRank} from './practice-headcount.js';
@@ -720,8 +720,6 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      }
      const pressure=clamp((5-Math.min(...sidePlayers(other(p.side)).map(q=>dist(q,p))))/5,0,1);
      const shotRead=shot&&!o.freeKick?assessShot(p,players):undefined;
-     // (cards: Phantom Penalty) the card's kick goes inside the post, on the side its taker chose
-     if(shotRead&&cardBook&&takingRestart?.kind==='penalty'&&spotKick===p.id)shotRead.aim={x:shotRead.aim.x,y:(shotRead.aim.y<0?-1:1)*(GH-SPOT_KICK_INSIDE)};
      let aim:Vec,groundStrike:ReturnType<typeof strikeGroundPass>|undefined,loftStrike:ReturnType<typeof strikeLoftPass>|undefined,throwStrike:ReturnType<typeof strikeThrow>|undefined;
      if(aerial){aim=aerial.plan.aim;if(shot)stats[p.side].shots++;else if(clear)stats[p.side].clearances++;else stats[p.side].passes++;}
      else if(takingRestart?.kind==='throw'){throwStrike=strikeThrow(p,ball,o.throwLead?{...target!,...o.throwLead,vx:0,vy:0}:target!,pressure,execution,sidePlayers(other(p.side)));aim=throwStrike.aim;stats[p.side].passes++;}
@@ -777,8 +775,6 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      if(groundStrike)events.at(-1)!.pass={meetingTime:groundStrike.plan.meetingTime,weight:groundStrike.plan.weight,aim:{...aim},intendedSpeed:groundStrike.plan.speed,actualSpeed:Math.hypot(strike.vx,strike.vy),arrivalSpeed:groundStrike.plan.arrivalSpeed};
      if(loftStrike)events.at(-1)!.aerial={meetingTime:loftStrike.plan.meetingTime,kind:loftStrike.plan.kind,aim:{...aim},intendedSpeed:loftStrike.plan.speed,actualSpeed:Math.hypot(strike.vx,strike.vy),intendedVz:loftStrike.plan.vz,actualVz:strike.vz,flight:loftStrike.plan.flight,apex:loftStrike.plan.apex,risk:loftStrike.plan.risk};
      if(takingRestart){Object.assign(events.at(-1)!,{restartKind:takingRestart.kind,restartSpot:{...takingRestart.spot},restartPlayers:players.map(q=>({id:q.id,x:q.x,y:q.y,vx:q.vx,vy:q.vy}))});if(takingRestart.live){coordination=takingRestart.live.plan;if(coordination.anchors)coordination.anchors={...coordination.anchors,until:time+SET_PIECE_HOLD};}if(takingRestart.authored)playbooks.find(b=>b.config.side===takingRestart.side)?.restartTaken(time,players);restart=null;intents.clear();}
-     // (cards: Phantom Penalty) the card's kick is struck: its taker is himself again
-     if(cardBook&&takingRestart?.kind==='penalty'&&spotKick===p.id){states!.cut(p.id,'spot-kick',time);spotKick='';}
       return true;
      }
  };
@@ -864,29 +860,16 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  // Fly Keeper and Trojan Corner (the shared piece): a keeper up front plays as an outfielder (KEEPER_UP_ROLE, his
  // lane central) until his window closes, then he is a keeper again wherever he is, and runs back. His side has no
  // keeper meanwhile: nobody can use his hands, its goal is empty. Never across a stoppage that needs a keeper (cardsStop).
- // (tuning round) Fly Keeper's keeper is up only while his side has the ball: he is home (`flyHome`, a keeper again, running
- // back at full speed) the moment they lose it, and up again when they win it back, until the window closes.
- const keepersUp=new Map<string,{lane:number;role:Role}>(),flyHome=new Set<string>(),shakenUntil=new Map<string,number>(),lineWas=new Map<string,Tactics['line']>();
- let spotKick='';
+ const keepersUp=new Map<string,{lane:number}>(),shakenUntil=new Map<string,number>(),lineWas=new Map<string,Tactics['line']>();
  const keeperUp=(k:PracticePlayer,card:CardInput)=>{
   if(keepersUp.has(k.id)||k.role!=='GK')return;
-  const role=card.power==='fly-keeper'?FLY_ROLE:KEEPER_UP_ROLE;
-  keepersUp.set(k.id,{lane:k.lane,role});k.role=role;k.lane=0;intents.delete(k.id);dives.delete(k.id);assignmentAt=0;
+  keepersUp.set(k.id,{lane:k.lane});k.role=KEEPER_UP_ROLE;k.lane=0;intents.delete(k.id);dives.delete(k.id);assignmentAt=0;
   cardSay('keeper-up',card,`${k.name} își lasă poarta și urcă în atac.`,k);
  };
  const keeperBack=(k:PracticePlayer,card:CardInput)=>{
   const was=keepersUp.get(k.id);if(!was)return;
-  keepersUp.delete(k.id);flyHome.delete(k.id);k.role='GK';k.lane=was.lane;intents.delete(k.id);assignmentAt=0;
+  keepersUp.delete(k.id);k.role='GK';k.lane=was.lane;intents.delete(k.id);assignmentAt=0;
   if(players.includes(k))cardSay('keeper-back',card,`${k.name} fuge înapoi spre poartă.`,k);
- };
- /** Fly Keeper, once a tick of live play: home when the other side has the ball, up again when his side has it. */
- const flyTurns=(w:CardWindow)=>{
-  for(const id of w.men??[]){
-   const k=byId.get(id),was=keepersUp.get(id);if(!k||!was||!players.includes(k))continue;
-   const o=ball.owner?get(ball.owner):null;
-   if(!flyHome.has(id)&&side!==k.side){flyHome.add(id);k.role='GK';k.lane=was.lane;intents.delete(id);assignmentAt=0;}
-   else if(flyHome.has(id)&&o&&o.side===k.side&&o.id!==k.id&&depth(k.side,ball.x)>L/2){flyHome.delete(id);k.role=was.role;k.lane=0;intents.delete(id);assignmentAt=0;}
-  }
  };
  /** Which men a window holds in its state (null: every man of the side it hits, newcomers too). */
  const cardMen=(card:CardInput):Set<string>|null=>{
@@ -942,18 +925,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    const o=ball.owner?get(ball.owner):null;
    if(o&&o.side!==p.side&&sidePlayers(p.side).filter(q=>q.role!=='GK').sort((a,b)=>dist(a,o)-dist(b,o))[0]===p)return null;
   }
-  return campArc(sidePlayers(p.side).filter(q=>q.role!=='GK'),p.side,ball).get(p.id)??null;
- };
- /** The Line (tuning round): while its window is open and the other side has the ball, an outfielder of the card's side
-  * holds the line LINE_GAP m goal-side of the ball, in his own lane, instead of following his man (null: he goes for the
-  * ball, the man given the press and the one nearest its man). */
- const lineAim=(p:PracticePlayer,job:FootballJob|undefined):Vec|null=>{
-  if(p.role==='GK'||side===p.side||!cardBook!.window('the-line',p.side))return null;
-  if(job&&(['press','counter-press','trap','collect','second-ball','receive'].includes(job.purpose)||['press','jockey','challenge','intercept','receive','block','recover'].includes(job.kind)))return null;
-  const o=ball.owner?get(ball.owner):null;
-  if(o&&o.side!==p.side&&sidePlayers(p.side).filter(q=>q.role!=='GK').sort((a,b)=>dist(a,o)-dist(b,o))[0]===p)return null;
-  const d=clamp(depth(p.side,ball.x)-LINE_GAP,LINE_MIN,L/2);
-  return inside({x:world(p.side,d),y:job?.aim.y??p.y});
+  return campSpots(sidePlayers(p.side).filter(q=>q.role!=='GK'),p.side).get(p.id)??null;
  };
  /** Ghost Tackle, once a tick of live play: each of their outfielders sprinting with the ball, or running in behind, in
   * your half is taken out by his ghost (once each): he goes down GHOST_DOWN s and the ball runs loose. */
@@ -979,8 +951,6 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   cardSay('phantom',card,`Fluier! Penalty pentru ${f.teams[card.side].name}: ${o.name} cade${blamed?` lângă ${blamed.name}`:''}, dar nimeni nu l-a atins.`,o,blamed);
   downs.set(o.id,time+PHANTOM_DOWN);
   startRestart('penalty',card.side,{x:o.x,y:o.y});
-  // (tuning round) the card's penalty is a strong one: its taker at 10 for finishing and control, for that kick only
-  const tk=restart?.taker?byId.get(restart.taker):undefined;if(tk){states!.begin(tk,'spot-kick',time,time+30);spotKick=tk.id;}
   return true;
  };
  /** The Tunnel, at the half-time interval: their best-rated outfielder of the first half (practice-rating.ts, the app's
@@ -1064,10 +1034,6 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   for(const i of cardBook!.dueAt('live',c)){if(cardBook!.cards[i].power==='phantom-penalty'){if(phantom(i))return;continue;}fireCard(i);}
   for(const w of cardBook!.windows)if(w.card.power==='trojan-corner'&&w.kicked===undefined)w.kicked=time;
   const g=cardBook!.window('ghost-tackle');if(g)ghosts(g);
-  for(const w of cardBook!.windows)if(w.card.power==='fly-keeper')flyTurns(w);
-  // (The Line, tuning round) the flag goes up as the ball is played to a man beyond the line, not only at his touch
-  if(!ball.owner&&intended&&flags.includes(intended)&&(ball.mode==='pass'||ball.mode==='loose')){const q=byId.get(intended);if(q&&players.includes(q)&&lineOn(q.side)){
-   stats[q.side].offsides++;say('offside',`${q.name} e dincolo de linie când pleacă pasa: fanionul e sus.`,q);lineCalled(q);startRestart('indirect',other(q.side),{x:q.x,y:q.y});}}
  };
  /** Not Over, as the clock reaches full time: a side losing with the card plays on POWERS['not-over'].seconds more, all
   * of its men thrown forward (the all-out settings: Bodies forward at the top, the press and the line as high as they
@@ -1239,7 +1205,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   // (Survival) the scorers go off first: a scorer hurt as he scored is never replaced by the forced change (it finds
   // him gone), since nobody replaces a scorer
   // (cards: a keeper up front) he counts as the keeper he is when the leaves are settled: never the last outfielder
-  if(departures&&!lastAttack&&!halfAttack){const up=cardBook?players.filter(q=>keepersUp.has(q.id)):[];for(const k of up)k.role='GK';applyDepartures();for(const k of up)if(players.includes(k)&&!flyHome.has(k.id))k.role=keepersUp.get(k.id)?.role??k.role;}
+  if(departures&&!lastAttack&&!halfAttack){const up=cardBook?players.filter(q=>keepersUp.has(q.id)):[];for(const k of up)k.role='GK';applyDepartures();for(const k of up)if(players.includes(k))k.role=KEEPER_UP_ROLE;}
   if(inj){if(!lastAttack&&!halfAttack)injured=applyInjuries(interval);else announceInjuries();}
   if(!lastAttack&&!halfAttack){if(headcount)closeHeadcount();applySubstitutions();applyOrders();applySwitches();if(cardBook)applyCards(kind,team,interval);if(headcount)openHeadcount();}
   awareness.clear();coordination=null;
@@ -1836,14 +1802,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     aim=inside({x:unitSlot.aim.x+intent!.shapeOffset!.x,y:unitSlot.aim.y+intent!.shapeOffset!.y});limit=unitSlot.speed;
    }
    // (cards: Shut the Shop) a camper holds his spot in front of goal; going for the ball (below) is still his inside the zone
-   if(cardBook&&!restart&&p.id!==owner?.id){
-    const camp=campAim(p,job);if(camp){aim=camp;limit=Math.max(limit,p.pace*.85);kind='hold';reason='Stă în baricada din fața porții.';trackingVelocity=undefined;}
-    // (The Line) the line steps up and holds
-    const line=camp?null:lineAim(p,job);if(line){aim=line;limit=Math.max(limit,p.pace*.85);kind='hold';reason='Linia urcă și ține: cine e dincolo de ea e în ofsaid.';trackingVelocity=undefined;}
-    // (Fly Keeper) home at full speed
-    if(p.role==='GK'&&flyHome.has(p.id)&&depth(p.side,p.x)>6)limit=Math.max(limit,p.pace);
-    if(p.role!=='GK'&&keepersUp.has(p.id)&&!flyHome.has(p.id)&&keepersUp.get(p.id)!.role===FLY_ROLE&&depth(p.side,aim.x)>FLY_DEEPEST)aim={x:world(p.side,FLY_DEEPEST),y:aim.y};
-   }
+   if(cardBook&&!restart&&p.id!==owner?.id){const camp=campAim(p,job);if(camp){aim=camp;limit=Math.max(limit,p.pace*.85);kind='hold';reason='Stă în baricada din fața porții.';trackingVelocity=undefined;}}
    const supportMove=!coordinatedOutfield&&!restart&&p.side===side&&p.id!==owner?.id?support?.moves.find(m=>m.player===p.id&&m.until>time):undefined;
    if(supportMove){aim=supportMove.aim;limit=supportMove.speed;kind=supportMove.kind;reason=supportMove.reason;}
    if(p.id===owner?.id){aim=carry;limit=carryPace(p,carry,players.filter(q=>q.side!==p.side));kind='carry';reason='Avansează cu mingea și caută următoarea soluție.';
