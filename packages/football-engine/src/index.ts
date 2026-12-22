@@ -43,10 +43,10 @@ export {validateTacticsSwitches,MAX_TACTICS_SWITCHES} from './practice-switch.js
 export type {TacticsSwitch,SwitchTrigger,SwitchNote,SwitchRecord} from './practice-switch.js';
 export {validateInjuries,injuryReplacement,SEVERITY as INJURY_SEVERITY} from './practice-injuries.js';
 export type {InjuryInput,InjuryRecord,InjuryCause,InjuryMark} from './practice-injuries.js';
-export {STATE_EFFECTS,INJURED_FORM,INJURED_SKILLS,INJURED_HABITS,ALL_TEN,SHAKEN_FORM} from './practice-states.js';
+export {STATE_EFFECTS,INJURED_FORM,INJURED_SKILLS,INJURED_HABITS} from './practice-states.js';
 export type {StateId,StateRecord,StateMark,StateEffect,Form} from './practice-states.js';
-export {validateCards,POWERS,MAX_CARDS,CARD_NAMES,TROJAN_AFTER,GHOST_DOWN,SHAKEN_SECONDS} from './practice-cards.js';
-export type {CardInput,CardRecord,CardMark,CardMomentKind,CardMomentMark,CardScore,CardMoment,CardMen,PowerId,Power} from './practice-cards.js';
+export {validateCards,POWERS,MAX_CARDS} from './practice-cards.js';
+export type {CardInput,CardRecord,CardMark,PowerId,Power} from './practice-cards.js';
 export {validateHeadcount,EXTRA_SLOTS,HEADCOUNT_MAX} from './practice-headcount.js';
 export type {HeadcountInput,HeadcountRecord,HeadcountMark} from './practice-headcount.js';
 export {validateMode,MATCH_MODES} from './practice-modes.js';
@@ -73,13 +73,13 @@ interface CommonInput {
  tacticsSwitches?: TacticsSwitch[];
  /** Opt-in injuries (practice-injuries.ts, Bebe's showcase; matches only). Omitted, or on: false, changes nothing. */
  injuries?: InjuryInput;
- /** Opt-in cards (practice-cards.ts; friendlies, 22 Dec: matches only, at most one per side, in any mode). Omitted or empty changes nothing. */
+ /** Opt-in cards (practice-cards.ts, the 15 Dec spike; matches only, at most one per side). Omitted or empty changes nothing. */
  cards?: CardInput[];
  /** Opt-in headcount windows (practice-headcount.ts, the 16 Dec trial; matches only): a side fields more or fewer men for a
   * window. Omitted or empty changes nothing. */
  headcount?: HeadcountInput[];
  /** Opt-in friendly mode (practice-modes.ts, 19 Dec): 'jar' (Inside the Jar) or 'survival'; matches only, one per
-  * match, alone (no headcount, coaching or drawn plans; cards play in every mode). Omitted changes nothing. */
+  * match, alone (no cards, headcount, coaching or drawn plans). Omitted changes nothing. */
  mode?: MatchMode;
  /** Opt-in, with mode 'jar' only (20 Dec; the lab's arms and the dev demo): the glass's keep and slide
   * (practice-walls.ts GlassInput, each 0.3..1). Omitted: the Jar's own glass (keep 0.6, slide 0.85). */
@@ -135,7 +135,7 @@ export function createSimulationRequest(input: SimulationInput): SimulationReque
  if(glass&&mode!=='jar')throw Error('Glass belongs to the Jar.');
  if(sight&&mode!=='jar')throw Error('Sight belongs to the Jar.');
  if(mode&&input.kind!=='match')throw Error('Match modes belong to matches.');
- if(mode&&(headcount.length||input.coaching||input.playbook||input.playbooks?.length))throw Error('A match mode plays alone for now (no headcount windows, coaching or drawn plans; cards play in every mode).');
+ if(mode&&(cards.length||headcount.length||input.coaching||input.playbook||input.playbooks?.length))throw Error('A match mode plays alone for now (no cards, headcount windows, coaching or drawn plans).');
  const normalized: NormalizedInput={kind:input.kind,fixture:structuredClone(input.fixture),durationSeconds,record:input.record??true,policy:input.policy??'coordinated',substitutions:input.substitutions??'none',...(input.kind==='training'?{setup:structuredClone(input.setup)}:{}),...(input.coaching?{coaching:structuredClone(input.coaching)}:{}),...(input.playbook?{playbook:structuredClone(input.playbook)}:{}),...(input.playbooks?{playbooks:structuredClone(input.playbooks)}:{}),...(orders.length?{substitutionOrders:orders}:{}),...(switches.length?{tacticsSwitches:switches}:{}),...(injuries?{injuries}:{}),...(cards.length?{cards}:{}),...(headcount.length?{headcount}:{}),...(mode?{mode}:{}),...(glass?{glass}:{}),...(sight?{sight}:{})} as NormalizedInput;
  return {schemaVersion:INPUT_SCHEMA_VERSION,engineBuild:ENGINE_BUILD,input:normalized};
 }
