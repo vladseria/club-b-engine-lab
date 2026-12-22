@@ -133,8 +133,9 @@ const emptyDetail=():LineDetail=>({m:0,ps:0,pc:0,kp:0,so:0,tk:0,it:0,dr:0,fc:0,c
 /** Events that are not a touch of the ball (skipped when asking what a pass or a turnover led to or came from). */
 // 'injury' (Bebe's showcase): the engine's injury event touches nobody's ball, like a substitution; nor do the injury
 // stoppage's 'stoppage' (the referee stops play for him) and 'treatment' (the medics come on), whose actor is the hurt man;
-// nor does 'state' (a player match-state beginning or ending: a hurt man playing on, as he gets up)
-const OFF_BALL=new Set(['substitution','half','start','injury','stoppage','treatment','state']);
+// nor does 'state' (a player match-state beginning or ending: a hurt man playing on, as he gets up); nor (cards in friendlies,
+// 22 Dec) 'card' (a card comes into play or ends) and 'cardMoment' (what a card does), which only a carded friendly has
+const OFF_BALL=new Set(['substitution','half','start','injury','stoppage','treatment','state','card','cardMoment']);
 /** After one of these a shot's flight is over (a save or a block is not: a parry may still go in). */
 const SHOT_OVER=new Set(['pass','receive','clearance','turnover','tackle','restart','out','shot','foul','offside','feint','beat','end']);
 /** How long a shot owns what happens to the ball (creditGoal's window). */

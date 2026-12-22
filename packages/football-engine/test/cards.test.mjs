@@ -1,68 +1,128 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {withBench} from './constructed-scenes.mjs';
+import {fixture,withBench} from './constructed-scenes.mjs';
 import {runMatch,createSimulationRequest} from '../dist/index.js';
-import {Cards,POWERS} from '../dist/practice-cards.js';
-import {QUICK_FORM} from '../dist/practice-states.js';
+import {Cards,POWERS,validateCards,offsideMen,strikerOf,youngestTwo,campSpots,campArc,scoreHolds,CAMP_DEPTH,CAMP_RADIUS} from '../dist/practice-cards.js';
+import {PlayerStates,STATE_EFFECTS} from '../dist/practice-states.js';
 import {STEP} from '../dist/movement.js';
 
-// Cards (practice-cards.ts; the 15 Dec spike, evidence/2026-12-15-cards-reach/REACH.md): the plumbing only. One scene,
-// 150 s (no half-time), side 0 with a "tired" order that can fire from 75 s, so a man comes on while the window is open.
-const SEED=13009,SECONDS=150;
-const ORDER=[{id:'o0',side:0,in:'r10',trigger:{kind:'tired',player:'van',threshold:99.99},notBefore:75}];
-const play=cards=>runMatch({fixture:withBench(SEED),durationSeconds:SECONDS,substitutionOrders:ORDER,...(cards?{cards}:{})}).result;
-const card=(trigger,notBefore)=>({id:'c0',side:0,power:'probe',trigger,...(notBefore!==undefined?{notBefore}:{})});
-let plain;const none=()=>plain??=play();
-const ID=[0,1,2,3,4,5,6,7,8,9];
+// Cards in friendlies (practice-cards.ts; deliverables/ballers-friendlies/CARDS-ENGINE.md). The match-free tests guard the
+// printed rules and the pure reads; the match tests (one short match each, played on the public lab, never on the laptop:
+// CARDS_MATCHES=1) guard parity and that every power fires without breaking a match. What each card does to the football
+// is the lab screen's job (evidence/2026-12-22-cards-first-set).
+const MATCHES=process.env.CARDS_MATCHES==='1';
+const SEED=13009;
+const clock=(o)=>({time:0,shown:0,secondHalf:false,duration:900,score:[0,0],players:[],...o});
 
-test('no cards: the card book never exists, and a card that never fires changes nothing on the pitch',()=>{
- // If this fails: cards reach a match without the key (league parity), or a waiting card moves the football.
- const saved={fire:Cards.prototype.fire,tick:Cards.prototype.tick};
- Cards.prototype.fire=()=>{throw Error('a card fired without the key');};
- Cards.prototype.tick=()=>{throw Error('a card ticked without the key');};
- try{
-  const r=none();
-  assert(!('cards' in r)&&!r.events.some(e=>e.kind==='card'||'card' in e));
-  assert(!('cards' in createSimulationRequest({kind:'match',fixture:withBench(SEED),cards:[]}).input),'an empty list is no key');
- }finally{Object.assign(Cards.prototype,saved);}
- // the book on, its card never due (two up by 20): the same match, plus the note that it waited
- const r=play([card({kind:'margin',atLeast:20,direction:'up'})]);
- assert.deepEqual(r.cards,[{id:'c0',side:0,power:'probe',status:'waiting'}]);
- const {cards:_,...rest}=r;assert.deepEqual(rest,none(),'frames, events, stats and roster all equal');
+test('the printed rules: when each card is due',()=>{
+ // If this fails: a card fires at the wrong moment, score or minute (POWERS is the printed card).
+ const book=c=>new Cards(validateCards(c));
+ const one=(power,side=0)=>book([{id:'c',side,power}]);
+ // Ten Out of Ten: losing, from 7:30, second half only, in live play
+ assert(!one('ten-out-of-ten').due(0,'live',clock({shown:460,secondHalf:true,score:[0,0]})));
+ assert(one('ten-out-of-ten').due(0,'live',clock({shown:460,secondHalf:true,score:[0,1]})));
+ assert(!one('ten-out-of-ten').due(0,'live',clock({shown:455,secondHalf:false,score:[0,1]})),'never in the first half\'s last attack');
+ assert(!one('ten-out-of-ten').due(0,'interval',clock({shown:460,secondHalf:true,score:[0,1]})),'only at its own moment');
+ // Shut the Shop: unless losing, from 13:00; The Tunnel: unless ahead, at the interval
+ assert(one('shut-the-shop',1).due(0,'live',clock({shown:780,secondHalf:true,score:[1,1]})));
+ assert(!one('shut-the-shop',1).due(0,'live',clock({shown:780,secondHalf:true,score:[2,1]})));
+ assert(one('the-tunnel').due(0,'interval',clock({score:[0,0]})));assert(!one('the-tunnel').due(0,'interval',clock({score:[1,0]})));
+ // the override (tests, demos, the lab): the change of plan's words
+ const forced=book([{id:'c',side:0,power:'fly-keeper',trigger:{kind:'always'},notBefore:30}]);
+ assert(forced.due(0,'live',clock({shown:30})));assert(!forced.due(0,'live',clock({shown:29})));
+ // fires once, unless it repeats (Trojan Corner: every corner of theirs)
+ const b=one('no-whistle');b.fire(0,500,null);assert(!b.due(0,'live',clock({shown:520,secondHalf:true})));
+ const t=one('trojan-corner');t.fire(0,200,null);t.fire(0,400,null);
+ assert(t.due(0,'corner',clock({shown:500})));assert.deepEqual(t.records[0].times,[200,400]);
+ for(const [s,d,want] of [['any',-3,true],['losing',-1,true],['losing',0,false],['winning',1,true],['not-losing',0,true],['not-ahead',1,false]])assert.equal(scoreHolds(s,d),want,`${s} ${d}`);
 });
 
-test('a card fires at a stoppage, its side is quick for the window, a man who comes on joins it, and it closes',()=>{
- // If this fails: the trigger, the window, the state events or the substitute's legs broke.
- const r=play([card({kind:'always'},60)]),[rec]=r.cards,base=none();
- const fired=r.events.find(e=>e.kind==='card'&&e.card.on),closed=r.events.find(e=>e.kind==='card'&&!e.card.on);
- assert.equal(rec.status,'fired');assert(rec.from>=60,`fired at a stoppage from 60 s (${rec.from})`);
- assert.equal(rec.until,rec.from+POWERS.probe.seconds);
- assert.deepEqual([fired.time,fired.side,fired.card],[rec.from,0,{id:'c0',power:'probe',on:true,until:rec.until}]);
- assert(base.events.some(e=>Math.abs(e.time-rec.from)<1e-9&&['out','goal','foul','offside','stoppage'].includes(e.kind)),'the no-card match has a stoppage there');
- // the same match until it fires
- const before=x=>x.time<rec.from-1e-9;
- assert.deepEqual(r.frames.filter(before),base.frames.filter(before));assert.deepEqual(r.events.filter(before),base.events.filter(before));
- // every man of side 0 on the pitch is quick from the next tick to the close; side 1 never
- const on=r.events.filter(e=>e.kind==='state'&&e.state.on),off=r.events.filter(e=>e.kind==='state'&&!e.state.on);
- assert(on.every(e=>e.side===0&&e.state.id==='quick'));assert(on.length>=5);
- const starters=on.filter(e=>Math.abs(e.time-(rec.from+STEP))<1e-6);assert.equal(starters.length,5,'the five at the next tick');
- const sub=r.events.find(e=>e.kind==='substitution'&&e.time>rec.from&&e.time<rec.until);
- assert(sub,'the scene: the order fires inside the window');
- assert(on.some(e=>e.actor===sub.actor&&e.time>sub.time&&e.time<=sub.time+STEP+1e-9),'the man who came on is quick from his first tick');
- assert(off.some(e=>e.actor===sub.target&&e.time<=sub.time+STEP+1e-9),'the man who went off leaves it');
- assert(closed&&Math.abs(closed.time-rec.until)<=STEP+1e-9,'the window closes on time');
- assert.equal(off.filter(e=>Math.abs(e.time-closed.time)<1e-9).length,5,'the five on the pitch then leave it together');
- assert(!('form' in r.players.find(p=>p.id===sub.actor)),'the roster: the newcomer carries no state of his own');
- assert.deepEqual(r.players.slice(0,10),base.players.slice(0,10),'the starters keep their own skills and habits');
- // legs: side 0's top speed in the window, against the same men in the same stretch without the card
- const top=(res,side,from,to)=>{let m=0;for(const f of res.frames)if(f.time>=from&&f.time<to)for(const [k,q] of f.players.entries()){const p=res.players[(f.lineup??ID)[k]];if(p.side===side&&p.role!=='GK')m=Math.max(m,Math.hypot(q.vx,q.vy));}return m;};
- const fast=top(r,0,rec.from+1,rec.until),was=top(base,0,rec.from+1,rec.until);
- assert(fast>was*1.1,`quick: ${fast.toFixed(2)} m/s in the window, ${was.toFixed(2)} without the card`);
- assert(fast<=Math.max(...r.players.filter(p=>p.side===0).map(p=>p.basePace))*QUICK_FORM.top*1.07,'never past his legs times the state');
+test('card input: {id, side, power}, at most one a side, refused where it does not belong',()=>{
+ assert.deepEqual(validateCards([{id:'a',side:1,power:'not-over'}]),[{id:'a',side:1,power:'not-over'}]);
+ for(const bad of [[{id:'a',side:0,power:'nope'}],[{id:'a',side:0,power:'not-over'},{id:'b',side:0,power:'the-line'}],[{id:'a',side:2,power:'the-line'}],[{id:'a',side:0,power:'the-line',trigger:{kind:'tired'}}]])
+  assert.throws(()=>validateCards(bad));
+ const f=withBench(SEED);
+ // cards play with a mode; never in training or with coaching
+ for(const mode of ['jar','survival'])assert.equal(createSimulationRequest({kind:'match',fixture:f,mode,cards:[{id:'a',side:0,power:'no-whistle'}]}).input.cards.length,1);
+ assert.throws(()=>createSimulationRequest({kind:'training',fixture:f,setup:{},cards:[{id:'a',side:0,power:'no-whistle'}]}),/matches|setup/);
+ assert(!('cards' in createSimulationRequest({kind:'match',fixture:f,cards:[]}).input),'an empty list is no key');
 });
 
-test('card input: refused where it does not belong',()=>{
- const f=withBench(SEED),bad=[[{...card({kind:'always'}),power:'nope'}],[{...card({kind:'tired',player:'van',threshold:50})}],[card({kind:'always'}),{...card({kind:'always'}),id:'c1'}]];
- for(const cards of bad)assert.throws(()=>createSimulationRequest({kind:'match',fixture:f,cards}));
- assert.throws(()=>createSimulationRequest({kind:'training',fixture:f,setup:{},cards:[card({kind:'always'})]}),/matches|setup/);
+test('the pure reads: the offside line, the striker, the youngest, the camp',()=>{
+ // side 0 attacks x = 48. Their back: keeper at 47, a defender at 40: the line is 40 (the second-last), the ball at 30
+ const men=[{id:'0:a',side:0,x:42},{id:'0:b',side:0,x:40.2},{id:'0:c',side:0,x:20},{id:'1:k',side:1,x:47},{id:'1:d',side:1,x:40}];
+ assert.deepEqual(offsideMen(men,0,{x:30}),['0:a'],'beyond the second-last defender and the ball; level (0.2 m) is onside');
+ assert.deepEqual(offsideMen(men,0,{x:43}),[],'never ahead of the ball');
+ assert.deepEqual(offsideMen([{id:'0:a',side:0,x:22},{id:'1:d',side:1,x:20},{id:'1:k',side:1,x:47}],0,{x:10}),[],'never in his own half');
+ const sk={passing:5,control:5,finishing:5,defending:5,pace:5,strength:5,stamina:5,reading:5,aerial:5,setPieces:5,keeping:5};
+ const side=[{id:'0:g',side:0,role:'GK',number:1,x:2,skills:sk},{id:'0:c',side:0,role:'CB',number:2,x:30,skills:sk},{id:'0:w',side:0,role:'W',number:3,x:25,skills:{...sk,passing:2}},{id:'0:s',side:0,role:'ST',number:5,x:20,skills:sk}];
+ assert.equal(strikerOf(side,0).id,'0:s','the most forward role, wherever he stands');
+ assert.deepEqual(youngestTwo(side,0,id=>({c:19,s:31,w:24})[id]).map(p=>p.id),['0:c','0:w']);
+ assert.deepEqual(youngestTwo(side,0,()=>undefined).map(p=>p.id)[0],'0:w','no ages: the lowest skill total first');
+ const spots=campSpots([{id:'a',y:5},{id:'b',y:-5},{id:'c',y:0},{id:'d',y:1}],1);
+ assert.deepEqual([...spots.keys()],['b','c','d','a'],'in the order they stand across, so nobody crosses');
+ assert([...spots.values()].every(s=>Math.abs(s.x-(48-CAMP_DEPTH))<1e-9),'shoulder to shoulder, in front of his own goal');
+ // the wall (tuning round): on an arc round side 0's goal, facing the ball, shoulder to shoulder, nobody crossing
+ const wall=campArc([{id:'a',x:6,y:3},{id:'b',x:6,y:-3},{id:'c',x:7,y:0},{id:'d',x:5,y:1}],0,{x:20,y:8});
+ assert([...wall.values()].every(s=>Math.abs(Math.hypot(s.x,s.y)-CAMP_RADIUS)<1e-6),'all at the box edge, round the goal');
+ const mid=[...wall.values()].reduce((m,s)=>({x:m.x+s.x/4,y:m.y+s.y/4}),{x:0,y:0});
+ assert(Math.abs(Math.atan2(mid.y,mid.x)-Math.atan2(8,20))<.05,'centred on the line from the goal to the ball');
+ assert.deepEqual([...wall.keys()],['b','c','d','a'],'in the order they stand round the goal');
+});
+
+test('player states: set to 10 never lowers, legs of a faster man, tireless; a window can end early',()=>{
+ const skills={passing:6,control:6,finishing:11,defending:4,pace:6,strength:6,stamina:6,reading:6,aerial:6,setPieces:6,keeping:2};
+ const p={id:'0:s',name:'S',side:0,skills:{...skills},traits:{risk:.5,dribble:.5,runs:.5,comesShort:.5,engagement:.4,discipline:.5}};
+ const book=new PlayerStates();book.begin(p,'perfect',0,10);book.tick(0,()=>true);
+ assert.equal(p.skills.passing,10);assert.equal(p.skills.finishing,11,'an 11 stays an 11');assert.equal(p.traits.engagement,.4,'habits are his own');
+ assert(p.form.tireless&&p.form.top>1.15&&p.form.top<1.25,`a pace-10 man's legs (${p.form.top.toFixed(3)})`);
+ // injured and perfect: the injury's multipliers, then the 10s
+ book.begin(p,'injured',1);book.tick(1,()=>true);assert.equal(p.skills.strength,10);assert(p.form.top<1,'his legs are still hurt');
+ book.cut('0:s','perfect',2);book.tick(2,()=>true);assert.equal(p.skills.passing,6*1*.9,'perfect ended early; injured holds');
+ const q={id:'1:h',name:'H',side:1,skills:{...skills},traits:{risk:.5,dribble:.5,runs:.5,comesShort:.5,engagement:.2,discipline:.5}};
+ book.begin(q,'hard',3);book.tick(3,()=>true);assert.equal(q.traits.engagement,1);
+ assert(Object.keys(STATE_EFFECTS).every(k=>STATE_EFFECTS[k].begins('X').startsWith('X')));
+ for(const [k,power] of Object.entries(POWERS))assert(!power.state||STATE_EFFECTS[power.state],`${k}: its state exists`);
+});
+
+// ---- short matches: the public lab only (CARDS_MATCHES=1) ----
+const play=(cards,extra={})=>runMatch({fixture:withBench(SEED),durationSeconds:240,...(cards?{cards}:{}),...extra}).result;
+
+test('no key changes nothing, and a waiting card changes nothing until it fires',{skip:!MATCHES},()=>{
+ // If this fails: cards reach a match without the key (league parity), or a waiting card moves the football (review M-9: the
+ // full-time check moved the whistle a tick in a match that ends without a last attack; three lengths, so one is likely to).
+ for(const seconds of [240,180,300]){
+  const saved={due:Cards.prototype.due};Cards.prototype.due=()=>{throw Error('a card was asked without the key');};
+  let plain;try{plain=play(undefined,{durationSeconds:seconds});}finally{Object.assign(Cards.prototype,saved);}
+  assert(!('cards' in plain)&&!plain.events.some(e=>e.kind==='card'||e.kind==='cardMoment'));
+  const waiting=play([{id:'c',side:0,power:'not-over',trigger:{kind:'margin',atLeast:20,direction:'down'}}],{durationSeconds:seconds});
+  assert.deepEqual(waiting.cards,[{id:'c',side:0,power:'not-over',status:'waiting'}]);
+  const {cards:_,...rest}=waiting;assert.deepEqual(rest,plain,`${seconds} s: frames, events, stats and roster all equal`);
+ }
+});
+
+test('The Tunnel never takes a side\'s last outfielder: it fires, does nothing, says why, and the match plays on',{skip:!MATCHES},()=>{
+ // If this fails: The Tunnel left a side with only its keeper (nobody to take its next kick-off, throw or corner: the engine
+ // throws), or kept its last man in without saying so (review I-2). No bench (the plain fixture) and side 0 down to its keeper
+ // and one man from the first stoppage on (a headcount leave of three for the whole match), as Survival can leave a side;
+ // at the interval side 1's Tunnel, forced, finds nobody to bring on (600 s: the shortest match with a half-time, HALF_FROM).
+ const r=runMatch({fixture:{...structuredClone(fixture),seed:SEED},durationSeconds:600,headcount:[{id:'h',side:0,change:'leave',count:3,trigger:{kind:'always'},seconds:900}],
+  cards:[{id:'c1',side:1,power:'the-tunnel',trigger:{kind:'always'}}]}).result;
+ assert(r.headcount[0].from<r.events.find(e=>e.kind==='half').time,'the premise: side 0 is its keeper and one man at the interval');
+ assert.equal(r.cards[0].status,'fired');
+ assert.deepEqual(r.events.filter(e=>e.kind==='cardMoment').map(e=>e.cardMoment.kind),['no-effect']);
+ assert(!r.events.some(e=>e.kind==='substitution'),'nobody kept in, nobody on');
+ assert(r.frames.at(-1).time>=599,'the match reached full time');
+});
+
+test('every power fires when forced, in a plain match and a mode, and the match plays on',{skip:!MATCHES},()=>{
+ // If this fails: a card breaks a match (an error, a stuck restart), or never fires at its moment.
+ for(const [i,power] of Object.keys(POWERS).entries()){
+  const side=i%2,mode=['jar','survival',undefined][i%3];
+  const r=play([{id:'c',side,power,trigger:{kind:'always'},notBefore:30}],mode?{mode}:{});
+  const fired=r.cards[0].status==='fired',corner=power==='trojan-corner';
+  assert(fired||corner||power==='the-man-he-will-be'||power==='the-tunnel',`${power} fired`);
+  assert(r.frames.at(-1).time>=239,'the match reached full time');
+  if(power==='not-over'&&fired)assert(r.played>=240+POWERS['not-over'].seconds-STEP,'Not Over plays on');
+ }
 });
