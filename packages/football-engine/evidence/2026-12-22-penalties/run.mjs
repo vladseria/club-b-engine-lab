@@ -16,6 +16,7 @@ const seedOf=(a,b)=>(Math.imul(a+1,2654435761)^Math.imul(b+1,1597334677))>>>0;
 if(set==='league')for(let s=s0;s<=(s1??s0);s++)codes.forEach((att,i)=>codes.forEach((def,j)=>{if(i!==j)tasks.push({id:`L:${att}-${def}:${s}`,att,def,side:(i+j+s)%2,seed:seedOf(s*1000+i,j)});}));
 else for(const g of arg('grid').split(',')){const [f,k]=g.split('v').map(Number),sp=Number(arg('sp',f)),c=Number(arg('control',f));
  for(let n=s0*1000;n<s0*1000+Number(arg('n',60));n++)tasks.push({id:`G:${g}:${n}`,side:n%2,seed:seedOf(n,77),taker:argv.includes('--only-finishing')?{finishing:f}:{finishing:f,setPieces:sp,control:c},keeper:argv.includes('--only-keeping')?{keeping:k}:{keeping:k,reading:k}});}
+const onlyIds=arg('only')?.split(',');if(onlyIds)tasks.splice(0,tasks.length,...tasks.filter(t=>onlyIds.includes(t.id)));
 const revs=parseRevs(arg('revs','cand=working')),mine=shardTasks(tasks),outDir=path.join(here,'results');mkdirSync(outDir,{recursive:true});
 const bundles=await bundleRevs({entry:path.join(here,'kick.ts'),revs,outDir,tag:'kick'+(arg('tag')??'')});
 const out=path.join(outDir,`${label}.jsonl`);writeFileSync(out,'');
