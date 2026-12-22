@@ -11,18 +11,27 @@
 //
 // Like the rest of lib/ballers/friendlies/, nothing here imports lib/ballers/compute.ts or simulation.ts.
 
-/** The cards (the engine's power ids, = the catalogue's ids; CARDS-BUILD-BRIEF.md "the contract"). */
+/** Every card this build knows (the engine's power ids, = the catalogue's ids; CARDS-BUILD-BRIEF.md "the contract"): the 11 of the
+ *  first build and Earthquake (22 Dec, the owner: "The Scissors" renamed, its id `earthquake`). Knowing a card is not dealing it:
+ *  what is dealt is CARDS_CONFIG's pool. */
 export const POWER_IDS = ['ten-out-of-ten', 'the-man-he-will-be', 'phantom-penalty', 'no-whistle', 'ghost-tackle', 'the-line',
-  'fly-keeper', 'trojan-corner', 'shut-the-shop', 'the-tunnel', 'not-over'] as const;
+  'fly-keeper', 'trojan-corner', 'shut-the-shop', 'the-tunnel', 'not-over', 'earthquake'] as const;
 export type PowerId = typeof POWER_IDS[number];
 export const isPowerId = (v: unknown): v is PowerId => typeof v === 'string' && (POWER_IDS as readonly string[]).includes(v);
 
+/** The first set to go live (the owner, 22 Dec): eight cards. Ghost Tackle, Trojan Corner, Fly Keeper and Shut the Shop are
+ *  not dealt for now (their code stays). In deck order, the shuffle's starting order. */
+const POOL_2: readonly PowerId[] = ['ten-out-of-ten', 'the-man-he-will-be', 'phantom-penalty', 'no-whistle', 'the-line', 'the-tunnel',
+  'not-over', 'earthquake'];
+
 export const CARDS_CONFIG = {
   /** the pool a pick made now is dealt from (a pick keeps its pool's number: a later pool never changes a friendly's
-   *  stored pick, the freeze checks it against its own pool) */ pool: 1,
-  /** each pool's cards in deck order (the shuffle's starting order) */ pools: {'1': [...POWER_IDS]} as Record<string, readonly PowerId[]>,
+   *  stored pick, the freeze checks it against its own pool). (Release, 22 Dec) 2: pool 1, the first build's 11, was never
+   *  live (its migration was never applied), so no pick of it exists to keep, and it is gone: a pick naming it is never played. */ pool: 2,
+  /** each pool's cards in deck order (the shuffle's starting order) */ pools: {'2': POOL_2} as Record<string, readonly PowerId[]>,
   /** each side is dealt this many */ hand: 3,
-  /** the cards never dealt in a mode, because they can't happen there: the Glass House has no corners */
+  /** the cards never dealt in a mode, because they can't happen there: the Glass House has no corners (kept for the day Trojan
+   *  Corner is in a pool again: pool 2 has no card a mode can't play, so every mode deals six of its eight) */
   never: {jar: ['trojan-corner']} as Record<string, readonly PowerId[]>,
   /** the most seconds a card adds to a match past its length and its last attack (Not Over: the owner's 2 minutes, 22 Dec): the
    *  submit takes a result that long only from an input that carries that card */ lengthens: {'not-over': 120} as Partial<Record<PowerId, number>>,
