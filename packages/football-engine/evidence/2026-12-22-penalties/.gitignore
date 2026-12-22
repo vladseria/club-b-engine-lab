@@ -1,5 +1,3 @@
 results/.bundle.*
 results/.rev-*
 results/.src-*
-results/.watch-inputs.bundle.mjs
-results/watch/
