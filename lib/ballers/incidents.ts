@@ -50,7 +50,8 @@ export interface Incident {
   /** (Survival) a scorer who stays, and why: a keeper never leaves, nor a side's last outfielder. */ why?:'keeper'|'floor';
   /** (Inside the Jar) the shot ended in the glass (a near miss or a wide shot that came back into play). */ glass?:boolean;
   /** (Inside the Jar) a pass off the glass on purpose: to himself past his man (else to a team-mate). */ self?:boolean;
-  /** (Inside the Jar, 21 Dec) a pass off the glass whose man (for a self-pass, he himself) had it next. */ found?:boolean};
+  /** (Inside the Jar, 21 Dec) a pass off the glass whose man (for a self-pass, he himself) had it next. */ found?:boolean;
+  /** A foul that gives a penalty (the engine's own line says so), and what came of the kick when it is no goal: both always said. */ penalty?:boolean};
 }
 export const MUST_WEIGHT=90;
 /** (Inside the Jar) What decides a glass pass's outcome: the next of these after it (a man has the ball, plays or fouls,
@@ -180,13 +181,13 @@ export function buildIncidents(input:IncidentInput):Incident[]{
     let j=i-1;for(;j>=0&&e.t-events[j].t<=SHOT_WINDOW;j--){if(events[j].k==='shot'||events[j].k==='goal'||events[j].k==='save'||events[j].k==='block')break;}
     if(j<0||events[j].k!=='shot'||e.t-events[j].t>SHOT_WINDOW||resolved.has(j)){if(e.k==='glass')add({t:e.t,kind:'glass',side:null,actors:[],engine:e.x,facts:{}});break;}
     if(e.k==='out'&&!e.x.includes('linia porții')&&!e.x.includes('Corner'))break; // a throw-in is not how a shot ends
-    const shot=events[j],s=(shot.s??0) as 0|1;resolved.add(j);
+    const shot=events[j],s=(shot.s??0) as 0|1,pen=shot.rk==='penalty'?{penalty:true}:{};resolved.add(j);
     const dist=shot.sh?Math.round(goalDistance(s,shot.sh.o)*10)/10:undefined;
     if(e.k==='save'){const big=dist!==undefined&&dist<=9;
-     add({t:e.t,kind:'save',side:(1-s) as 0|1,actors:e.a!==undefined&&shot.a!==undefined?[e.a,shot.a]:e.a!==undefined?[e.a]:[],weight:big?W.save+16:W.save,engine:e.x,facts:{dist,big,shooter:shot.a}});}
-    else if(e.k==='block')add({t:e.t,kind:'blocked',side:(1-s) as 0|1,actors:e.a!==undefined&&shot.a!==undefined?[e.a,shot.a]:[],engine:e.x,facts:{dist,shooter:shot.a}});
+     add({t:e.t,kind:'save',side:(1-s) as 0|1,actors:e.a!==undefined&&shot.a!==undefined?[e.a,shot.a]:e.a!==undefined?[e.a]:[],weight:big?W.save+16:W.save,engine:e.x,facts:{dist,big,shooter:shot.a,...pen}});}
+    else if(e.k==='block')add({t:e.t,kind:'blocked',side:(1-s) as 0|1,actors:e.a!==undefined&&shot.a!==undefined?[e.a,shot.a]:[],engine:e.x,facts:{dist,shooter:shot.a,...pen}});
     else{const close=dist!==undefined&&dist<=7;
-     add({t:e.t,kind:close?'chance':'wide',side:s,actors:shot.a!==undefined?[shot.a]:[],engine:shot.x,facts:{dist,shooter:shot.a,...(e.k==='glass'?{glass:true}:{})}});}
+     add({t:e.t,kind:close?'chance':'wide',side:s,actors:shot.a!==undefined?[shot.a]:[],engine:shot.x,facts:{dist,shooter:shot.a,...(e.k==='glass'?{glass:true}:{}),...pen}});}
     break;
    }
    case 'substitution':{
@@ -214,7 +215,7 @@ export function buildIncidents(input:IncidentInput):Incident[]{
     break;
    }
    case 'beat':if(e.a!==undefined&&e.g!==undefined)add({t:e.t,kind:'beat',side:(e.s??side(e.a)??0) as 0|1,actors:[e.a,e.g],engine:e.x,facts:{}});break;
-   case 'foul':if(e.a!==undefined)add({t:e.t,kind:'foul',side:(e.s??side(e.a)??0) as 0|1,actors:e.g!==undefined?[e.a,e.g]:[e.a],engine:e.x,facts:{}});break;
+   case 'foul':if(e.a!==undefined)add({t:e.t,kind:'foul',side:(e.s??side(e.a)??0) as 0|1,actors:e.g!==undefined?[e.a,e.g]:[e.a],engine:e.x,facts:e.x.endsWith('Penalty!')?{penalty:true}:{}});break;
    case 'tackle':{
     // a = the player left with the ball, s = his side. Won = the ball changed hands.
     if(e.a===undefined||e.s===undefined||possessionBefore(e.t)===e.s)break;
