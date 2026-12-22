@@ -959,8 +959,8 @@ export const WORLD=freeze({
   penalty:{
    LEAD:p(.18,'s','body',['practice-penalty.ts'],'(penalties, 2026-12-22) a keeper who has picked a side pushes off this long before the strike (a foot still on his line)'),
    DIVE_FOR:p(.6,'s','body',['practice-penalty.ts'],'... and his dive carries him this long after it (as an ordinary dive)'),
-   HANDS:p(-.35,'m','body',['practice-penalty.ts'],'... his hands on the side he dives: this on top of his ordinary reach (less: a man already falling cannot also spread himself; his reaction is the ordinary one, never a set keeper\'s)'),
-   HANDS_PER:p(.03,'m','body',['practice-penalty.ts'],'... plus this per point of keeping above HANDS_TYPICAL (less below it)'),
+   HANDS:p(-.22,'m','body',['practice-penalty.ts'],'... his hands on the side he dives: this on top of his ordinary reach (less: a man already falling cannot also spread himself; his reaction is the ordinary one, never a set keeper\'s)'),
+   HANDS_PER:p(.04,'m','body',['practice-penalty.ts'],'... plus this per point of keeping above HANDS_TYPICAL (less below it)'),
    HANDS_TYPICAL:p(8,'skill','body',['practice-penalty.ts'],'... a typical league keeper'),
    TRAILING:p(.4,'m','body',['practice-penalty.ts'],'... his reach for a ball that goes behind his dive: his trailing legs, no hands'),
    STAY:p(.12,'x','body',['practice-penalty.ts'],'he stays up when his hunch about the side is weaker than this (his hunch: what the run-up tells him, plus a guess of spread 1)'),

@@ -27,7 +27,7 @@ export function kick(t:any,keepFrames=false){
  const after=r.events.slice(i+1),end=after.find((e:any)=>['goal','save','block'].includes(e.kind)||e.kind==='restart'||e.kind==='out');
  const s=shot.shot,vx=Math.abs(s.velocity.vx),T=6/vx,yAt=s.origin.y+s.velocity.vy*T,zAt=Math.max(0,s.origin.z+s.velocity.vz*T-4.905*T*T);
  const score=r.score[side]>0,direct=end?.kind==='goal';
- const out=direct?'goal':end?.kind==='save'?'save':end?.kind==='block'?'block':'off';
+ const out=direct?'goal':end?.kind==='save'?'save':end?.kind==='block'?(end.actor===gk.id?'save':'block'):'off';
  const at=(d:number)=>{const q=r.frames.filter((fr:any)=>fr.time<=shot.time+d+1e-6).at(-1);return q.players[gi];};
  const row:any={id:t.id,out,rebound:!direct&&score,held:end?.kind==='save'&&/prinde/.test(end.text),wait:r2(shot.time),aimY:r2(s.aim.y),y:r2(yAt),z:r2(zAt),v:r2(Math.hypot(s.velocity.vx,s.velocity.vy)),
   gk0:r2(at(0).y),gk25:r2(at(.25).y),gk60:r2(at(.6).y),taker:[tk.skills.finishing,tk.skills.setPieces,tk.skills.control],keeper:[gk.skills.keeping,gk.skills.reading,gk.skills.pace],hurry:r2(s.contest?.hurry??0),...(shot.penalty?{plan:shot.penalty}:{}),ms:Math.round(performance.now()-c0)};
