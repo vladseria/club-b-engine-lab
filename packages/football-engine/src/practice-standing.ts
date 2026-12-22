@@ -34,7 +34,7 @@ export class StandingResponsibilities {
  private selected=new Set<string>();
  private last=new Map<string,string>();
  private readonly random:()=>number;
- constructor(readonly side:Side,readonly plans:PlaybookPlan[],seed:number,wrap?:(r:()=>number)=>()=>number){const r=rng(seed^0x42573a91);this.random=wrap?wrap(r):r;}
+ constructor(readonly side:Side,readonly plans:PlaybookPlan[],seed:number){this.random=rng(seed^0x42573a91);}
  private note(time:number,plan:PlaybookPlan,j:StandingInstruction,status:StandingNote['status'],text:string,actor?:string,target?:string){
   const key=plan.id+':'+j.id,signature=JSON.stringify([status,text,actor,target]);
   if(this.last.get(key)===signature)return;this.last.set(key,signature);

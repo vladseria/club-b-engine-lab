@@ -133,9 +133,8 @@ export class Injuries {
  private waiting:InjuryRecord[]=[];
  /** Hurt, not yet announced as an event (practice.ts announces at the next tick or stoppage, whichever is first). */
  private fresh:InjuryRecord[]=[];
- /** `wrap` (Rewind, practice-rewind.ts Tape): the match's tape, so a rewound stretch draws fresh dice; absent, the plain stream. */
- constructor(input:InjuryInput,seed:number,wrap?:(r:()=>number)=>()=>number){
-  const draw=rng((seed^input.salt^INJURY_SALT)>>>0);this.draw=wrap?wrap(draw):draw;
+ constructor(input:InjuryInput,seed:number){
+  this.draw=rng((seed^input.salt^INJURY_SALT)>>>0);
   this.ages=new Map((input.age??[{},{}]).flatMap((m,side)=>Object.entries(m).map(([id,a])=>[`${side}:${id}`,a] as [string,number])));
   this.scale=input.scale;this.strength=input.strength;
  }

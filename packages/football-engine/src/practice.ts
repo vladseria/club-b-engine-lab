@@ -48,10 +48,8 @@ import {ADVANTAGE_MAX,INJURY_TREATMENT,Injuries,injuryReplacement,validateInjuri
 import type {InjuryInput,InjuryMark,InjuryRecord} from './practice-injuries.js';
 import {PlayerStates,STATE_EFFECTS} from './practice-states.js';
 import type {Form,StateMark,StateRecord} from './practice-states.js';
-import {Cards,validateCards,POWERS} from './practice-cards.js';
-import type {CardInput,CardMark,CardMoment,CardRecord} from './practice-cards.js';
-import {Tape,RewindSignal,playWithRewinds,REWIND_TAIL,REWIND_MIN} from './practice-rewind.js';
-import type {RewindPoint,RewindRecord} from './practice-rewind.js';
+import {Cards,validateCards} from './practice-cards.js';
+import type {CardInput,CardMark,CardRecord} from './practice-cards.js';
 import {Headcount,validateHeadcount,pickJoiners,pickLeavers,extraSlot,coverFor,forwardRank} from './practice-headcount.js';
 import type {HeadcountInput,HeadcountMark,HeadcountRecord,HeadcountWindow} from './practice-headcount.js';
 import {WALLS,JAR_SHOT_MISS,raiseWalls,lowerWalls,wallAt,backOffWall,jarWalls,validateGlass,validateSight} from './practice-walls.js';
@@ -168,13 +166,13 @@ export type Duty='hold'|'support'|'run'|'show'|'width'|'press'|'jockey'|'challen
 export const dutyNames:Record<Duty,string>={hold:'Protejează spațiul',support:'Oferă o pasă',run:'Atacă spațiul',show:'Vine la picior',width:'Ține lățimea',press:'Închide purtătorul',jockey:'Îl ține în față',challenge:'Încearcă deposedarea',block:'Acoperă șutul',track:'Urmărește o cursă',cover:'Acoperă un coleg',intercept:'Atacă mingea',recover:'Revine în apărare',carry:'Conduce mingea',prepare:'Pregătește lovitura',receive:'Iese la primire',feint:'Încearcă o fentă',wrongfoot:'Își reface echilibrul',keeper:'Închide unghiul',dive:'Plonjează după minge',sweep:'Iese din poartă',restart:'Pregătește reluarea',down:'E la pământ'};
 export interface PracticePlayer extends MovingPlayer {role:Role;skills:Skills;traits:Traits;energy:number;archetype:string;temperament:string;lane:number;basePace:number;duty:Duty;/** (player match-states, practice-states.ts) how his body works while a state holds; absent = as he is. */form?:Form;/** (contest: pressure on the shooter) when he last rode a tackle and kept the ball (s): a moment off balance (practice-shot-contest DUEL_FADE). */duelAt?:number}
 export interface Pose {x:number;y:number;vx:number;vy:number;angle:number;energy:number;duty:Duty}
-export type Incident='start'|'pass'|'clearance'|'receive'|'turnover'|'tackle'|'feint'|'beat'|'shot'|'save'|'block'|'goal'|'out'|'offside'|'foul'|'restart'|'half'|'substitution'|'switch'|'injury'|'stoppage'|'treatment'|'state'|'card'|'cardMoment'|'headcount'|'glass'|'end';
+export type Incident='start'|'pass'|'clearance'|'receive'|'turnover'|'tackle'|'feint'|'beat'|'shot'|'save'|'block'|'goal'|'out'|'offside'|'foul'|'restart'|'half'|'substitution'|'switch'|'injury'|'stoppage'|'treatment'|'state'|'card'|'headcount'|'glass'|'end';
 /** Goal side is the beneficiary; actor/lastTouch identifies the final contact,
  * not an adjudication of scorer versus own goal. Shot assessment is a utility
  * heuristic, not xG; it is present only for ordinary foot strikes. */
 /** One Counter surge: the side, the second it won the ball (its transition) and the first tick it played the surge. */
 export interface SurgeRecord {side:Side;regain:number;start:number}
-export interface PracticeEvent {/** (Inside the Jar) a pass played off the glass on purpose, to a team-mate or to himself past his man, that met the glass before any man touched it (21 Dec: GLASS-PASS.md; before, every pass struck for the glass). */bank?:'pass'|'self';/** (Inside the Jar, 21 Dec) a pass struck for the glass, whether or not it met it. */bankTry?:'pass'|'self';substitution?:SubstitutionRecord;switch?:SwitchRecord;/** (headcount windows, opt-in) a `headcount` event: a man comes on or goes off for a window (practice-headcount.ts); (friendly modes) or leaves for good (practice-departures.ts DepartureMark). */headcount?:HeadcountMark|DepartureMark;/** (cards, opt-in) a `card` event: a card fires and its window opens, or its window closes (practice-cards.ts). */card?:CardMark;/** (cards, opt-in) a `cardMoment` event: one visible thing a card does (practice-cards.ts CardMoment; Rewind: the tape goes back). */cardMoment?:CardMoment;/** (player match-states, opt-in) a `state` event: which state begins or ends for its actor (practice-states.ts). */state?:StateMark;/** (showcase injuries, opt-in) an `injury` event, its `treatment`, or a forced change's `substitution` event (practice-injuries.ts). */injury?:InjuryMark;lastTouch?:string;shot?:{aim:Vec;origin:Vec&{z:number};velocity:{vx:number;vy:number;vz:number};assessment?:ShotAssessment;/** (contest) what the defence did to it at the strike (practice-shot-contest). */contest?:Pick<ShotContest,'rush'|'shadow'|'balance'|'poise'|'hurry'|'closer'>};technique?:AerialTechnique;firstTime?:boolean;time:number;kind:Incident;text:string;actor?:string;target?:string;side?:Side;challengeContact?:ChallengeContact;restartKind?:RestartKind;restartSpot?:Vec;restartPlayers?:{id:string;x:number;y:number;vx:number;vy:number}[];incoming?:string;outgoing?:string;pass?:{meetingTime?:number;weight:GroundPass['weight'];aim:Vec;intendedSpeed:number;actualSpeed:number;arrivalSpeed:number};freeKick?:DirectFreeKickPlan;aerial?:{meetingTime?:number;kind:LoftPass['kind'];aim:Vec;intendedSpeed:number;actualSpeed:number;intendedVz:number;actualVz:number;flight:number;apex:number;risk:number}}
+export interface PracticeEvent {/** (Inside the Jar) a pass played off the glass on purpose, to a team-mate or to himself past his man, that met the glass before any man touched it (21 Dec: GLASS-PASS.md; before, every pass struck for the glass). */bank?:'pass'|'self';/** (Inside the Jar, 21 Dec) a pass struck for the glass, whether or not it met it. */bankTry?:'pass'|'self';substitution?:SubstitutionRecord;switch?:SwitchRecord;/** (headcount windows, opt-in) a `headcount` event: a man comes on or goes off for a window (practice-headcount.ts); (friendly modes) or leaves for good (practice-departures.ts DepartureMark). */headcount?:HeadcountMark|DepartureMark;/** (cards, opt-in) a `card` event: a card fires and its window opens, or its window closes (practice-cards.ts). */card?:CardMark;/** (player match-states, opt-in) a `state` event: which state begins or ends for its actor (practice-states.ts). */state?:StateMark;/** (showcase injuries, opt-in) an `injury` event, its `treatment`, or a forced change's `substitution` event (practice-injuries.ts). */injury?:InjuryMark;lastTouch?:string;shot?:{aim:Vec;origin:Vec&{z:number};velocity:{vx:number;vy:number;vz:number};assessment?:ShotAssessment;/** (contest) what the defence did to it at the strike (practice-shot-contest). */contest?:Pick<ShotContest,'rush'|'shadow'|'balance'|'poise'|'hurry'|'closer'>};technique?:AerialTechnique;firstTime?:boolean;time:number;kind:Incident;text:string;actor?:string;target?:string;side?:Side;challengeContact?:ChallengeContact;restartKind?:RestartKind;restartSpot?:Vec;restartPlayers?:{id:string;x:number;y:number;vx:number;vy:number}[];incoming?:string;outgoing?:string;pass?:{meetingTime?:number;weight:GroundPass['weight'];aim:Vec;intendedSpeed:number;actualSpeed:number;arrivalSpeed:number};freeKick?:DirectFreeKickPlan;aerial?:{meetingTime?:number;kind:LoftPass['kind'];aim:Vec;intendedSpeed:number;actualSpeed:number;intendedVz:number;actualVz:number;flight:number;apex:number;risk:number}}
 /** (contest round) one reception duel, recorded with `record`: who, where, the reads and the outcome. */
 export interface ReceptionDuelRecord {time:number;receiver:string;defender:string;outcome:DuelResult['outcome'];commit:boolean;layoff:boolean;access:number;screen:number;front:number;goalTight:number;closing:number;nick:number;seenNick:number;flight:number;from?:Vec;at:Vec;defenderAt:Vec}
 export interface Choice {assignment?:Pick<FootballJob,'purpose'|'since'|'until'|'target'> & {aim:Vec};time:number;player:number;kind:Duty;reason:string;action?:Action;carry?:CarryAssessment&{aim:Vec;continuing:boolean;committedUntil:number};challenge?:ChallengeRead&{opponent:string;resolvesAt:number}}
@@ -193,8 +191,6 @@ export interface PracticeResult {version:string;seed:number;duration:number;play
  states?:StateRecord[];
  /** (cards, practice-cards.ts) present exactly when the input carried cards: each as it went (fired or still waiting). */
  cards?:CardRecord[];
- /** (Rewind, practice-rewind.ts) present exactly when a rewind fired: each cancelled goal, its rewind point and its first take. The main timeline (frames, events, score, stats) never counts a cancelled goal. */
- rewinds?:RewindRecord[];
  /** (headcount windows, practice-headcount.ts) present exactly when the input carried windows: each as it went. */
  headcount?:HeadcountRecord[];
  /** (friendly modes, practice-modes.ts) present exactly when the input carried a mode: which, and what it did. */
@@ -432,22 +428,12 @@ export function foulRestartFor(attacking:Side,spot:Vec):'penalty'|'freeKick'{con
 export function simulatePractice(...args:Parameters<typeof playPractice>):PracticeResult{
  const mode=args[4]?.mode,glass=args[4]?.glass,sight=args[4]?.sight;
  if((glass!==undefined||sight!==undefined)&&mode!=='jar')throw Error('Glass and sight belong to the Jar.');
- if(args[4]?.tape)throw Error('The tape is the engine\'s own.');
- if(mode===undefined)return playRewinding(args);
- if(validateMode(mode)!=='jar')return playRewinding(args);
+ if(mode===undefined)return playPractice(...args);
+ if(validateMode(mode)!=='jar')return playPractice(...args);
  raiseWalls(jarWalls(glass===undefined?undefined:validateGlass(glass),sight===undefined?undefined:validateSight(sight)));
- try{return playRewinding(args);}finally{lowerWalls();}
+ try{return playPractice(...args);}finally{lowerWalls();}
 }
-/** (Rewind, practice-rewind.ts) A match holding a rewind card is played pass after pass from kick-off, each pass knowing
- * the rewind points the earlier ones found; progress never goes back. Without one, exactly playPractice. */
-function playRewinding(args:Parameters<typeof playPractice>):PracticeResult{
- const rewinds=args[4]?.cards?.filter(c=>POWERS[c.power]?.plays==='rewind').length??0;
- if(!rewinds)return playPractice(...args);
- const [fixture,duration,progress,record,options]=args;let top=-1;
- const ahead=progress&&((s:number)=>{if(s>top){top=s;progress(s);}});
- return playWithRewinds(points=>playPractice(fixture,duration,ahead,record,{...options,tape:points}),rewinds);
-}
-function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(seconds:number)=>void,record=true,options:{policy?:'classic'|'coordinated';substitutions?:'none'|'planned';initialRestart?:{kind:RestartKind;side:Side;spot:Vec};playbook?:PlaybookConfig;playbooks?:PlaybookConfig[];trainingSetup?:TrainingSetup;coaching?:CoachingIntent;substitutionOrders?:SubstitutionOrder[];tacticsSwitches?:TacticsSwitch[];lastAttack?:boolean;injuries?:InjuryInput;cards?:CardInput[];headcount?:HeadcountInput[];/** (friendly modes) one optional key; absent, a plain match. */mode?:MatchMode;/** (Inside the Jar, the lab and the dev demo) a livelier or deader glass (practice-walls.ts GlassInput); absent: JAR_WALLS. */glass?:GlassInput;/** (Inside the Jar, the lab and the dev demo) the vision curve for glass angles (practice-walls.ts SightInput); absent: reading 4 never to 10 always. */sight?:SightInput;/** (Rewind, the engine's own: simulatePractice sets it, never an input) the rewind points earlier passes found (practice-rewind.ts). */tape?:readonly RewindPoint[]}={}):PracticeResult{
+function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(seconds:number)=>void,record=true,options:{policy?:'classic'|'coordinated';substitutions?:'none'|'planned';initialRestart?:{kind:RestartKind;side:Side;spot:Vec};playbook?:PlaybookConfig;playbooks?:PlaybookConfig[];trainingSetup?:TrainingSetup;coaching?:CoachingIntent;substitutionOrders?:SubstitutionOrder[];tacticsSwitches?:TacticsSwitch[];lastAttack?:boolean;injuries?:InjuryInput;cards?:CardInput[];headcount?:HeadcountInput[];/** (friendly modes) one optional key; absent, a plain match. */mode?:MatchMode;/** (Inside the Jar, the lab and the dev demo) a livelier or deader glass (practice-walls.ts GlassInput); absent: JAR_WALLS. */glass?:GlassInput;/** (Inside the Jar, the lab and the dev demo) the vision curve for glass angles (practice-walls.ts SightInput); absent: reading 4 never to 10 always. */sight?:SightInput}={}):PracticeResult{
  if(!Number.isInteger(fixture.seed)||fixture.seed<0||fixture.seed>0xffffffff||!Number.isFinite(duration)||duration<10||duration>5400||options.substitutions!==undefined&&!['none','planned'].includes(options.substitutions))throw Error('Invalid practice duration or seed');
  if(options.initialRestart&&(!['kickoff','penalty','freeKick','indirect','throw','corner','goalKick'].includes(options.initialRestart.kind)||![0,1].includes(options.initialRestart.side)||!Number.isFinite(options.initialRestart.spot.x)||!Number.isFinite(options.initialRestart.spot.y)))throw Error('Invalid opening scenario');
  if(options.policy!==undefined&&!['classic','coordinated'].includes(options.policy))throw Error('Invalid practice policy');
@@ -460,10 +446,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  const switches=options.tacticsSwitches?.length?validateTacticsSwitches(options.tacticsSwitches,f):[];
  // Opt-in injuries (practice-injuries.ts, Bebe's showcase). Absent or off, none of their code runs and their dice are never drawn.
  const injuryInput=options.injuries===undefined?undefined:validateInjuries(options.injuries,f);
- // (Rewind, practice-rewind.ts) Only a match holding a rewind card has a tape: every random stream below is handed out
- // through it, so each rewind point re-salts them all. Without one, every stream is the plain one.
- const tape=options.tape?new Tape(options.tape):null,stream=tape?tape.stream:(r:()=>number)=>r;
- const inj=injuryInput?.on?new Injuries(injuryInput,f.seed,tape?.stream):null,injuryEvery=Math.round(1/STEP);
+ const inj=injuryInput?.on?new Injuries(injuryInput,f.seed):null,injuryEvery=Math.round(1/STEP);
  // Opt-in cards (practice-cards.ts, the 15 Dec spike). Absent or empty, none of their code runs.
  const cardBook=options.cards?.length?new Cards(validateCards(options.cards)):null;
  // Opt-in headcount windows (practice-headcount.ts, the 16 Dec trial). Absent or empty, none of their code runs.
@@ -471,8 +454,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  // (friendly modes, practice-modes.ts) Absent, none of their code runs. The Jar's glass is up for this whole call
  // (simulatePractice raised it); Survival's leaves are a book of their own.
  const mode=options.mode===undefined?null:validateMode(options.mode);
- // (22 Dec, cards in friendlies: CARDS-BUILD-BRIEF.md) a card may play in a mode
- if(mode&&(headcount||options.coaching||options.playbook||options.playbooks?.length))throw Error('A match mode plays alone for now.');
+ if(mode&&(headcount||cardBook||options.coaching||options.playbook||options.playbooks?.length))throw Error('A match mode plays alone for now.');
  if(mode==='jar'&&WALLS===null)throw Error('Inside the Jar needs its glass up.');
  const baseCommit:[number,number]=[f.teams[0].tactics.commit,f.teams[1].tactics.commit];
  const walls=mode==='jar'?WALLS:null,departures=mode==='survival'?new Departures(SURVIVAL_FLOOR):null,glassAt:number[]=[],glassSaid:number[]=[];let rebounds=0;
@@ -487,7 +469,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  if(options.playbook&&options.playbooks)throw Error('Choose playbook or playbooks');
  const configs=options.playbooks??(options.playbook?[options.playbook]:[]);
  if(configs.length>2||new Set(configs.map(p=>p.side)).size!==configs.length)throw Error('One playbook per side');
- const playbooks=configs.map(config=>new PracticePlaybook(config,f.seed,tape?.stream));
+ const playbooks=configs.map(config=>new PracticePlaybook(config,f.seed));
  const bookFor=(side:Side):PracticePlaybook|null=>playbooks.length===1?playbooks[0]:playbooks.find(p=>p.config.side===side)??null;
  let playbook:PracticePlaybook|null=playbooks[0]??null;
  if(!coordinated&&playbooks.some(b=>b.config.plans.some(p=>p.standing?.length)))throw Error('Persistent instructions require the coordinated football policy.');
@@ -509,25 +491,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  const shownTime=()=>!halfDone?time:kickTick===null?halfDue!:halfDue!+(time-kickTick*STEP);
  const frameStride=duration>900?30:6;
  const get=(id:string)=>byId.get(id)!,sidePlayers=(side:Side)=>players.filter(p=>p.side===side);
- const random=stream(rng(f.seed^0x884411)),execution=stream(rng(f.seed^0x547293)),duelDraw=stream(rng(f.seed^0x2d1e75)),airRandom=stream(rng(f.seed^0x3a1f07)),balanceDraw=stream(rng(f.seed^0x6b1a4d)),aerialDuels:AerialDuelRecord[]=[],stats:[PracticeStats,PracticeStats]=[blank(),blank()],score:[number,number]=[0,0];
+ const random=rng(f.seed^0x884411),execution=rng(f.seed^0x547293),duelDraw=rng(f.seed^0x2d1e75),airRandom=rng(f.seed^0x3a1f07),balanceDraw=rng(f.seed^0x6b1a4d),aerialDuels:AerialDuelRecord[]=[],stats:[PracticeStats,PracticeStats]=[blank(),blank()],score:[number,number]=[0,0];
  const frames:PracticeFrame[]=[],events:PracticeEvent[]=[],choices:Choice[]=[],intents=new Map<string,Intent>(),duelAfter=new Map<string,number>(),wrongfoot=new Map<string,{until:number;aim:Vec;reason?:string}>(),lastChoice=new Map<string,{kind:Duty;reason:string;assignment?:string}>(),intercepts=new Map<string,{at:number;aim:Vec}>(),actionReasons=new Map<string,string>();
- // (Rewind, practice-rewind.ts) Only with a tape. `armed`: the rewind cards that can still fire in this pass (no earlier
- // pass found their point); `tapeCut`: the rewind this pass ends at (REWIND_TAIL s after its goal); `rewindFloor`: the
- // last tick a rewind point may not go back past (a goal, the half-time interval, an earlier point); `rewindOpen`: the
- // stretches being played the second time; `tapeMarks`: for each frame tick, the events and frames there were after it.
- const armed=tape?cardBook!.rewindsWaiting().filter(c=>!tape.points.some(p=>p.id===c.id)):[];
- type TapeCut={point:RewindPoint;goal:number;until:number};
- let tapeCut:TapeCut|null=null as TapeCut|null,rewindFloor=0;
- const rewindOpen:{id:string;side:Side;until:number}[]=[],tapeMarks=new Map<number,[number,number]>();
- // The first take, as this pass played it after the point (practice-rewind.ts RewindTake): its frames and its events
- // after the point (the ones at the point are the main timeline's too), each frame's `event` re-indexed into the take's.
- const takeOne=()=>{
-  const {point,goal,until}=tapeCut!,at=point.tick*STEP,[E,F]=tapeMarks.get(point.tick)!,kept:number[]=[];
-  for(let i=E;i<events.length;i++)if(events[i].time>at+1e-9)kept.push(i);
-  const own=(j:number)=>{let n=-1;while(n+1<kept.length&&kept[n+1]<=j)n++;return n;};
-  const take={until:Math.min(until,time),frames:frames.slice(F).filter(x=>x.time>at+1e-9).map(x=>({...x,event:own(x.event)})),events:kept.map(i=>events[i])};
-  return new RewindSignal(point,{id:point.id,side:point.side,at,goalAt:point.goalTick*STEP,back:(point.goalTick-point.tick)*STEP,goal:{...events[goal]},...(point.scorer?{scorer:point.scorer}:{}),take});
- };
  let watchedFlight=0;
  let time=0,side=f.kickoff,receivedAt=0,nextThink=0,recheckAt=0,lastFrom='',releaseBy='',releaseAt=-5,intended='',flags:string[]=[],lastTouch='',assignmentAt=0,presser='',coverer='';
  const awareness=createOffsideAwareness();
@@ -1091,17 +1056,6 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    // that makes changes); an own goal asks nobody: nobody on the scoring side scored it
    // (the man every screen names: the scoring side's shot on target owns the goal, practice-departures.ts creditedScorer)
    if(departures){const who=creditedScorer(events,events.length-1,scorer,last.id,id=>byId.get(id)?.side);if(who)departures.ask(who,scorer,'scored',time);}
-   // (Rewind, practice-rewind.ts) the first goal an armed side concedes (from its card's notBefore): this pass plays on
-   // REWIND_TAIL s and stops there; the point is POWERS.rewind.seconds back, on a frame tick, never past the floor
-   if(tape){
-    const g=Math.round(time/STEP),card=tapeCut?undefined:armed.find(c=>c.side===other(scorer)&&(c.notBefore??0)<=shownTime());
-    if(card){
-     const floor=Math.ceil(rewindFloor/frameStride)*frameStride,d=Math.max(floor,Math.floor((g-Math.round(POWERS.rewind.seconds/STEP))/frameStride)*frameStride);
-     const who=creditedScorer(events,events.length-1,scorer,last.id,id=>byId.get(id)?.side)??undefined;
-     if(g-d>=Math.round(REWIND_MIN/STEP))tapeCut={point:{id:card.id,side:card.side,tick:d,goalTick:g,...(who?{scorer:who}:{})},goal:events.length-1,until:time+REWIND_TAIL};
-    }
-    rewindFloor=Math.max(rewindFloor,g);
-   }
    startRestart('kickoff',other(scorer),{x:(L/2),y:0});
   }else if(exit.endLine){
    // (walls) the net stopped a ball that could not score (an indirect free kick, a throw, a dropped ball, untouched): a
@@ -1327,20 +1281,6 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    if(tick>regular+1&&lastAttackOver(lastView(),lastAttack.side,lastAttack.shot)||tick>regular+Math.round(LAST_ATTACK_MAX/STEP))break;
   }
   time=tick*STEP;
-  // (Rewind, practice-rewind.ts) Before anything this tick draws or says: the counts after the last frame tick (where a
-  // take would start), then each rewind point there (every stream re-salted, the card's two events at the point), the
-  // replayed stretches that are over, and the cut this pass ends at.
-  if(tape){
-   if((tick-1)%frameStride===0)tapeMarks.set(tick-1,[events.length,frames.length]);
-   for(const p of tape.diverge(tick)){
-    const at=p.tick*STEP,goalAt=p.goalTick*STEP;cardBook!.rewound(p.id,at,goalAt);
-    events.push({time:at,kind:'card',text:`${f.teams[p.side].name} joacă Rewind: banda se dă înapoi.`,side:p.side,card:{id:p.id,power:'rewind',on:true,until:goalAt}});
-    events.push({time:at,kind:'cardMoment',text:'Banda se derulează înapoi, iar faza se joacă din nou.',side:p.side,...(p.scorer?{actor:p.scorer}:{}),cardMoment:{id:p.id,power:'rewind',kind:'rewind',...(p.scorer?{player:p.scorer}:{})}});
-    rewindOpen.push({id:p.id,side:p.side,until:goalAt});rewindFloor=Math.max(rewindFloor,p.tick);
-   }
-   for(let i=rewindOpen.length-1;i>=0;i--)if(time>=rewindOpen[i].until-1e-9){const o=rewindOpen.splice(i,1)[0];events.push({time,kind:'card',text:'Faza s-a jucat a doua oară.',side:o.side,card:{id:o.id,power:'rewind',on:false}});}
-   if(tapeCut&&time>tapeCut.until+1e-9)throw takeOne();
-  }
   // (walls) last tick's balls off the glass, each a `glass` event at its own second, before anything this tick says (so no
   // events.at(-1) read in the main code is ever handed one of them)
   if(glassSaid.length)sayGlass();
@@ -1357,8 +1297,6 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    if(halfAttack&&ball.mode==='shot')halfAttack.shot=true;
    if(!halfAttack||tick>halfTick+1&&lastAttackOver(lastView(),halfAttack.side,halfAttack.shot)||tick>halfTick+Math.round(LAST_ATTACK_MAX/STEP)){
     halfAttack=null;halfDone=true;
-    // (Rewind) the tape never goes back across the interval
-    if(tape)rewindFloor=Math.max(rewindFloor,tick);
     frame();half=2;cut=true;reserves.clear();downs.clear();for(const p of players){p.vx=0;p.vy=0;}
     say('half','Pauză. Echipele își trag sufletul, schimbă porțile și pregătesc repriza a doua.');
     // The changes are decided at the whistle (a "when he tires" order reads his energy before the rest); then the rest, for the men who played the first half.
@@ -2350,8 +2288,6 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   }
   if(tick%frameStride===0||needsFrame)frame();if(tick%1800===0)progress?.(time);
  }
- // (Rewind) a pass cut at a rewind whose match ended inside the tail: the take ends at full time
- if(tapeCut)throw takeOne();
  for(const b of playbooks)b.end(time,'end');
  if(pendingBank)settleBank(false);
  if(glassSaid.length)sayGlass();
