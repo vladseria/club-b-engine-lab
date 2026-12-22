@@ -213,8 +213,7 @@ export class PracticePlaybook {
  private readonly routineRandom:()=>number;
  /** The routine chosen for the current restart, until its kick. */
  private routine?:{active:Active;placed:PlacedRoutine};
- /** `wrap` (Rewind, practice-rewind.ts Tape): the match's tape for every stream here; absent, the plain streams. */
- constructor(config:unknown,seed:number,wrap?:(r:()=>number)=>()=>number){const w=wrap??((r:()=>number)=>r);this.config=validatePlaybook(config);this.random=w(rng(seed^0x6c736b31));this.routineRandom=w(rng(seed^0x726f7574));this.standing=new StandingResponsibilities(this.config.side,this.config.plans,seed,wrap);}
+ constructor(config:unknown,seed:number){this.config=validatePlaybook(config);this.random=rng(seed^0x6c736b31);this.routineRandom=rng(seed^0x726f7574);this.standing=new StandingResponsibilities(this.config.side,this.config.plans,seed);}
  get teachingActive():boolean{return this.active.some(a=>a.teaching&&!a.teaching.ended);}
  get strictTeachingActive():boolean{return this.active.some(a=>a.teaching&&!a.teaching.ended&&!a.teaching.adaptive);}
  recover(time:number,owner:PracticePlayer,players:PracticePlayer[],laneRisk:LaneRisk,ball?:MovingBall):void {
