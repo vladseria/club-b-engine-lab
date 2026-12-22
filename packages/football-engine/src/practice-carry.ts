@@ -6,6 +6,7 @@ import type {Vec} from './movement.js';
 import type {PracticePlayer} from './practice.js';
 import {goalAngle} from './practice-football.js';
 import {chooseAction} from './practice-selection.js';
+import {SPLIT,aimInside} from './practice-split.js';
 import {turnoverPrice,deliveryLossWeight,LOSS_SCALE} from './practice-rest-defence.js';
 import {arrivalTime} from './practice-defense.js';
 import {duelChance} from './practice-challenge.js';
@@ -39,6 +40,8 @@ export interface FootballOption {teachingStep?:string;teachingFit?:number;kind:s
 type Risk=(from:Vec,to:Vec,defenders:PracticePlayer[],speed?:number)=>number;
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
 const depth=(p:PracticePlayer,x:number)=>p.side===0?x:L-x;
+/** (the pitch split) how far short of his line a carry's route ends. */
+const CARRY_SHORT=1.5;
 const bound=(p:Vec):Vec=>({x:clamp(p.x,.8,(L-.8)),y:clamp(p.y,-(W/2-1),(W/2-1))});
 const nearest=(point:Vec,opponents:PracticePlayer[])=>Math.min(...opponents.map(p=>distance(point,p)));
 const goalDistance=(p:PracticePlayer,point:Vec)=>Math.hypot((p.side===0?L:0)-point.x,point.y);
@@ -218,6 +221,8 @@ export function carryOptions(p:PracticePlayer,players:PracticePlayer[],held:numb
   {aim:bound({x:p.x+(goalX-p.x)/Math.max(1,beforeGoal)*7,y:p.y-p.y/Math.max(1,beforeGoal)*7}),continuing:false},
   ...extraAims.map(aim=>({aim:bound(aim),continuing:false}))];
  if(plan&&time<plan.until&&distance(p,plan.aim)>1.5)candidates.unshift({aim:plan.aim,continuing:true});
+ // (the pitch split, practice-split.ts) a route stops short of his line (the ball runs a stride ahead of him)
+ if(SPLIT!==null)for(const c of candidates)c.aim=aimInside(SPLIT,p.id,c.aim,CARRY_SHORT);
  const options:CarryOption[]=[];
  for(const candidate of candidates){
   const {aim,continuing}=candidate,length=distance(p,aim);if(length<.8||options.some(o=>distance(o.aim,aim)<.2))continue;
