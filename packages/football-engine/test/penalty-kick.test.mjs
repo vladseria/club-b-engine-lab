@@ -12,7 +12,7 @@ const kick=(seed,taker,keeper)=>{
  const r=simulatePractice(f,10,undefined,true,{policy:'coordinated',initialRestart:{kind:'penalty',side:0,spot:{x:42,y:0}}});
  const i=r.events.findIndex(e=>e.kind==='shot'),shot=r.events[i],g=r.players.findIndex(p=>p.side===1&&p.role==='GK');
  const next=r.events.slice(i+1).find(e=>['goal','save','block','restart'].includes(e.kind));
- return {shot,goal:next?.kind==='goal',keeper:d=>r.frames.filter(fr=>fr.time<=shot.time+d+1e-6).at(-1).players[g]};
+ return {shot,goal:next?.kind==='goal',saved:next?.kind==='save',keeper:d=>r.frames.filter(fr=>fr.time<=shot.time+d+1e-6).at(-1).players[g]};
 };
 const many=(n,taker,keeper)=>Array.from({length:n},(_,i)=>kick(9000+i*7919,taker,keeper));
 const typical=many(80,{finishing:8,setPieces:7,control:6},{keeping:8,reading:8});
@@ -33,7 +33,8 @@ test('a keeper who has gone is on his line and moving at the strike, and does no
   const d=k.shot.penalty.dive,at=k.keeper(0),later=k.keeper(.25);
   assert.ok(48-at.x<=.55,`off his line: ${48-at.x}`);
   assert.ok(at.y*d>.02&&later.y*d>at.y*d,`dive ${d}: ${at.y} then ${later.y}`);
-  const down=k.keeper(.6).y*d;assert.ok(down>1.2&&down<3.2,`he lands by his post, not past it: ${down}`);
+  // he lands by his post and stays there (he ran on past it once); one who saves it stops where the ball meets his hands
+  const down=k.keeper(1.3).y*d;assert.ok(down<2.8&&(k.saved||down>1.6),`he lands by his post, not past it: ${down}`);
  }
 });
 test('set pieces and a cool head make a truer kick; a great keeper costs goals',()=>{

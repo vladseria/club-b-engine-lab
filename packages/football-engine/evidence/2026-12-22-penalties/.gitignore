@@ -4,3 +4,5 @@ results/.src-*
 results/.watch-inputs.bundle.mjs
 results/watch/
 watch/shots/
+results/.watch-live.bundle.mjs
+results/.watch-clock.bundle.mjs
