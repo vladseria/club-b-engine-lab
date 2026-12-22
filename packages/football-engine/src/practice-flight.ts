@@ -5,7 +5,6 @@ import type {MovingBall,MovingPlayer,Vec} from './movement.js';
 import {goalBoundFlight,keeperReach} from './practice-football.js';
 import {WORLD} from './world.js';
 import {WALLS,offTheGlass} from './practice-walls.js';
-import {SPLIT,reachable} from './practice-split.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const BALL_FLIGHT_ARRIVAL_BASE=WORLD.ball.flight.arrivalBase.v;
 const BALL_FLIGHT_ARRIVAL_MAX=WORLD.ball.flight.arrivalMax.v;
@@ -131,8 +130,7 @@ function findMeeting(player:FlightPlayer,ball:MovingBall,reaction:number,samples
   const reach=reachAt(player,point,flightAge+point.time,ball);
   if(point.time+1e-9<delay||point.z>reach.height)continue;
   const bound=Math.max(0,distance(reacted,point)-travelBound(speed,acceleration,player.pace,point.time-delay));
-  // (the pitch split, practice-split.ts) never a meeting past his line
-  const possible=onPitch(point)&&bound<=reach.radius&&(SPLIT===null||reachable(SPLIT,(player as {id:string}).id,point.x));
+  const possible=onPitch(point)&&bound<=reach.radius;
   const gap=possible?previewGap(player,point,delay):bound;
   if(possible&&gap<=reach.radius)return{aim:{x:point.x,y:point.y},time:point.time,reachable:true,gap};
   if(needsFallback&&(!fallback||gap<fallbackBound)){fallback=point;fallbackBound=gap;fallbackPreviewGap=possible?gap:undefined;}

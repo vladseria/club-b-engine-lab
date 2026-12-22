@@ -129,6 +129,9 @@ export class Injuries {
  /** (opt-in) InjuryInput.scale / .strength; undefined = not given (today's expressions). */
  private readonly scale:number|undefined;
  private readonly strength:number|undefined;
+ /** (cards: No Whistle, opt-in) a tackle incident that would hurt a man is spared when this says so: he is only shaken
+  * (the caller's own), nothing is recorded and no severity is drawn. Null (every match without cards): never asked. */
+ spare:((p:Body,time:number)=>boolean)|null=null;
  /** Hurt, still on the pitch, waiting for the next stoppage. */
  private waiting:InjuryRecord[]=[];
  /** Hurt, not yet announced as an event (practice.ts announces at the next tick or stoppage, whichever is first). */
@@ -162,7 +165,7 @@ export class Injuries {
   if(this.strength!==undefined)raw*=this.strengthFactor(p);
   if(this.scale!==undefined)raw*=this.scale;
   const risk=Math.min(RISK_CAP,raw);
-  if(this.roll('tackle',p.side,risk))this.injure(p,'tackle',time,hard,by?.id);
+  if(this.roll('tackle',p.side,risk)){if(this.spare?.(p,time))return;this.injure(p,'tackle',time,hard,by?.id);}
  }
  /** One second of live play for `p`. */
  fatigue(p:Body,time:number):void{
