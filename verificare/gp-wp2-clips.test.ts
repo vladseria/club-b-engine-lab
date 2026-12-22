@@ -4,7 +4,7 @@
 //   GP_WP2_CLIPS=1 npx vitest run verificare/gp-wp2-clips.test.ts   (re-record)
 //   npx vitest run verificare/gp-wp2-clips.test.ts                   (check)
 import {describe,it,expect} from 'vitest';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import fixtureJson from '../lib/ballers/lab/practice-fixture.json';
 import {ENGINE_BUILD} from '../packages/football-engine/src/index';
 import type {FrozenSide} from '../lib/ballers/compute';
@@ -23,7 +23,7 @@ function side(i:0|1,plans:FrozenSide['plans']=[]):FrozenSide{
   bench:t.squad.filter(p=>!t.lineup.includes(p.id)).map(p=>p.id),
   players:t.squad.map((p,n)=>({id:p.id,name:p.name,short:p.name.split(' ')[0],number:n+1,roles:p.roles as never,skills:p.skills as never,traits:p.traits as never,energy:p.energy,archetype:p.archetype??'',temperament:p.temperament??'',note:p.note,portrait:'p0001'})),plans};
 }
-const LEAD=1.2,TAIL=7,STEP=.2,CLIP_ROUNDS=16;
+const LEAD=1.2,TAIL=7,STEP=.2,CLIP_ROUNDS=32;
 // (release 4 31573ffb, 19 Oct) the clip carries when ours shot (the engine's shot events inside the clip's window), so
 // the chalk draws a shot from what the go says rather than from who had the ball next: Ball in behind's shot, parried
 // wide off the keeper for our kick-in, was drawn as a pass to the wing.
@@ -40,8 +40,13 @@ function record(key:string):MoveClip{
   const res=runScenes({type:'scenes',mode:'rehearse',sides:[ours,side(1)],opposition:'original',setups,seeds:seedsFor(`clip:${key}:${round}`,8),duration:GO_SECONDS});
   const goes=res.goes!.map(g=>({g,c:countGo(g.with,plan.id)})).filter(x=>x.c.startAt!==null);
   const shotInClip=(x:typeof goes[number])=>x.g.with.chunks.some(ch=>ch.e.some(e=>e.k==='shot'&&e.s===0&&e.t>=x.c.startAt!-LEAD*1000&&e.t<=x.c.startAt!+TAIL*1000));
-  const best=goes.find(x=>x.c.status==='to_plan'&&x.c.shots>0&&shotInClip(x))??(shotOnly?undefined:goes.find(x=>x.c.status==='to_plan'&&x.c.shots>0)??goes.find(x=>x.c.status==='to_plan')??(round===3?goes[0]:undefined));
-  if(!best)return undefined;
+  // (the penalty release, 22 Dec) and the clip must draw at least one pass of ours, as the check below asks: Drive and slip's
+  // first go with a shot was a ball lost, won back and shot alone, which shows no slip pass
+  const drawn=(x:typeof goes[number])=>clipDiagram(cut(x)).marks.some(m=>m.kind==='pass');
+  const best=goes.find(x=>x.c.status==='to_plan'&&x.c.shots>0&&shotInClip(x)&&drawn(x))??(shotOnly?undefined:goes.find(x=>x.c.status==='to_plan'&&x.c.shots>0)??goes.find(x=>x.c.status==='to_plan')??(round===3?goes[0]:undefined));
+  return best&&cut(best);
+ };
+ const cut=(best:{g:NonNullable<ReturnType<typeof runScenes>['goes']>[number];c:ReturnType<typeof countGo>}):MoveClip=>{
   const tl=timeline(best.g.with.header,best.g.with.chunks),from=Math.max(0,best.c.startAt!/1000-LEAD),to=Math.min(GO_SECONDS,best.c.startAt!/1000+TAIL);
   const frames:number[][]=[];
   for(let s=from;s<=to+1e-9;s+=STEP){
@@ -91,6 +96,13 @@ describe('ready-made move clips',()=>{
   expect(stored.engineBuild).toBe(ENGINE_BUILD);
   expect(Object.keys(stored.clips).sort()).toEqual(TEMPLATES.map(t=>t.key).sort());
  });
+ it('RELEASE CHECK: recorded again on this engine, every clip is the stored one',()=>{
+  const again=Object.fromEntries(TEMPLATES.map(t=>[t.key,record(t.key)]));
+  mkdirSync('packages/football-engine/evidence/_ci/results/app',{recursive:true});writeFileSync(`packages/football-engine/evidence/_ci/results/app/clips-again-${ENGINE_BUILD.slice(0,8)}.json`,JSON.stringify({engineBuild:ENGINE_BUILD,clips:again})+'\n');
+  const differ=TEMPLATES.filter(t=>JSON.stringify(again[t.key])!==JSON.stringify(stored.clips[t.key])).map(t=>t.key);
+  console.log(`clips recorded again: ${TEMPLATES.length}, different: ${differ.length} ${differ.join(',')}`);
+  expect(differ).toEqual([]);
+ },900000);
  it('every clip shows the move starting and playing out',()=>{
   for(const c of Object.values(stored.clips)){
    expect(c.frames.length).toBeGreaterThan(20);
