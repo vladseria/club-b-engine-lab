@@ -121,8 +121,9 @@ export const OFFSIDE_LEVEL=.3;
  * goal line) where they still go to the ball: inside it the press, the tackle and the block are theirs as ever, and the
  * camper nearest the man on the ball goes to him; outside it nobody leaves the camp. (Tuning round: the camp is a wall on
  * an arc CAMP_RADIUS m out from the goal's centre, at the box edge, facing the ball, shoulder to shoulder CAMP_GAP m apart:
- * it stands in the lanes the ball would take to goal. Before it, a straight line 5.5 m out conceded 22 against 15. While
- * the card side has the ball, all but its two deepest campers push out after it, back in the wall the moment it is lost.) */
+ * it stands in the lanes the ball would take to goal. Before it, a straight line 5.5 m out conceded 22 against 15; with the
+ * wall 16 against 11 in 36 windows. A second try, all but the two deepest pushing out while the card side has the ball,
+ * conceded 20 against 11 and was taken out: whatever the wall's shape their shots double, from inside 16 m.) */
 export const CAMP_DEPTH=5.5,CAMP_ZONE=14,CAMP_RADIUS=7.5,CAMP_GAP=1.6;
 /** The Line (tuning round): while its window is open and the other side has the ball, the card side's outfielders hold a
  * line LINE_GAP m goal-side of the ball (never deeper than LINE_MIN m from their goal, never past halfway) instead of

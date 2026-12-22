@@ -937,9 +937,6 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  /** Shut the Shop: where a camper stands (null: he goes for the ball, as ever, inside the camp zone). */
  const campAim=(p:PracticePlayer,job:FootballJob|undefined):Vec|null=>{
   if(p.role==='GK'||!cardBook!.window('shut-the-shop',p.side))return null;
-  // (tuning round) while his side has the ball (its clearance in flight included) all but the two deepest campers push out
-  // after it, so the ball they boot away does not come straight back; the moment the other side has it, back in the wall
-  if(side===p.side){const deep=sidePlayers(p.side).filter(q=>q.role!=='GK').sort((a,b)=>depth(p.side,a.x)-depth(p.side,b.x)).slice(0,2);if(!deep.includes(p))return null;}
   if(depth(p.side,ball.x)<CAMP_ZONE){
    if(job&&(['press','counter-press','trap','collect','second-ball','receive'].includes(job.purpose)||['press','jockey','challenge','intercept','receive','block','recover'].includes(job.kind)))return null;
    const o=ball.owner?get(ball.owner):null;
