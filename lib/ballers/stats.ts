@@ -135,7 +135,8 @@ const emptyDetail=():LineDetail=>({m:0,ps:0,pc:0,kp:0,so:0,tk:0,it:0,dr:0,fc:0,c
 // stoppage's 'stoppage' (the referee stops play for him) and 'treatment' (the medics come on), whose actor is the hurt man;
 // nor does 'state' (a player match-state beginning or ending: a hurt man playing on, as he gets up); nor (cards in friendlies,
 // 22 Dec) 'card' (a card comes into play or ends) and 'cardMoment' (what a card does), which only a carded friendly has
-const OFF_BALL=new Set(['substitution','half','start','injury','stoppage','treatment','state','card','cardMoment']);
+// (the referee's cards) 'booking' and 'blue' (a man booked; off for a blue, his time up, back on) are the referee's
+const OFF_BALL=new Set(['substitution','half','start','injury','stoppage','treatment','state','card','cardMoment','booking','blue']);
 /** After one of these a shot's flight is over (a save or a block is not: a parry may still go in). */
 const SHOT_OVER=new Set(['pass','receive','clearance','turnover','tackle','restart','out','shot','foul','offside','feint','beat','end']);
 /** How long a shot owns what happens to the ball (creditGoal's window). */
@@ -163,12 +164,21 @@ export function matchDetail(header:Pick<ReplayHeader,'players'|'duration'|'fullT
  const leaveGoal=(s:0|1,t:number)=>{inGoal(pos[s*5]).gt!+=clip(t)-clip(goalFrom[s]);goalFrom[s]=t;};
  /** Who was in goal for side s at each substitution time (for goals conceded). */
  const keepers:[number,number,number][]=[[0,0,0],[1,0,5]]; // [side, from ms, player]
+ // (the referee's cards) the men off for a blue now: those minutes are nobody's. A keeper never goes off for one, so the
+ // time in goal is as it was. A man changed while he is off adds nothing more, and his substitute counts from his return.
+ const away=new Set<number>();
  for(const e of events){
+  if(e.k==='blue'&&e.a!==undefined){
+   const t=Math.min(e.t,end);
+   if(e.bl?.m==='left'){if(pos.includes(e.a)){leave(e.a,t);away.add(e.a);}}
+   else if(e.bl?.m==='back'){away.delete(e.a);if(pos.includes(e.a)&&!since.has(e.a))since.set(e.a,t);}
+   continue;
+  }
   if(e.k!=='substitution'||e.a===undefined||e.g===undefined||!header.players[e.a])continue;
   const at=pos.indexOf(e.g);if(at<0)continue;
   const t=Math.min(e.t,end);
   if(at%5===0){const s=(at<5?0:1) as 0|1;leaveGoal(s,t);keepers.push([s,e.t,e.a]);}
-  leave(e.g,t);pos[at]=e.a;d(e.a);since.set(e.a,t);
+  leave(e.g,t);pos[at]=e.a;d(e.a);if(away.delete(e.g))away.add(e.a);else since.set(e.a,t);
  }
  for(const i of pos)leave(i,end);
  leaveGoal(0,end);leaveGoal(1,end);

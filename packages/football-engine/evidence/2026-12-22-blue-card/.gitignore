@@ -3,3 +3,4 @@ results/.rev-*
 results/replays-*
 results/laptop*.jsonl
 results/blue.jsonl
+results/.watch-live.bundle.mjs

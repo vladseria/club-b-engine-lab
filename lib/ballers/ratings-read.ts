@@ -61,8 +61,10 @@ export function rolesFromLines(header:RatingHeader,lines:readonly PlayerLine[]):
 
 /** When rolesFromLines can't tell: the replay chunks that hold the substitutions, around each starter's last
  * second on the pitch (the chunk length from the header). */
-export function subChunks(h:Pick<RatingHeader,'duration'|'fullTime'>&{chunkSeconds?:number},lines:readonly Pick<PlayerLine,'st'|'m'>[]):number[]{
+export function subChunks(h:Pick<RatingHeader,'duration'|'fullTime'>&{chunkSeconds?:number;bookings?:unknown},lines:readonly Pick<PlayerLine,'st'|'m'>[]):number[]{
  const cs=h.chunkSeconds??60,full=matchSeconds(h),out=new Set<number>();
+ // (the referee's cards) a man who sat out a blue played fewer seconds than the clock when he was changed: every chunk
+ if(h.bookings&&lines.some(l=>l.st===1&&l.m!==undefined&&l.m<full-1))return Array.from({length:Math.ceil((full+60)/cs)},(_,i)=>i);
  for(const l of lines)if(l.st===1&&l.m!==undefined&&l.m<full-1)for(const t of [l.m-1,l.m,l.m+1])out.add(Math.max(0,Math.floor(t/cs)));
  return [...out].sort((a,b)=>a-b);
 }

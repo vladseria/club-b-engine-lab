@@ -25,7 +25,7 @@
 import {onPitch, type ReplayEvent, type ReplayFrame, type ReplayHeader} from './replay';
 import {matchClock, shownClock} from './match-clock';
 
-export type IncidentKind='kickoff'|'goal'|'own_goal'|'save'|'wide'|'blocked'|'chance'|'beat'|'key_pass'|'tackle'|'turnover'|'foul'|'half'|'second_half'|'end'|'quiet'|'idea'|'substitution'|'switch'|'one_touch'|'surge'|'leave'|'stays'|'glass'|'bank';
+export type IncidentKind='kickoff'|'goal'|'own_goal'|'save'|'wide'|'blocked'|'chance'|'beat'|'key_pass'|'tackle'|'turnover'|'foul'|'half'|'second_half'|'end'|'quiet'|'idea'|'substitution'|'switch'|'one_touch'|'surge'|'leave'|'stays'|'glass'|'bank'|'booking'|'blue';
 export type GoalState='opens'|'equalises'|'leads'|'extends'|'pulls_back';
 export interface Incident {
  /** Stable across viewers and horizons: `${kind}@${t}` (+ `#n` on a clash). */ id:string;
@@ -51,13 +51,14 @@ export interface Incident {
   /** (Inside the Jar) the shot ended in the glass (a near miss or a wide shot that came back into play). */ glass?:boolean;
   /** (Inside the Jar) a pass off the glass on purpose: to himself past his man (else to a team-mate). */ self?:boolean;
   /** (Inside the Jar, 21 Dec) a pass off the glass whose man (for a self-pass, he himself) had it next. */ found?:boolean;
-  /** A foul that gives a penalty (the engine's own line says so), and what came of the kick when it is no goal: both always said. */ penalty?:boolean};
+  /** A foul that gives a penalty (the engine's own line says so), and what came of the kick when it is no goal: both always said. */ penalty?:boolean;
+  /** (the referee's cards) a booking that is a second yellow, so a blue. */ blue?:boolean};
 }
 export const MUST_WEIGHT=90;
 /** (Inside the Jar) What decides a glass pass's outcome: the next of these after it (a man has the ball, plays or fouls,
  * or play stops). A ball off the glass (`glass`), a take-on or a substitution decides nothing. */
 const BANK_DECIDES=new Set(['receive','turnover','save','tackle','block','clearance','shot','pass','foul','goal','out','offside','stoppage','injury','half','end']);
-const W:Record<IncidentKind,number>={kickoff:95,goal:100,own_goal:100,end:95,key_pass:62,save:48,chance:56,idea:55,substitution:92,switch:92,half:50,second_half:94,blocked:42,wide:34,beat:36,turnover:28,foul:32,tackle:26,quiet:12,one_touch:46,surge:52,leave:92,stays:91,glass:20,bank:44};
+const W:Record<IncidentKind,number>={kickoff:95,goal:100,own_goal:100,end:95,key_pass:62,save:48,chance:56,idea:55,substitution:92,switch:92,half:50,second_half:94,blocked:42,wide:34,beat:36,turnover:28,foul:32,tackle:26,quiet:12,one_touch:46,surge:52,leave:92,stays:91,glass:20,bank:44,booking:93,blue:91};
 export const weightOf=(k:IncidentKind)=>W[k];
 
 /** When a late goal counts as late (s from the end). */
@@ -215,7 +216,21 @@ export function buildIncidents(input:IncidentInput):Incident[]{
     break;
    }
    case 'beat':if(e.a!==undefined&&e.g!==undefined)add({t:e.t,kind:'beat',side:(e.s??side(e.a)??0) as 0|1,actors:[e.a,e.g],engine:e.x,facts:{}});break;
-   case 'foul':if(e.a!==undefined)add({t:e.t,kind:'foul',side:(e.s??side(e.a)??0) as 0|1,actors:e.g!==undefined?[e.a,e.g]:[e.a],engine:e.x,facts:e.x.endsWith('Penalty!')?{penalty:true}:{}});break;
+   // (the referee's cards) a foul that books its man is told by the booking: one line, the engine's own words (a penalty's
+   // first: "... în careu. Penalty!", then who was booked for it)
+   case 'booking':{
+    if(e.a===undefined||!e.bo)break;
+    const f=events.slice(Math.max(0,i-6),i).find(x=>x.k==='foul'&&x.t===e.t&&x.a===e.a),pen=!!f?.x.endsWith('Penalty!');
+    add({t:e.t,kind:'booking',side:(e.s??side(e.a)??0) as 0|1,actors:e.g!==undefined?[e.a,e.g]:[e.a],engine:pen?`${f!.x} ${e.x}`:e.x,facts:{blue:e.bo.c==='b',...(pen?{penalty:true}:{})}});
+    break;
+   }
+   case 'blue':{
+    // off, his two minutes up, back on (his going off for a penalty may be left out: the kick is what comes next); a substitute coming on in his place is told by his own change
+    if(e.a===undefined||!e.bl||(e.bl.m==='back'&&events.some(x=>x.k==='substitution'&&x.t===e.t&&x.a===e.a)))break;
+    add({t:e.t,kind:'blue',side:(e.s??side(e.a)??0) as 0|1,actors:[e.a],engine:e.x,facts:{},weight:e.bl.m==='up'||events.some(x=>x.k==='foul'&&x.t===e.t&&x.x.endsWith('Penalty!'))?60:W.blue});
+    break;
+   }
+   case 'foul':if(e.a!==undefined&&!events.slice(i+1,i+7).some(x=>x.k==='booking'&&x.t===e.t&&x.a===e.a))add({t:e.t,kind:'foul',side:(e.s??side(e.a)??0) as 0|1,actors:e.g!==undefined?[e.a,e.g]:[e.a],engine:e.x,facts:e.x.endsWith('Penalty!')?{penalty:true}:{}});break;
    case 'tackle':{
     // a = the player left with the ball, s = his side. Won = the ball changed hands.
     if(e.a===undefined||e.s===undefined||possessionBefore(e.t)===e.s)break;
