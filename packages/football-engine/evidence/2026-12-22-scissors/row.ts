@@ -72,6 +72,8 @@ function read(r: Result) {
   const manRun = new Map<string, number>(); let frozenMax = 0, frozenWho = '', frozen10 = 0;
   // past his half (from 8 s after the quake; a man whose half changed is given 8 s to walk), beyond the tolerance, and how far
   let over = 0, overMax = 0, overWho = '';
+  // the scramble at the quake: how many men stood in the wrong half as it hit, and how long until every man was in his own
+  let wrongAtQuake: number | null = null, scramble: number | null = null;
   for (const {f, ids} of frames) {
     const dt = f.time - prevT; prevT = f.time;
     if (f.restart && f.restartInfo) {
@@ -90,6 +92,11 @@ function read(r: Result) {
     if (!f.restart && prevB && Math.hypot(b.x - prevB.x, b.y - prevB.y) < .05) {stillRun += dt; stillMax = Math.max(stillMax, stillRun);} else stillRun = 0;
     prevB = {x: b.x, y: b.y};
     if (!f.restart && !b.owner && b.mode === 'loose' && Math.hypot(b.vx, b.vy) < .4 && Math.min(...f.players.map(p => Math.hypot(p.x - b.x, p.y - b.y))) > 2) deadS += dt;
+    if (split && f.time >= quake - 1e-9 && scramble === null) {
+      const out = ids.filter((id, k) => {const z = split.zones[id]; if (z === undefined) return false; const x = f.players[k].x; return (z === 0) === (side.get(id) === 0) ? x - HALF > TOL : HALF - x > TOL;}).length;
+      if (wrongAtQuake === null) wrongAtQuake = out;
+      if (out === 0) scramble = +(f.time - quake).toFixed(1);
+    }
     ids.forEach((id, k) => {
       const p = f.players[k];
       if (!f.restart && role.get(id) !== 'GK' && p.duty !== 'down' && Math.hypot(p.vx, p.vy) < .15) {const n = (manRun.get(id) ?? 0) + dt; manRun.set(id, n); if (n > frozenMax) {frozenMax = n; frozenWho = id;} if (n >= 10 && n - dt < 10) frozen10++;}
@@ -108,5 +115,5 @@ function read(r: Result) {
     goals, shots, longShots, homeShots, passes, keeperKicks, keeperLong,
     restarts: restarts.length, restartMax: Math.max(0, ...restarts.map(x => x.s)), restartMean: restarts.length ? +(restarts.reduce((s, x) => s + x.s, 0) / restarts.length).toFixed(2) : 0,
     longRestarts: long, stillMax: +stillMax.toFixed(1), deadS: +deadS.toFixed(1), frozenMax: +frozenMax.toFixed(1), frozenWho, frozen10,
-    ...(split ? {over, overMax: +overMax.toFixed(3), overWho, held: split.held ?? [], moves: split.moves.length, upCount: Object.values(split.zones).filter(z => z === 1).length} : {})};
+    ...(split ? {over, overMax: +overMax.toFixed(3), overWho, held: split.held ?? [], moves: split.moves.length, upCount: Object.values(split.zones).filter(z => z === 1).length, wrongAtQuake, scramble} : {})};
 }

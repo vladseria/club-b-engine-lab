@@ -144,14 +144,15 @@ test('earthquake: who keeps which half (the keeper and the most defensive home, 
  assert.deepEqual(['a','b','e','k1'].map(z),[HOME,AWAY,HOME,AWAY]);
 });
 const halfOf=(rec,id,t)=>rec.split.moves.filter(m=>m.id===id&&m.at<=t+1e-9).at(-1)?.to??rec.split.zones[id];
-/** Men past their half, frame by frame, from `from` on (a man whose zone changed is given 8 s to walk; a body pushed a
- * few centimetres over the line in a contact is not a man across it: the spike's own tolerance). */
+/** Men past their half, frame by frame, from `from` on: how far past his line each is (a man whose zone changed is given
+ * 8 s to walk; a body pushed a few centimetres over the line in a contact is not a man across it: the spike's own
+ * tolerance). (The first lab run counted a man held exactly on his line, on his own side, as across it: fixed.) */
 const CROSS_TOLERANCE=.05;
 const crossings=(r,rec,from)=>{
  let lineup=r.frames[0].lineup??r.players.map((_,i)=>i),over=0;
  for(const f of r.frames){if(f.lineup)lineup=f.lineup;if(f.time<from)continue;
   f.players.forEach((q,k)=>{const p=r.players[lineup[k]],z=halfOf(rec,p.id,f.time);if(z===undefined||rec.split.moves.some(m=>m.id===p.id&&f.time<m.at+8))return;
-   const home=p.side===0?q.x<=24+CROSS_TOLERANCE:q.x>=24-CROSS_TOLERANCE;if(z===0!==home)over++;});}
+   const past=(z===0)===(p.side===0)?q.x-24:24-q.x;if(past>CROSS_TOLERANCE)over++;});}
  return over;
 };
 

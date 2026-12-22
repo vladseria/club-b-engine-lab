@@ -961,6 +961,9 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  // splitAim, splitSpots' dropped slots and the taker's stance (splitTaker, the kick-off's strike, restartKickPosition) the
  // build's own screen is the check that it is never needed (evidence/2026-12-22-scissors/FINDINGS.md).
  const SPLIT_GRACE=6;
+ /** (Earthquake) the jobs a man held on his line follows the ball's lane in (positional ones: never a press, a mark, a run
+  * or a ball), and how far towards it (a share of the way from his job's own lane). */
+ const SPLIT_LANE_DUTIES=new Set<Duty>(['hold','support','width','recover','cover','show']),SPLIT_LANE=.6;
  const splitRelease=(r:Restart):boolean=>{
   if(time<r.ready+SPLIT_GRACE)return false;
   if(!r.splitHeld){r.splitHeld=true;if(splitRecord)(splitRecord.held??=[]).push({at:time,kind:r.kind,waiting:restartBlockers(r,players,routineRelaxed(r,time)).map(q=>q.id)});}
@@ -1351,6 +1354,11 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  };
  /** (the pitch split) how far behind the ball a restart's taker stands (restartPositions). */
  const TAKER_BEHIND=.65,SPOT_IN=1;
+ /** (Earthquake) Is the ball at his line (within SPLIT_AT_LINE m of it on his side, or past it)? And can he strike it towards
+  * `aim` from his own half (his run-up, TAKER_BEHIND m behind the ball, in his half)? */
+ const SPLIT_AT_LINE=1;
+ const splitAtLine=(p:PracticePlayer)=>{const z=SPLIT!.zones.get(p.id);if(!z)return false;return (z.lo>0&&ball.x<z.lo+SPLIT_AT_LINE)||(z.hi<L&&ball.x>z.hi-SPLIT_AT_LINE);};
+ const splitStrikes=(p:PracticePlayer,aim:Vec)=>{const d=dist(ball,aim)||1;return inZone(SPLIT!,{id:p.id,x:ball.x-(aim.x-ball.x)/d*TAKER_BEHIND});};
  /** (the pitch split) Who takes a restart: a man whose half the spot is in and who can stand behind the ball there (the
   * taker's spot is TAKER_BEHIND m behind it: restartPositions): the side's nearest outfielder, else its keeper (Survival:
   * a lone man up leaves his keeper to take what falls in the home half). With nobody of the side in that half (never, by
@@ -2114,7 +2122,11 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    // his body is still held after the step
    if(SPLIT!==null&&!(kind==='prepare'&&p.id===owner?.id)){
     const walking=!inZone(SPLIT,p),held=aimInside(SPLIT,p.id,aim,walking?3:p.id===restart?.taker?0:undefined);
-    if(held!==aim){aim=held;if(trackingVelocity)trackingVelocity={x:0,y:trackingVelocity.y};}
+    if(held!==aim){aim=held;if(trackingVelocity)trackingVelocity={x:0,y:trackingVelocity.y};
+     // (Earthquake) a man whose positional job is in the half he may not enter waits on his line in the ball's lane, as a
+     // table-football rod slides with the ball (the build's screen: an up man stood still on the line for up to 19 s while
+     // his side defended deep; his job's spot was in his own half)
+     if(!walking&&!restart&&SPLIT_LANE_DUTIES.has(kind))aim={x:aim.x,y:aim.y+(clamp(ball.y,-(W/2-1),W/2-1)-aim.y)*SPLIT_LANE};}
     if(walking){limit=Math.max(limit,p.pace*.75);if(kind==='hold'||kind==='down')kind='track';}
    }
    decision(p,kind,reason);
@@ -2363,13 +2375,15 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      // (decide round) a kick he cannot get away before the man closing him is on him is worth less (priceCaught)
      if(!mustRelease&&!inHands&&!restart)available=priceCaught(p,players,available,time,ball);
      if(mustRelease){available=restart?.kind==='throw'?throwOptions(p,ball,players,available):free?freeKickOptions(p,players,restart!,available,f.teams[p.side].tactics):available.filter(o=>o.kind==='pass'||o.kind==='through'||o.kind==='loft');if(!available.length){const q=sidePlayers(p.side).filter(q=>q.id!==p.id).sort((a,b)=>dist(a,p)-dist(b,p))[0];available=[{kind:'pass',target:q.id,aim:q,score:1,reason:'Reia jocul cu o pasă către colegul apropiat.'}];}}
-     // (the pitch split) a dead ball on his line (the kick-off's centre spot) can only be struck from his own side of it:
-     // the balls he can play are those whose run-up stands in his half (over the line, to the other half's men)
-     if(mustRelease&&SPLIT!==null&&restart&&restart.kind!=='throw'){
-      const ok=(aim:Vec)=>{const d=dist(ball,aim)||1;return inZone(SPLIT!,{id:p.id,x:ball.x-(aim.x-ball.x)/d*TAKER_BEHIND});};
-      const kept=available.filter(o=>ok(o.aim));
-      if(kept.length)available=kept;
-      else{const q=sidePlayers(p.side).filter(q=>q.id!==p.id&&ok(q)).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(q)available=[{kind:'pass',target:q.id,aim:{x:q.x,y:q.y},score:1,reason:'Reia jocul peste linie: e singura direcție în care poate lovi.'}];}
+     // (Earthquake) a ball on his line (a dead ball: the kick-off's centre spot; in play: a ball he has run up to it) can only
+     // be struck from his own side of it: the kicks he may choose are those whose run-up stands in his half (over the line,
+     // to the other half's men, or along it); his carries stay his. With none, the nearest team-mate he can reach that way.
+     // (The build's screen: in play, a man on the ball 17 cm past his line set a pass back into his half and stood 9 s with it:
+     // he could never get behind it.)
+     if(SPLIT!==null&&!inHands&&(restart?mustRelease&&restart.kind!=='throw':splitAtLine(p))){
+      const kept=available.filter(o=>o.kind==='carry'||o.kind==='feint'||splitStrikes(p,o.aim));
+      if(kept.some(o=>o.kind!=='carry'&&o.kind!=='feint')||!restart&&kept.length)available=kept;
+      else{const q=sidePlayers(p.side).filter(q=>q.id!==p.id&&splitStrikes(p,q)).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(q)available=[{kind:'pass',target:q.id,aim:{x:q.x,y:q.y},score:1,reason:'Reia jocul peste linie: e singura direcție în care poate lovi.'}];}
      }
      if(inHands){
       available=available.filter(o=>o.kind==='pass'||o.kind==='through'||o.kind==='loft');
@@ -2430,6 +2444,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     // (keeper with the ball in his hands) a last look: the man on him has stepped into the throw he set, so he holds it
     // and chooses again (once a spell, inside the four seconds)
     if(inHands&&prepared&&!keeperRelook&&time>=prepared.at&&time-receivedAt<KEEPER_HOLD-STEP&&throwIntoMan(p,prepared.option.aim,sidePlayers(other(p.side)).filter(q=>q.role!=='GK').map(q=>keeperSees(p,q)),prepared.option.kind==='loft')>=KEEPER_LAST){keeperRelook=true;prepared=null;nextThink=time;}
+    // (Earthquake) a kick he set before the ball reached his line, now with its run-up past the line: he chooses again
+    if(SPLIT!==null&&prepared&&!restart&&!inHands&&prepared.option.kind!=='carry'&&prepared.option.kind!=='feint'&&splitAtLine(p)&&!splitStrikes(p,prepared.option.aim)){prepared=null;nextThink=time;}
     if(prepared&&time>=prepared.at&&(restart||inHands?Math.abs(angleDiff(Math.atan2(prepared.option.aim.y-p.y,prepared.option.aim.x-p.x),p.angle))<.32:controlStrikeReady(p,ball,controlFor(p),prepared.option.aim,prepared.option.kind==='shoot'?'shot':prepared.option.kind==='clear'?'clearance':'pass'))&&(!restart||(restartPlayersReady(restart,players,routineRelaxed(restart,time))||SPLIT!==null&&splitRelease(restart))&&(restart.kind==='throw'||controlReleaseAvailable(p,ball,prepared.option.aim)))){
      releaseOption(prepared.option.hurried?{...p,skills:{...p.skills,passing:Math.max(1,p.skills.passing-HURRY_POINTS)}}:p,prepared.option);
     }
