@@ -51,6 +51,7 @@ export interface ReplayHeader {
  /** The match length (the clock's full time), present only when the whistle came after it (last attack, engine practice-match.ts). */ fullTime?:number;
  chunkSeconds:number;chunks:number;
  /** The match length (s), set only by timeline() when the last chunk's `end` moves `duration` to the real whistle. */ length?:number;
+ /** (cards in friendlies) each card as it went, set only by timeline() once the last chunk (which carries them) is held. */ records?:ReplayCardRecord[];
  /** Half-time (from the half-time build): the live break in seconds (BREAK_SECONDS). Absent = no half-time (older
   * replays, quick matches). The whistle's second is NOT here (it would say at kickoff whether an attack was on at
   * 7:30): read it from the `half` event (halfTime below). */ interval?:number;
@@ -59,7 +60,28 @@ export interface ReplayHeader {
   * out) or 'survival' (whoever scores leaves the pitch for good, so a side's count shrinks: frames then hold fewer
   * positions, each named by `l`). Absent from every other replay, so the version stays 2. */
  mode?:'jar'|'survival';
+ /** (cards in friendlies, from 22 Dec; deliverables/ballers-friendlies/CARDS-APP.md) each side's card as picked before the
+  * lock (at most one a side): public with the header, so both are seen from the line-ups' release, never before, and never
+  * the two a side didn't pick. How each went is in the chunks (`card`, `cardMoment` and `state` events; the last chunk's
+  * `cards`). Absent from every other replay, so the version stays 2. */
+ cards?:ReplayCardPick[];
 }
+/** A card in a match (the engine's `cards` key as frozen): `id` which card of the match ('c0' home, 'c1' away), its side and
+ * which card (lib/ballers/friendlies/cards.ts PowerId; typed loosely, so a replay with a card this build doesn't know still
+ * reads). */
+export interface ReplayCardPick {id:string;side:0|1;power:string}
+/** On a `card` event (k 'card', s the side that played it): c which card, p which, on 1 when it comes into play (its window
+ * opens; absent: it closes), u (on an opening, when the engine knows it) the match ms it closes at, which may be past full
+ * time (then it runs to full time). A card that comes into play more than once (Trojan Corner: at every one of their corners)
+ * opens and closes each time. */
+export interface ReplayCardMark {c:string;p:string;on?:1;u?:number}
+/** On a `cardMoment` event (one visible thing a card does; a = the man it happened to, when there is one): c which card, p
+ * which, m what ('ghost', 'phantom', 'offside', 'tunnel', 'keeper-up', 'note', ...: the engine's kinds, CARDS-APP.md). */
+export interface ReplayCardMoment {c:string;p:string;m:string}
+/** (the last chunk only) each card as it went (the engine's CardRecord, times in ms): 'fired' or still 'waiting' at full time
+ * (it never came into play), from / until its first window, and every time it came into play (`times`, a card that fires more
+ * than once). Released with the last chunk, so nothing tells early whether a card will come into play. */
+export interface ReplayCardRecord {id:string;side:0|1;power:string;status:'waiting'|'fired';from?:number;until?:number;times?:number[]}
 /** One frame: t ms; p = [x, y, angle] per player; b = ball [x, y, z]; o = ball
  * owner (index or -1: the carrier, else the restart taker, else the keeper
  * holding it); ps = possession side; s = score; r = dead ball (restart);
@@ -91,7 +113,10 @@ export interface ReplayInjury {c:'tackle'|'fatigue';n:number;h?:1;e?:number;t?:s
  * (k 'state', a = the man, s = his side): i = which state, e = it ends (absent: it begins). It holds from that event until
  * its end, or to full time. Today only 'injured' (a hurt man with no change left playing on, from the moment he gets up;
  * Bebe's showcase, and a league match played with fitness on): absent from every other replay, so the version stays 2. */
-export interface ReplayState {i:'injured';e?:1}
+export interface ReplayState {i:'injured'|ReplayCardState;e?:1}
+/** (cards in friendlies) a state a card puts a man in (the engine's own ids for them: anything but 'injured'); the pitch marks
+ * every such state with the one "under a card" mark (lib/ballers/player-states.ts). */
+export type ReplayCardState=string&{};
 /** A shot (from 4 Oct; absent on older replays): q = the engine's own quality
  * read at the strike (0-1, 3 decimals), or sk = which unread shot it was
  * (1 header, 2 volley, 3 direct free kick). Optional, so the version stays 2:
@@ -114,12 +139,15 @@ export interface ReplayHeadcount {c:'j'|'l';on?:1;g?:1;st?:'k'|'f'}
 /** A Survival leave: he went off for good (not a scorer who stays, not a headcount window). */
 export const leftForGood=(e:Pick<ReplayEvent,'k'|'hc'>)=>e.k==='headcount'&&!!e.hc?.g&&!e.hc.on;
 export interface ReplayEvent {t:number;k:string;x:string;a?:number;g?:number;s?:0|1;lt?:number;rk?:string;sh?:{o:[number,number];a:[number,number]};sb?:ReplaySub;sw?:ReplaySwitch;q?:number;sk?:1|2|3;mo?:StyleMark[];ij?:ReplayInjury;st?:ReplayState;hc?:ReplayHeadcount;
- /** (Inside the Jar, from 19 Dec) a pass played off the glass on purpose: p to a team-mate (g), s to himself past his man. */ bk?:'p'|'s'}
+ /** (Inside the Jar, from 19 Dec) a pass played off the glass on purpose: p to a team-mate (g), s to himself past his man. */ bk?:'p'|'s';
+ /** (cards in friendlies, from 22 Dec) a card comes into play or its window closes (k 'card'). */ cd?:ReplayCardMark;
+ /** (cards in friendlies) one visible thing a card does (k 'cardMoment'). */ cm?:ReplayCardMoment}
 /** `end` (the last chunk only, from the half-time build): when the whistle really went (`played`, s) and the clock's full
  * time (`fullTime`, s: the second half's kick + a full half, or the match length), present when either differs from the
  * match length. It used to be in the header, which is readable from kickoff, so it told a viewer at kickoff how long
  * the last attack (and the first half's overrun) would run; it now arrives with the chunk that holds them. */
-export interface ReplayChunk {v:typeof REPLAY_VERSION;i:number;t0:number;t1:number;f:ReplayFrame[];e:ReplayEvent[];end?:{played:number;fullTime:number}}
+export interface ReplayChunk {v:typeof REPLAY_VERSION;i:number;t0:number;t1:number;f:ReplayFrame[];e:ReplayEvent[];end?:{played:number;fullTime:number};
+ /** (cards in friendlies, the last chunk only) each card as it went. Absent from every other replay. */ cards?:ReplayCardRecord[]}
 
 /** An idea the engine selected during the match (owner-only names live elsewhere). */
 export interface ReplayIdea {seq:number;side:0|1;t:number;endedAt:number|null;status:string;endReason:string|null;
@@ -153,7 +181,9 @@ export function timeline(header:ReplayHeader,chunks:ReplayChunk[]):Timeline{
  // The last chunk's `end` (half-time build): once held, the header reads as replays always did (duration = the whistle,
  // fullTime = the clock's full time) plus the match length; until then it is the match length only (nothing early).
  const end=sorted.find(c=>c.i===header.chunks-1)?.end;
- const h=end?{...header,duration:end.played,fullTime:end.fullTime,length:header.duration}:header;
+ const h0=end?{...header,duration:end.played,fullTime:end.fullTime,length:header.duration}:header;
+ // (cards in friendlies) each card as it went, from the last chunk that carries them; none (every other replay): as before
+ const rec=sorted.find(c=>c.cards)?.cards,h=rec?{...h0,records:rec}:h0;
  return {header:h,frames:sorted.flatMap(c=>c.f),events:sorted.flatMap(c=>c.e)};
 }
 /** Index of the last frame at or before t (ms); -1 before the first. */

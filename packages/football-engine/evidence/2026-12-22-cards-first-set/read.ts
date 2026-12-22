@@ -58,11 +58,7 @@ export function readCards(r:any,t:{power?:string;side?:0|1}){
    const ph=events.find(e=>e.kind==='cardMoment'&&e.cardMoment!.kind==='phantom');
    if(ph){const g=events.find(e=>e.kind==='goal'&&e.time>ph.time&&e.time<ph.time+20);x.penaltyGoal=!!g&&g.side===side;x.at=r1(ph.time);
     // what happened next (the penalty's own events): kind, and the restart it was
-    x.after=events.filter(e=>e.time>ph.time&&e.time<ph.time+20&&e.kind!=='state').slice(0,8).map(e=>e.kind+(e.restartKind?':'+e.restartKind:''));
-    // the kick itself: where he aimed, how hard, where their keeper stood, and what came of it (the tuning round's Glass House question)
-    const kick:any=events.find(e=>e.time>ph.time&&e.kind==='shot'&&(e as any).restartKind==='penalty');
-    if(kick){const k=roster.findIndex((p:any)=>p.side!==side&&p.role==='GK'),fr=frames.find(f=>f.time>=kick.time-1e-6),at=fr?(fr.lineup??ID).indexOf(k):-1,next=events.find(e=>e.time>kick.time&&['goal','save','block','out','glass'].includes(e.kind));
-     x.kick={aimY:r1(kick.shot?.aim?.y??NaN),speed:r1(Math.hypot(kick.shot?.velocity?.vx??0,kick.shot?.velocity?.vy??0)),keeper:at>=0?[r1(fr.players[at].x),r1(fr.players[at].y)]:null,next:next?.kind};}}
+    x.after=events.filter(e=>e.time>ph.time&&e.time<ph.time+20&&e.kind!=='state').slice(0,8).map(e=>e.kind+(e.restartKind?':'+e.restartKind:''));}
    break;}
   case 'no-whistle':{
    x.fouls=events.filter(e=>e.kind==='foul'&&inWin(e)).length;x.playOn=moments['play-on']??0;x.shaken=moments.shaken??0;

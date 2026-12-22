@@ -79,11 +79,9 @@ export const POWERS:Record<PowerId,Power>={
   * your back line steps up (your side plays a high line while it is open; first lab screen without it: 0.3 calls a match). */
  'the-line':{text:'When you are winning, from 10:00, for 1 minute 30: offside is called against their attackers.',
   score:'winning',notBefore:600,fires:'live',seconds:90,hits:'their',men:'none'},
- /** When you are losing, from 12:00. (Tuning round, 22 Dec: 0:45, a deep midfielder while his side has the ball, and home
-  * at full speed the moment it is lost; the first build's 1:00 as an attacking midfielder up front throughout sank its
-  * holder, 36 goals into the empty goal against 8 in 42 windows.) */
- 'fly-keeper':{text:'When you are losing, from 12:00, for 45 seconds: your keeper joins in as a fifth outfield player whenever you have the ball, and races home when you lose it.',
-  score:'losing',notBefore:720,fires:'live',seconds:45,hits:'own',men:'keeper',state:'flying'},
+ /** When you are losing, from 12:00, 1:00 (as printed). */
+ 'fly-keeper':{text:'When you are losing, from 12:00, for 1 minute: your keeper leaves his goal and plays as a fifth outfield player.',
+  score:'losing',notBefore:720,fires:'live',seconds:MINUTE,hits:'own',men:'keeper',state:'flying'},
  /** The owner: "make it happen at every one of their corners". From 2:00 (as printed). The window: their keeper up from
   * the corner until 20 s after the kick or the moment your side has the ball, whichever comes first (TROJAN_AFTER). */
  'trojan-corner':{text:'At every one of their corners from 2:00: a forged note sends all five of theirs forward, their keeper too. Clear it and their goal is empty.',
@@ -117,19 +115,10 @@ export const GHOST_DOWN=4,GHOST_SPRINT=.8,GHOST_RUN=.7;
 export const NO_WHISTLE_HIT=2,NO_WHISTLE_DOWN=1.5,SHAKEN_SECONDS=10;
 /** The Line: an attacker level with the line (within this, m) is onside. */
 export const OFFSIDE_LEVEL=.3;
-/** Shut the Shop: the camp's depth from the goal line (m, campSpots: the first build's line), and the zone (m from the
- * goal line) where they still go to the ball: inside it the press, the tackle and the block are theirs as ever, and the
- * camper nearest the man on the ball goes to him; outside it nobody leaves the camp. (Tuning round: the camp is a wall on
- * an arc CAMP_RADIUS m out from the goal's centre, at the box edge, facing the ball, shoulder to shoulder CAMP_GAP m apart:
- * it stands in the lanes the ball would take to goal. Before it, a straight line 5.5 m out conceded 22 against 15.) */
-export const CAMP_DEPTH=5.5,CAMP_ZONE=14,CAMP_RADIUS=7.5,CAMP_GAP=1.6;
-/** The Line (tuning round): while its window is open and the other side has the ball, the card side's outfielders hold a
- * line LINE_GAP m goal-side of the ball (never deeper than LINE_MIN m from their goal, never past halfway) instead of
- * following their men; the man given the press, and the one nearest the man on the ball, still go to it. Their attackers
- * keep making their runs (they don't know about the line), so the ones beyond it are offside. */
-export const LINE_GAP=8,LINE_MIN=12;
-/** Fly Keeper: the role he plays while his side has the ball (tuning round: a deep midfielder, nearer home). */
-export const FLY_ROLE:Role='DM';
+/** Shut the Shop: the camp's depth from the goal line (m), and the zone (m from the goal line) where they still go to
+ * the ball: inside it the press, the tackle and the block are theirs as ever, and the camper nearest the man on the ball
+ * goes to him; outside it nobody leaves the camp. (First lab screen, a 15 m zone with no nearest man: their shots doubled.) */
+export const CAMP_DEPTH=5.5,CAMP_ZONE=20;
 /** Phantom Penalty: the fouled man goes down a beat late (s on the floor). */
 export const PHANTOM_DOWN=1.2;
 
@@ -288,22 +277,8 @@ export function offsideMen(players:readonly {id:string;side:Side;x:number}[],sid
  const line=Math.max(back[1]??back[0]??L,depthOf(side,ball.x),L/2);
  return players.filter(q=>q.side===side&&depthOf(side,q.x)>line+OFFSIDE_LEVEL).map(q=>q.id);
 }
-/** Shut the Shop (the tuning round's wall): each camper's spot on an arc CAMP_RADIUS m from his goal's centre (nearer
- * when the ball is nearer), centred on the line from the goal to the ball, CAMP_GAP m apart, in the order they stand
- * round the goal (so nobody crosses a team-mate to reach his). Never behind the goal line. */
-export function campArc(men:readonly {id:string;x:number;y:number}[],side:Side,ball:{x:number;y:number}):Map<string,{x:number;y:number}>{
- const gx=side===0?0:L,out=side===0?1:-1;
- let ux=(ball.x-gx)*out,uy=ball.y;const d=Math.hypot(ux,uy)||1;ux/=d;uy/=d;
- // a ball by the goal line: the wall faces out at a quarter turn at most
- if(ux<.3){ux=.3;uy=(uy<0?-1:1)*Math.sqrt(1-.09);}
- const R=Math.max(3,Math.min(CAMP_RADIUS,d-1.5)),n=men.length,step=CAMP_GAP/R,base=Math.atan2(uy,ux);
- const angle=(p:{x:number;y:number})=>Math.atan2(p.y,(p.x-gx)*out);
- const order=men.slice().sort((a,b)=>angle(a)-angle(b)||a.id.localeCompare(b.id));
- return new Map(order.map((p,i)=>{const a=base+(i-(n-1)/2)*step;
-  return [p.id,{x:gx+out*Math.max(.8,Math.cos(a)*R),y:Math.max(-(W/2-1),Math.min(W/2-1,Math.sin(a)*R))}];}));
-}
-/** Shut the Shop (the first build): each camper's spot, shoulder to shoulder across the goal CAMP_DEPTH m out, in the
- * order they stand across the pitch (so nobody crosses a team-mate to reach his). */
+/** Shut the Shop: each camper's spot, shoulder to shoulder across the goal CAMP_DEPTH m out, in the order they stand
+ * across the pitch (so nobody crosses a team-mate to reach his). */
 export function campSpots(men:readonly {id:string;y:number}[],side:Side):Map<string,{x:number;y:number}>{
  const n=men.length,span=Math.min(W/2-1.5,GH+.8*n),x=side===0?CAMP_DEPTH:L-CAMP_DEPTH;
  const order=men.slice().sort((a,b)=>a.y-b.y||a.id.localeCompare(b.id));
