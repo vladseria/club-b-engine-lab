@@ -65,7 +65,23 @@ export interface ReplayHeader {
   * the two a side didn't pick. How each went is in the chunks (`card`, `cardMoment` and `state` events; the last chunk's
   * `cards`). Absent from every other replay, so the version stays 2. */
  cards?:ReplayCardPick[];
+ /** (the referee's cards, from 22 Dec; deliverables/ballers-referee-cards/CONTRACT.md) the match was played with bookings:
+  * s = a blue's length (s of the match clock). Absent from every other replay, so the version stays 2. */
+ bookings?:{s:number};
 }
+/** (the referee's cards) on a `booking` event (k 'booking', a = the man booked, g = the man he fouled, s = his side): c the
+ * colour shown ('y' yellow, 'b' the second yellow, so a blue), r the reason said next to it ('break' stopped a break, 'hard'
+ * came in hard, 'again' kept fouling), n his fouls so far. */
+export interface ReplayBooking {c:'y'|'b';r:'break'|'hard'|'again';n:number}
+/** (the referee's cards) on a `blue` event (k 'blue', s = his side; a = the man who goes off or comes on; for 'up' the man who
+ * is off): i which blue of the match; m 'waits' he plays on until a team-mate is back, 'left' he is off, 'up' his time is up
+ * (he comes on at the next stoppage), 'back' he is on again, w how ('time' | 'goal' his side conceded); f the man booked, when
+ * a keeper's or a substituted man's blue is served by another. On 'back', g = the man who was off when a substitute came on in
+ * his place (a). The frame at the same instant is a cut whose `l` already counts him in or out. */
+export interface ReplayBlue {i:string;m:'waits'|'left'|'up'|'back';w?:'time'|'goal';f?:number}
+/** (the referee's cards, the last chunk only) every blue as it went, times in ms: p the man booked, q who served it when
+ * another did, at the foul; off / back absent when full time came first; r who came on in his place. */
+export interface ReplayBlueRecord {i:string;s:0|1;p:number;q?:number;at:number;off?:number;up?:number;back?:number;w?:'time'|'goal';r?:number}
 /** A card in a match (the engine's `cards` key as frozen): `id` which card of the match ('c0' home, 'c1' away), its side and
  * which card (lib/ballers/friendlies/cards.ts PowerId; typed loosely, so a replay with a card this build doesn't know still
  * reads). */
@@ -101,7 +117,7 @@ export interface ReplayFrame {t:number;p:[number,number,number][];b:[number,numb
  * trigger that fired (k kind; st score state; n margin; d up/down; e the
  * outgoing player's energy). */
 /** k 'injury' (Bebe's showcase, contracts/ENGINE.md §3): the engine's forced change for an injured man, no order behind it. */
-export interface ReplaySub {k:'tired'|'score'|'margin'|'half'|'injury';st?:string;n?:number;d?:string;e?:number}
+export interface ReplaySub {k:'tired'|'score'|'margin'|'half'|'booked'|'injury';st?:string;n?:number;d?:string;e?:number}
 /** An injury (contracts/ENGINE.md §3: Bebe's showcase, and a league match played with fitness on for both clubs), on the
  * `injury` event and on its forced `substitution`: c the cause, n the matches the engine rolled, h a hard tackle (it
  * floored him, or a foul), e (on the `injury` event only; older replays lack it) his energy as he was hurt,
@@ -141,13 +157,16 @@ export const leftForGood=(e:Pick<ReplayEvent,'k'|'hc'>)=>e.k==='headcount'&&!!e.
 export interface ReplayEvent {t:number;k:string;x:string;a?:number;g?:number;s?:0|1;lt?:number;rk?:string;sh?:{o:[number,number];a:[number,number]};sb?:ReplaySub;sw?:ReplaySwitch;q?:number;sk?:1|2|3;mo?:StyleMark[];ij?:ReplayInjury;st?:ReplayState;hc?:ReplayHeadcount;
  /** (Inside the Jar, from 19 Dec) a pass played off the glass on purpose: p to a team-mate (g), s to himself past his man. */ bk?:'p'|'s';
  /** (cards in friendlies, from 22 Dec) a card comes into play or its window closes (k 'card'). */ cd?:ReplayCardMark;
- /** (cards in friendlies) one visible thing a card does (k 'cardMoment'). */ cm?:ReplayCardMoment}
+ /** (cards in friendlies) one visible thing a card does (k 'cardMoment'). */ cm?:ReplayCardMoment;
+ /** (the referee's cards, from 22 Dec) k 'booking'. */ bo?:ReplayBooking;
+ /** (the referee's cards) k 'blue'. */ bl?:ReplayBlue}
 /** `end` (the last chunk only, from the half-time build): when the whistle really went (`played`, s) and the clock's full
  * time (`fullTime`, s: the second half's kick + a full half, or the match length), present when either differs from the
  * match length. It used to be in the header, which is readable from kickoff, so it told a viewer at kickoff how long
  * the last attack (and the first half's overrun) would run; it now arrives with the chunk that holds them. */
 export interface ReplayChunk {v:typeof REPLAY_VERSION;i:number;t0:number;t1:number;f:ReplayFrame[];e:ReplayEvent[];end?:{played:number;fullTime:number};
- /** (cards in friendlies, the last chunk only) each card as it went. Absent from every other replay. */ cards?:ReplayCardRecord[]}
+ /** (cards in friendlies, the last chunk only) each card as it went. Absent from every other replay. */ cards?:ReplayCardRecord[];
+ /** (the referee's cards, the last chunk only) every blue as it went; [] when nobody got one. Absent without bookings. */ blues?:ReplayBlueRecord[]}
 
 /** An idea the engine selected during the match (owner-only names live elsewhere). */
 export interface ReplayIdea {seq:number;side:0|1;t:number;endedAt:number|null;status:string;endReason:string|null;

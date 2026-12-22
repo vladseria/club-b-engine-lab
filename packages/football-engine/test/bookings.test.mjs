@@ -1,4 +1,4 @@
-// The referee's bookings, on paper (practice-bookings.ts; deliverables/ballers-referee-cards/DESIGN.md).
+// The referee's bookings (practice-bookings.ts; the blue itself: blue-card.test.mjs; deliverables/ballers-referee-cards/DESIGN.md).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {withBench} from './constructed-scenes.mjs';
@@ -23,14 +23,15 @@ test('stopped a break: a man running at goal with one left to beat; not with two
  assert.ok(Math.abs(f.run-6)<1e-9&&Math.abs(f.toGoal-20)<1e-9&&Math.abs(f.own-6.5)<1e-9&&Math.abs(f.together-.5)<1e-9,JSON.stringify(f));
  assert.deepEqual(book(f)[0].reasons,['break']);
  assert.deepEqual(book(facts(scene({behind:2})))[0].reasons,[]);
- assert.deepEqual(book(facts(scene({run:1})))[0].reasons,[]);
+ assert.deepEqual(book(facts(scene({run:1,chase:1.5})))[0].reasons,[]);
  assert.deepEqual(book(facts(scene({x:34})))[0].reasons,[]);
  assert.deepEqual(book(facts(scene(),{penalty:true}))[0].reasons,[]);
 });
-test('came in hard: the engine\'s contact speed, a penalty too',()=>{
- assert.deepEqual(book({...calm,speed:3.1})[0].reasons,['hard']);
- assert.deepEqual(book({...calm,speed:3.1,penalty:true})[0].reasons,['hard']);
- assert.deepEqual(book({...calm,speed:3})[0].reasons,[]);
+test('came in hard: his own run at the man, 3 m/s or more, the two closing by 1 m/s; a penalty too',()=>{
+ const r=(own,together,o={})=>book({...calm,own,together,...o})[0].reasons;
+ assert.deepEqual(r(3,1),['hard']);assert.deepEqual(r(3,1,{penalty:true}),['hard']);
+ assert.deepEqual(r(2.9,4),[],'a man run into');assert.deepEqual(r(6,.9),[],'running level with the man he trips');
+ assert.deepEqual(r(1,1,{speed:6}),[],'the contact speed alone is no reason');
 });
 test('a first soft foul and a plain penalty are not booked; his second foul is, whatever kind, and his only',()=>{
  const soft=book(calm,{...calm,fouler:'0:m0'},{...calm,penalty:true,fouler:'0:m1'},calm);
@@ -39,7 +40,7 @@ test('a first soft foul and a plain penalty are not booked; his second foul is, 
  assert.ok(soft.every(r=>!r.blue),'one yellow is not a blue');
 });
 test('the second yellow is the blue; his slate is clean after it',()=>{
- const hard={...calm,speed:5},r=book(hard,hard,hard,hard);
+ const hard={...calm,own:5,together:3},r=book(hard,hard,hard,hard);
  assert.deepEqual(r.map(x=>!!x.blue),[false,true,false,true]);
  assert.deepEqual(r[1].reasons,['hard','again'],'strongest first');
 });
@@ -49,22 +50,32 @@ test('the key: checked, matches only, plain matches only, kept only when given',
  assert.deepEqual(createSimulationRequest({kind:'match',fixture,bookings:{v:1}}).input.bookings,{v:1});
  assert.throws(()=>createSimulationRequest({kind:'match',fixture,bookings:{v:2}}),/v: 1/);
  assert.throws(()=>createSimulationRequest({kind:'match',fixture,bookings:{v:1},mode:'survival'}),/plain matches/);
+ assert.throws(()=>createSimulationRequest({kind:'match',fixture,bookings:{v:1},cards:[{id:'c',side:0,power:'earthquake'}]}),/plain matches/);
+ assert.throws(()=>createSimulationRequest({kind:'match',fixture,bookings:{v:1},headcount:[{id:'h',side:0,change:'join',count:1,trigger:{kind:'always'},seconds:30}]}),/plain matches/);
+ assert.throws(()=>createSimulationRequest({kind:'match',fixture,bookings:{v:1,lab:{seconds:-1}}}),/bookings.lab/);
  assert.throws(()=>createSimulationRequest({kind:'training',fixture,setup:createTrainingSetup('middle'),bookings:{v:1}}),/plain matches/);
 });
-test('the match with the book is the match without it, and every foul on a man is in it',()=>{
+test('until somebody goes off, the match with the book is the match without it, and every foul on a man is in it',()=>{
  // Reckless men, so that short matches have fouls (which ones differs by platform). If this fails, the book reaches the football.
- let seen=0;
+ let seen=0,cards=0;
  for(const seed of [1,6]){
  const fixture=withBench(seed);
  for(const t of fixture.teams)for(const p of t.squad){p.skills.defending=2;Object.assign(p.traits,{discipline:0,engagement:1,frustration:1});}
  const run={fixture,durationSeconds:180};
- const base=runMatch(run).result,{bookings,...rest}=runMatch({...run,bookings:{v:1}}).result;
- assert(!('bookings' in base));
- assert.deepEqual(rest,base,'every frame, event and choice');
- const fouls=base.events.filter(e=>e.kind==='foul'&&e.target);
- seen+=fouls.length;
- assert.deepEqual(bookings.map(b=>[b.time,b.fouler,b.victim]),fouls.map(e=>[e.time,e.actor,e.target]));
- for(const b of bookings.filter(b=>b.kind==='tackle'))assert.equal(b.speed,fouls.find(e=>e.time===b.time).challengeContact.closingSpeed);
+ const base=runMatch(run).result,r=runMatch({...run,bookings:{v:1}}).result,until=r.blues[0]?.left??Infinity;
+ assert(!('bookings' in base)&&!('blues' in base));
+ const before=x=>x.time<until-1e-9,booking=e=>e.kind==='booking';
+ assert.deepEqual(r.events.filter(e=>before(e)&&!booking(e)),base.events.filter(before));
+ // (a frame's `event` is only the index of the newest event, and the cards are events)
+ const frames=x=>x.frames.filter(before).map(({event,...f})=>f);assert.deepEqual(frames(r),frames(base));
+ const fouls=r.events.filter(e=>e.kind==='foul'&&e.target);seen+=fouls.length;
+ assert.deepEqual(r.bookings.map(b=>[b.time,b.fouler,b.victim]),fouls.map(e=>[e.time,e.actor,e.target]));
+ // each card: right after its foul, before the restart, naming the reason shown
+ r.events.forEach((e,i)=>{if(!booking(e))return;cards++;const b=r.bookings.find(b=>b.time===e.time);
+  assert.equal(e.actor,b.fouler);assert.equal(e.target,b.victim);assert.equal(e.booking.reason,b.reasons[0]);assert.equal(e.booking.colour,b.blue?'blue':'yellow');
+  assert(r.events.slice(0,i).some(x=>x.kind==='foul'&&x.time===e.time)&&!r.events.slice(0,i).some(x=>x.kind==='restart'&&x.time===e.time));});
+ assert.equal(r.events.filter(booking).length,r.bookings.filter(b=>b.reasons.length).length);
+ for(const b of r.bookings.filter(b=>b.kind==='tackle'))assert.equal(b.speed,fouls.find(e=>e.time===b.time).challengeContact.closingSpeed);
  }
- assert.ok(seen>=1,'no foul in either match: the check saw nothing');
+ assert.ok(seen>=1&&cards>=1,`nothing seen: ${seen} fouls, ${cards} cards`);
 });

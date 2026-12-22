@@ -67,7 +67,8 @@ export function engineOrder<T extends {trigger:SubstitutionTrigger}>(o:T):T{
 }
 
 /** The plain-English choices in prep. */
-export type When='tired'|'losing'|'drawing'|'winning'|'up2'|'down2'|'half';
+/** `booked` (the referee's bookings, 22 Dec): the engine knows it; prep does not offer it yet (WHEN_OPTIONS). */
+export type When='tired'|'losing'|'drawing'|'winning'|'up2'|'down2'|'half'|'booked';
 export const WHEN_OPTIONS:{value:When;label:string}[]=[
  {value:'tired',label:'if a player is tired'},
  {value:'losing',label:'if we’re losing'},
@@ -86,6 +87,7 @@ export function whenOf(t:SubstitutionTrigger):When{
   case 'score':return t.state;
   case 'margin':return t.direction==='up'?'up2':'down2';
   case 'half':return 'half';
+  case 'booked':return 'booked';
  }
 }
 export function triggerOf(when:When,player:string,threshold:number):SubstitutionTrigger{
@@ -95,6 +97,7 @@ export function triggerOf(when:When,player:string,threshold:number):Substitution
   case 'up2':return {kind:'margin',atLeast:2,direction:'up'};
   case 'down2':return {kind:'margin',atLeast:2,direction:'down'};
   case 'half':return {kind:'half'};
+  case 'booked':return {kind:'booked',player};
  }
 }
 
@@ -106,6 +109,7 @@ function triggerPhrase(t:SubstitutionTrigger,name:Name):string{
   case 'score':return t.state==='losing'?'if we’re losing':t.state==='winning'?'if we’re winning':'if we’re drawing';
   case 'margin':return `if we’re ${t.atLeast}+ ${t.direction}`;
   case 'half':return 'at half-time';
+  case 'booked':return `if ${name(t.player)} is booked`;
  }
 }
 /** "Rex on for Van Pisi if Van Pisi is tired, not before 10:00." */
@@ -161,13 +165,15 @@ export function noteLine(n:StoredNote,name:Name,matchClock:MatchClock=OPEN_CLOCK
   return {made:false,text:`${who} didn’t happen: ${reason}.`};
  }
  let reason:string;
- if(n.detail.includes('nu este pe teren'))reason=`${n.out?name(n.out):'that player'} was never on the pitch`;
+ if(n.detail.includes('cartonașul albastru'))reason=`${n.out?name(n.out):'that player'} was still off after his blue card`;
+ else if(n.detail.includes('nu este pe teren'))reason=`${n.out?name(n.out):'that player'} was never on the pitch`;
  else if(!t)reason='the moment never came';
  else switch(t.kind){
   case 'tired':reason=`${name(t.player)} ${tiredLevel(t.threshold).never}`;break;
   case 'score':reason=t.state==='losing'?'we were never losing':t.state==='winning'?'we were never winning':'we were never level';break;
   case 'margin':reason=`we were never ${t.atLeast}+ ${t.direction}`;break;
   case 'half':reason='play never stopped after half-time';break;
+  case 'booked':reason=`${name(t.player)} was never booked`;break;
  }
  if(n.notBefore&&t&&t.kind!=='half')reason+=` after ${clock(n.notBefore)}`;
  return {made:false,text:`${who} didn’t happen: ${reason}.`};

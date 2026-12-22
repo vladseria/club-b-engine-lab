@@ -46,7 +46,9 @@ export type {TacticsSwitch,SwitchTrigger,SwitchNote,SwitchRecord} from './practi
 export {validateInjuries,injuryReplacement,SEVERITY as INJURY_SEVERITY} from './practice-injuries.js';
 export type {InjuryInput,InjuryRecord,InjuryCause,InjuryMark} from './practice-injuries.js';
 export {validateBookings,bookingReasons,HARD_SPEED,BREAK as BOOKING_BREAK} from './practice-bookings.js';
-export type {BookingInput,BookingRecord,BookingReason,FoulFacts} from './practice-bookings.js';
+export type {BookingInput,BookingRecord,BookingReason,BookingMark,FoulFacts} from './practice-bookings.js';
+export {BLUE_SECONDS,BLUE_FLOOR} from './practice-blue.js';
+export type {BlueRecord,BlueMark} from './practice-blue.js';
 export {STATE_EFFECTS,INJURED_FORM,INJURED_SKILLS,INJURED_HABITS,ALL_TEN,SHAKEN_FORM} from './practice-states.js';
 export type {StateId,StateRecord,StateMark,StateEffect,Form} from './practice-states.js';
 export {validateCards,POWERS,MAX_CARDS,CARD_NAMES,TROJAN_AFTER,GHOST_DOWN,SHAKEN_SECONDS} from './practice-cards.js';
@@ -77,8 +79,8 @@ interface CommonInput {
  tacticsSwitches?: TacticsSwitch[];
  /** Opt-in injuries (practice-injuries.ts, Bebe's showcase; matches only). Omitted, or on: false, changes nothing. */
  injuries?: InjuryInput;
- /** Opt-in referee's bookings (practice-bookings.ts, 22 Dec; matches only, not in a mode): on paper, `result.bookings`.
-  * The football is the same with it. Omitted changes nothing. */
+ /** Opt-in referee's bookings (practice-bookings.ts, practice-blue.ts, 22 Dec; plain matches only: no mode, cards or
+  * headcount windows): yellow cards, and a blue for the second: `result.bookings`, `result.blues`. Omitted changes nothing. */
  bookings?: BookingInput;
  /** Opt-in cards (practice-cards.ts; friendlies, 22 Dec: matches only, at most one per side, in any mode). Omitted or empty changes nothing. */
  cards?: CardInput[];
@@ -140,6 +142,7 @@ export function createSimulationRequest(input: SimulationInput): SimulationReque
  if(headcount.length&&input.kind!=='match')throw Error('Headcount windows belong to matches.');
  // slot-addressed plans and coaching name the five slots; a window adds or empties slots
  if(headcount.length&&(input.coaching||input.playbook||input.playbooks?.length))throw Error('Headcount windows cannot run with coaching or drawn plans.');
+ if(bookings&&(cards.length||headcount.length))throw Error('Bookings belong to plain matches (no cards or headcount windows).');
  const mode=input.mode===undefined?undefined:validateMode(input.mode),glass=input.glass===undefined?undefined:validateGlass(input.glass),sight=input.sight===undefined?undefined:validateSight(input.sight);
  if(glass&&mode!=='jar')throw Error('Glass belongs to the Jar.');
  if(sight&&mode!=='jar')throw Error('Sight belongs to the Jar.');

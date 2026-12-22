@@ -2,7 +2,7 @@
 // the compact replay v2. No Node APIs here, so the official compute route
 // (through lib/ballers/simulation.ts) and the browser practice worker
 // (lib/ballers/engine.worker.ts) run exactly the same code path.
-import {runMatch,ENGINE_BUILD,validatePlans,playbookProgress,type PlaybookConfig,type PlaybookPlan} from '../../packages/football-engine/src/index';
+import {runMatch,ENGINE_BUILD,BLUE_SECONDS,validatePlans,playbookProgress,type PlaybookConfig,type PlaybookPlan} from '../../packages/football-engine/src/index';
 import type {Player as EnginePlayer,Team,Tactics} from '../../packages/football-engine/src/model';
 import {engineApproach,engineStyle,playedApproach,type StoredApproach} from './approach';
 import {styleMoments,styleTallies} from './style-moments';
@@ -58,7 +58,10 @@ export interface FrozenInput {v:1;match:string;seed:number;kickoff:0|1;duration:
  /** (cards in friendlies, 22 Dec; deliverables/ballers-friendlies/CARDS-APP.md) each side's card as picked, at most one a side:
   *  the engine's `cards` key, passed through as frozen (private.ballers_friendly_freeze, only with the space's `cards` switch
   *  on). When each comes into play, how long and whose side it hits are the engine's (its POWERS catalogue). Absent from every
-  *  other input, which therefore computes exactly as before. */ cards?:FrozenCard[]}
+  *  other input, which therefore computes exactly as before. */ cards?:FrozenCard[];
+ /** (the referee's cards, 22 Dec; deliverables/ballers-referee-cards/CONTRACT.md) the engine's `bookings` key, passed through:
+  *  yellow cards, and two minutes off for the second. Plain matches only. Nothing freezes it yet; absent from every input,
+  *  which therefore computes exactly as before. */ bookings?:{v:1}}
 export type {FrozenCard};
 
 export function engineTeam(side:FrozenSide):Team{
@@ -167,6 +170,7 @@ export function validateInput(value:unknown):FrozenInput{
  if(v.mode!==undefined&&v.mode!=='jar'&&v.mode!=='survival'&&v.mode!=='draft')throw Error('invalid_input');
  if(v.sight!==undefined&&(v.mode!=='jar'||!v.sight||typeof v.sight!=='object'||![v.sight.from,v.sight.to].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=12)||v.sight.from>=v.sight.to))throw Error('invalid_input');
  if(v.glass!==undefined&&(v.mode!=='jar'||!v.glass||typeof v.glass!=='object'||![v.glass.keep,v.glass.slide].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=.3&&n<=1)))throw Error('invalid_input');
+ if(v.bookings!==undefined&&(!v.bookings||typeof v.bookings!=='object'||v.bookings.v!==1||Object.keys(v.bookings).length!==1||v.mode!==undefined||!!v.cards?.length))throw Error('invalid_input');
  // (cards) at most one a side, each a card this build knows, ids distinct; `age` (The Man He'll Be's side's squad, squad id ->
  // years) only on a card that reads it, at most 30 men (lib/ballers/friendlies/cards.ts frozenCards). (Review I-1) An age for a
  // man no longer in his side (a same-night league injury's carry took him out after the freeze) is dropped, never refused.
@@ -204,7 +208,7 @@ export function computeMatch(input:FrozenInput,progress?:(t:number)=>void,o:Comp
  // No switch = the key is omitted: the engine input is byte-identical to before the plan switch.
  const sw=sideSwitches(input,teams);
  // Showcase only: the opt-in injury key; absent (every league input) = the engine input is byte-identical.
- const run=runMatch({fixture:{teams,seed:input.seed,kickoff:input.kickoff},durationSeconds:input.duration,policy:'coordinated',substitutions:'none',record:true,...(playbooks.length?{playbooks}:{}),...(subs.orders.length?{substitutionOrders:subs.orders}:{}),...(sw.switches.length?{tacticsSwitches:sw.switches}:{}),...(input.injuries?{injuries:input.injuries}:{}),...(mode?{mode}:{}),...(mode==='jar'&&input.glass?{glass:{keep:input.glass.keep,slide:input.glass.slide}}:{}),...(mode==='jar'&&input.sight?{sight:{from:input.sight.from,to:input.sight.to}}:{}),
+ const run=runMatch({fixture:{teams,seed:input.seed,kickoff:input.kickoff},durationSeconds:input.duration,policy:'coordinated',substitutions:'none',record:true,...(playbooks.length?{playbooks}:{}),...(subs.orders.length?{substitutionOrders:subs.orders}:{}),...(sw.switches.length?{tacticsSwitches:sw.switches}:{}),...(input.injuries?{injuries:input.injuries}:{}),...(input.bookings?{bookings:{v:1}}:{}),...(mode?{mode}:{}),...(mode==='jar'&&input.glass?{glass:{keep:input.glass.keep,slide:input.glass.slide}}:{}),...(mode==='jar'&&input.sight?{sight:{from:input.sight.from,to:input.sight.to}}:{}),
   // (cards in friendlies) the engine's `cards` key as frozen: [{id, side, power, age?}] (`age`: The Man He'll Be's side's squad,
   // squad id -> years); no cards = the key is omitted, the engine input byte-identical. The engine reads each power's printed
   // rule from its POWERS catalogue (football-engine practice-cards.ts)
@@ -313,6 +317,8 @@ interface EngineEvent {time:number;kind:string;text:string;actor?:string;target?
  card?:{id:string;power:string;on:boolean;until?:number};
  /** (cards) on a `cardMoment` event: one visible thing a card does, and to whom (`player`, a roster id, when there is one). */
  cardMoment?:{id:string;power:string;kind:string;player?:string};
+ /** (the referee's cards) on a `booking` event (football-engine practice-bookings.ts) and on a `blue` one (practice-blue.ts). */
+ booking?:{colour:'yellow'|'blue';reason:'break'|'hard'|'again';nth:number};blue?:{id:string;is:'waits'|'left'|'up'|'back';how?:'time'|'goal';for?:string};
  /** (Inside the Jar) a pass played off the glass on purpose: to a team-mate, or to himself past his man. */
  bank?:'pass'|'self';
  /** (headcount windows; friendly modes) a man comes on or goes off; `forGood`: Survival's scorer leaving for good. */
@@ -322,7 +328,9 @@ export interface EngineResult {duration:number;played?:number;players:{id:string
  /** (friendly modes) present exactly when the input carried a mode (football-engine practice-modes.ts ModeRecord). */
  mode?:{kind:'jar';rebounds:number;at:number[]}|{kind:'survival';departures:{player:string;side:0|1;status:string;at?:number;why?:string}[]};
  /** (cards in friendlies) present exactly when the input carried cards: each as it went (practice-cards.ts CardRecord, s). */
- cards?:{id:string;side:0|1;power:string;status:'waiting'|'fired';from?:number;until?:number;times?:number[]}[]}
+ cards?:{id:string;side:0|1;power:string;status:'waiting'|'fired';from?:number;until?:number;times?:number[]}[];
+ /** (the referee's cards) present exactly when the input carried bookings: every blue as it went (practice-blue.ts BlueRecord, s). */
+ blues?:{id:string;side:0|1;player:string;given:number;serves?:string;left?:number;up?:number;back?:number;how?:'time'|'goal';in?:string}[]}
 
 export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):CompactMatch{
  // Engine roster ids are `${side}:${playerId}`. Replay indices: 0-9 the
@@ -365,7 +373,9 @@ export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):Co
  const em=engineMode(input.mode),header2:ReplayHeader=em?{...header1,mode:em}:header1;
  // (cards in friendlies) the header names each side's card (public with the line-ups, as the picks are meant to be seen);
  // none = the key is omitted, the header byte-identical
- const header:ReplayHeader=input.cards?.length?{...header2,cards:input.cards.map(c=>({id:c.id,side:c.side,power:c.power}))}:header2;
+ const header3:ReplayHeader=input.cards?.length?{...header2,cards:input.cards.map(c=>({id:c.id,side:c.side,power:c.power}))}:header2;
+ // (the referee's cards) the header says the match has bookings, and how long a blue lasts; none = byte-identical
+ const header:ReplayHeader=input.bookings?{...header3,bookings:{s:BLUE_SECONDS}}:header3;
  // (Inside the Jar) every tick a ball came back off the glass is kept as a frame, so the drawn ball turns AT the glass,
  // not a metre or two before it (frames are otherwise 0.2 s apart). Nothing without the Jar.
  const glassAt=r.mode?.kind==='jar'?new Set(r.mode.at):null;
@@ -427,6 +437,9 @@ export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):Co
   // match frozen with cards has them, so every other compact is as before
   if(e.card)out.cd={c:e.card.id,p:e.card.power,...(e.card.on?{on:1 as const}:{}),...(e.card.on&&typeof e.card.until==='number'&&Number.isFinite(e.card.until)?{u:ms(e.card.until)}:{})};
   if(e.cardMoment){out.cm={c:e.cardMoment.id,p:e.cardMoment.power,m:e.cardMoment.kind};if(out.a===undefined&&e.cardMoment.player!==undefined&&idx(e.cardMoment.player)>=0)out.a=idx(e.cardMoment.player);}
+  // (the referee's cards) a card shown, and a man off for a blue or back; only a match with bookings has them
+  if(e.booking)out.bo={c:e.booking.colour==='blue'?'b':'y',r:e.booking.reason,n:e.booking.nth};
+  if(e.blue)out.bl={i:e.blue.id,m:e.blue.is,...(e.blue.how?{w:e.blue.how}:{}),...(e.blue.for&&idx(e.blue.for)>=0?{f:idx(e.blue.for)}:{})};
   // The plan switch's marker: the trigger and the style now played (never the plan's name).
   if(e.switch&&e.side!==undefined){const t=e.switch.trigger;
    out.sw={k:t.kind,...(t.kind==='score'?{st:t.state}:t.kind==='margin'?{n:t.atLeast,d:t.direction}:{}),y:input.sides[e.side].switch?.to.style??'',
@@ -461,8 +474,11 @@ export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):Co
  // will come into play); none without cards
  const records=r.cards?.length?r.cards.map(c=>({id:c.id,side:c.side,power:c.power,status:c.status,...(typeof c.from==='number'?{from:ms(c.from)}:{}),
   ...(typeof c.until==='number'?{until:ms(c.until)}:{}),...(c.times?.length?{times:c.times.map(ms)}:{})})):null;
+ // (the referee's cards) every blue as it went, on the last chunk
+ const blues=r.blues?.map(b=>({i:b.id,s:b.side,p:idx(b.player),...(b.serves?{q:idx(b.serves)}:{}),at:ms(b.given),...(b.left!==undefined?{off:ms(b.left)}:{}),
+  ...(b.up!==undefined?{up:ms(b.up)}:{}),...(b.back!==undefined?{back:ms(b.back)}:{}),...(b.how?{w:b.how}:{}),...(b.in?{r:idx(b.in)}:{})}));
  const chunks:ReplayChunk[]=bounds.map((b,i)=>({v:REPLAY_VERSION,i,t0:b.t0,t1:b.t1,f:[],e:[],...(i===bounds.length-1&&(played!==r.duration||clockFull!==r.duration)?{end:{played,fullTime:clockFull}}:{}),
-  ...(records&&i===bounds.length-1?{cards:records}:{})}));
+  ...(records&&i===bounds.length-1?{cards:records}:{}),...(blues&&i===bounds.length-1?{blues}:{})}));
  frames.forEach((f,n)=>chunks[chunkOf(f.t,halfMs===null||(cutAt<0?f.t<halfMs:n<cutAt))].f.push(f));
  events.forEach(e=>chunks[chunkOf(e.t,halfMs===null||e.t<halfMs||e.t===halfMs&&e.k==='half')].e.push(e));
  // (the live report) one energy reading per man on the pitch at the end of each match minute: the last frame of each chunk

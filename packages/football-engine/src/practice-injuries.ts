@@ -180,6 +180,8 @@ export class Injuries {
  announce():InjuryRecord[]{const out=this.fresh;this.fresh=[];return out;}
  /** Injured men still to go off, in order (and forgotten here: the caller takes each off or marks playedOn). */
  due():InjuryRecord[]{const out=this.waiting;this.waiting=[];return out;}
+ /** (a blue card, practice-blue.ts) hurt as he was sent off: his change waits until he is back. */
+ again(r:InjuryRecord):void{this.waiting.push(r);}
  /** Injured men still to go off (a look: nothing is forgotten). */
  get waitingNow():readonly InjuryRecord[]{return this.waiting;}
 }

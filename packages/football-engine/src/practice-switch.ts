@@ -36,8 +36,8 @@ import {styleBaseProblem} from './style.js';
  * With no switch the engine does not run any of this code.
  */
 export const MAX_TACTICS_SWITCHES=1;
-/** The substitutions' triggers minus `tired`, plus `always` (a switch's own: it holds from `notBefore` on, whatever the score). */
-export type SwitchTrigger=Exclude<SubstitutionTrigger,{kind:'tired'}>|{kind:'always'};
+/** The substitutions' triggers minus `tired` and `booked` (both name a player), plus `always` (a switch's own: it holds from `notBefore` on, whatever the score). */
+export type SwitchTrigger=Exclude<SubstitutionTrigger,{kind:'tired'|'booked'}>|{kind:'always'};
 export interface TacticsSwitch {
  id:string;side:Side;trigger:SwitchTrigger;
  /** Optional earliest match second at which the trigger may be acted upon. */

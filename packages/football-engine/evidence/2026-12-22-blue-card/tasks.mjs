@@ -1,0 +1,26 @@
+// The blue card's matches. The sides, orders, injuries and seeds are the counting run's (../2026-12-22-bookings/tasks.mjs):
+// the 12 Global clubs as frozen for league rounds 12 and 13.
+//   L  132 ordered pairings x seeds 0-3 (528): the released engine without the key, this branch with it (the full rules).
+//   K  L's seed 0 on this branch WITHOUT the key (132): the key absent changes nothing.
+//   F  L's 528 with one forced blue and no other: the side alternates, the man is one of its four outfield starters and the
+//      moment (2:00 to 11:00) both drawn from the seed. Its control is L's match without the key.
+//   O  L's seeds 0 and 1 (264) with "if he's booked" orders: each side's two least disciplined outfield starters, for its
+//      first two outfield men on the bench (in place of the side's own orders).
+import {tasks as league} from '../2026-12-22-bookings/tasks.mjs';
+const key={v:1},outfield=(s,id)=>!s.players.find(p=>p.id===id).roles.includes('GK');
+const mix=(a,b)=>{let h=Math.imul(a^(b*0x9e3779b1),0x85ebca6b)>>>0;h^=h>>>13;h=Math.imul(h,0xc2b2ae35)>>>0;return ((h^h>>>16)>>>0)/4294967296;};
+export function tasks(){
+ const L=league().filter(t=>t.block==='L').map(({plays,clash,...t})=>t),PAIR=132;
+ return [
+  ...L.map(t=>({...t,plays:[['base',null],['cand',key]]})),
+  ...L.filter(t=>t.n===0).map(t=>({...t,block:'K',id:t.id.replace('L:','K:'),plays:[['cand',null]]})),
+  ...L.map((t,i)=>{const side=(i%PAIR+t.n+(i%PAIR>>1))%2,men=t.sides[side].lineup.slice(1),player=men[Math.floor(mix(t.seed,1)*4)],at=Math.round(120+mix(t.seed,2)*540);
+   return {...t,block:'F',id:t.id.replace('L:','F:'),force:{side,slot:men.indexOf(player)+1,at},plays:[['cand',{v:1,lab:{force:[{side,player,at}]}}]]};}),
+  ...L.filter(t=>t.n<2).map(t=>({...t,block:'O',id:t.id.replace('L:','O:'),plays:[['cand',key]],
+   sides:t.sides.map((s,k)=>{const bench=s.bench.filter(id=>outfield(s,id)).slice(0,2),D=id=>s.players.find(p=>p.id===id).traits.discipline??.5;
+    const men=s.lineup.slice(1).sort((a,b)=>D(a)-D(b)).slice(0,bench.length);
+    return {...s,substitutions:men.map((id,i)=>({id:`booked-${k}-${i}`,in:bench[i],out:id,trigger:{kind:'booked',player:id}}))};})})),
+ ];
+}
+if(process.argv[1]?.endsWith('blue-card/tasks.mjs')){const t=tasks(),by={};for(const x of t)by[x.block]=(by[x.block]??0)+1;console.log(t.length,new Set(t.map(x=>x.id)).size,t.reduce((n,x)=>n+x.plays.length,0),by);
+ const f=t.filter(x=>x.block==='F'),c={};for(const x of f)c[`${x.force.side}/${x.force.slot}`]=(c[`${x.force.side}/${x.force.slot}`]??0)+1;console.log(c,Math.min(...f.map(x=>x.force.at)),Math.max(...f.map(x=>x.force.at)));}

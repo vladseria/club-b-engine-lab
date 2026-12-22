@@ -16,12 +16,14 @@ export type SubstitutionTrigger=
  | {kind:'tired';player:string;threshold:number}
  | {kind:'score';state:'losing'|'drawing'|'winning'}
  | {kind:'margin';atLeast:number;direction:'up'|'down'}
- | {kind:'half'};
+ | {kind:'half'}
+ /** (the referee's bookings) he has been booked in this match; never holds in a match without the `bookings` key. */
+ | {kind:'booked';player:string};
 export interface SubstitutionOrder {
  id:string;side:Side;
  /** Squad id (unprefixed) of a player who is not in the starting lineup. */
  in:string;
- /** Squad id of the player to replace. Required-equal to the tired player for a `tired` trigger (defaults to him).
+ /** Squad id of the player to replace. Required-equal to the named player for a `tired` or `booked` trigger (defaults to him).
   * Omitted for other triggers: the most tired on-pitch player of the same keeper/outfield kind. */
  out?:string;
  trigger:SubstitutionTrigger;
@@ -69,8 +71,13 @@ export function validateSubstitutionOrders(value:unknown,fixture:Fixture):Substi
    if(!Number.isInteger(t.atLeast)||(t.atLeast as number)<1||(t.atLeast as number)>20||!['up','down'].includes(t.direction as string))throw Error('Margin trigger needs a whole goal margin (1–20) up or down.');
    trigger={kind:'margin',atLeast:t.atLeast as number,direction:t.direction as 'up'|'down'};
   }else if(t.kind==='half')trigger={kind:'half'};
+  else if(t.kind==='booked'){
+   if(typeof t.player!=='string'||!squad.has(t.player))throw Error('The booked trigger must name a squad player.');
+   if(o.out!==undefined&&o.out!==t.player)throw Error('A booked trigger replaces the booked player.');
+   trigger={kind:'booked',player:t.player};
+  }
   else throw Error('Unknown substitution trigger.');
-  const out=trigger.kind==='tired'?trigger.player:o.out;
+  const out=trigger.kind==='tired'||trigger.kind==='booked'?trigger.player:o.out;
   if(out!==undefined){
    if(typeof out!=='string'||!squad.has(out))throw Error('The outgoing player must be in the squad.');
    if(out===o.in)throw Error('A player cannot replace himself.');
@@ -78,7 +85,7 @@ export function validateSubstitutionOrders(value:unknown,fixture:Fixture):Substi
    if(slot>=0&&(slot===0)!==keeper(squad.get(o.in)!.roles))throw Error('Keepers only replace keepers.');
   }
   if(o.notBefore!==undefined&&(typeof o.notBefore!=='number'||!Number.isFinite(o.notBefore)||o.notBefore<0||o.notBefore>5400))throw Error('notBefore is a match second between 0 and 5400.');
-  return {id:o.id,side,in:o.in,...(o.out!==undefined||trigger.kind==='tired'?{out:out as string}:{}),trigger,...(o.notBefore!==undefined?{notBefore:o.notBefore as number}:{})};
+  return {id:o.id,side,in:o.in,...(out!==undefined?{out:out as string}:{}),trigger,...(o.notBefore!==undefined?{notBefore:o.notBefore as number}:{})};
  });
  // A named outgoing player must be able to be on the pitch: a starter, or a
  // bench player whom another order of the same team brings on.
@@ -87,13 +94,14 @@ export function validateSubstitutionOrders(value:unknown,fixture:Fixture):Substi
  return orders;
 }
 
-export function triggerHolds(trigger:SubstitutionTrigger,side:Side,time:number,duration:number,score:readonly [number,number],players:readonly PracticePlayer[]):boolean{
+export function triggerHolds(trigger:SubstitutionTrigger,side:Side,time:number,duration:number,score:readonly [number,number],players:readonly PracticePlayer[],booked?:(id:string)=>boolean):boolean{
  const diff=score[side]-score[side===0?1:0];
  switch(trigger.kind){
   case 'tired':{const p=players.find(p=>p.id===`${side}:${trigger.player}`);return !!p&&p.energy<trigger.threshold;}
   case 'score':return trigger.state==='losing'?diff<0:trigger.state==='winning'?diff>0:diff===0;
   case 'margin':return (trigger.direction==='up'?diff:-diff)>=trigger.atLeast;
   case 'half':return time>=halfTime(duration);
+  case 'booked':return !!booked?.(`${side}:${trigger.player}`);
  }
 }
 
@@ -118,5 +126,6 @@ export function triggerText(trigger:SubstitutionTrigger,name?:string):string{
   case 'score':return trigger.state==='losing'?'echipa e în urmă':trigger.state==='winning'?'echipa conduce':'e egalitate';
   case 'margin':return trigger.direction==='up'?`echipa conduce la cel puțin ${trigger.atLeast} goluri`:`echipa e condusă la cel puțin ${trigger.atLeast} goluri`;
   case 'half':return 'a venit pauza';
+  case 'booked':return `${name??'jucătorul'} a primit cartonaș`;
  }
 }

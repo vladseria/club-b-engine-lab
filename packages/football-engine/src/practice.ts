@@ -46,8 +46,10 @@ import {validateTacticsSwitches,switchDue,applyTacticsSwitch,slotsPlaceable,swit
 import type {TacticsSwitch,SwitchNote,SwitchRecord} from './practice-switch.js';
 import {ADVANTAGE_MAX,INJURY_TREATMENT,Injuries,injuryReplacement,validateInjuries,DROP_DISTANCE} from './practice-injuries.js';
 import type {InjuryInput,InjuryMark,InjuryRecord} from './practice-injuries.js';
-import {Bookings,foulFacts,validateBookings} from './practice-bookings.js';
-import type {BookingInput,BookingRecord} from './practice-bookings.js';
+import {Bookings,bookingSaid,foulFacts,validateBookings} from './practice-bookings.js';
+import type {BookingInput,BookingMark,BookingRecord} from './practice-bookings.js';
+import {Blues,BLUE_FLOOR,spareCommit} from './practice-blue.js';
+import type {BlueMark,BlueRecord} from './practice-blue.js';
 import {PlayerStates,STATE_EFFECTS} from './practice-states.js';
 import type {Form,StateMark,StateRecord} from './practice-states.js';
 import {Cards,validateCards,POWERS,CARD_NAMES,sides as cardSides,strikerOf,youngestTwo,offsideMen,campArc,KEEPER_UP_ROLE,FLY_ROLE,FLY_DEEPEST,SPOT_KICK_INSIDE,LINE_GAP,LINE_MIN,TROJAN_AFTER,GHOST_DOWN,GHOST_SPRINT,GHOST_RUN,NO_WHISTLE_HIT,NO_WHISTLE_DOWN,SHAKEN_SECONDS,CAMP_ZONE,PHANTOM_DOWN} from './practice-cards.js';
@@ -172,13 +174,13 @@ export type Duty='hold'|'support'|'run'|'show'|'width'|'press'|'jockey'|'challen
 export const dutyNames:Record<Duty,string>={hold:'Protejează spațiul',support:'Oferă o pasă',run:'Atacă spațiul',show:'Vine la picior',width:'Ține lățimea',press:'Închide purtătorul',jockey:'Îl ține în față',challenge:'Încearcă deposedarea',block:'Acoperă șutul',track:'Urmărește o cursă',cover:'Acoperă un coleg',intercept:'Atacă mingea',recover:'Revine în apărare',carry:'Conduce mingea',prepare:'Pregătește lovitura',receive:'Iese la primire',feint:'Încearcă o fentă',wrongfoot:'Își reface echilibrul',keeper:'Închide unghiul',dive:'Plonjează după minge',sweep:'Iese din poartă',restart:'Pregătește reluarea',down:'E la pământ'};
 export interface PracticePlayer extends MovingPlayer {role:Role;skills:Skills;traits:Traits;energy:number;archetype:string;temperament:string;lane:number;basePace:number;duty:Duty;/** (player match-states, practice-states.ts) how his body works while a state holds; absent = as he is. */form?:Form;/** (contest: pressure on the shooter) when he last rode a tackle and kept the ball (s): a moment off balance (practice-shot-contest DUEL_FADE). */duelAt?:number}
 export interface Pose {x:number;y:number;vx:number;vy:number;angle:number;energy:number;duty:Duty}
-export type Incident='start'|'pass'|'clearance'|'receive'|'turnover'|'tackle'|'feint'|'beat'|'shot'|'save'|'block'|'goal'|'out'|'offside'|'foul'|'restart'|'half'|'substitution'|'switch'|'injury'|'stoppage'|'treatment'|'state'|'card'|'cardMoment'|'headcount'|'glass'|'end';
+export type Incident='start'|'pass'|'clearance'|'receive'|'turnover'|'tackle'|'feint'|'beat'|'shot'|'save'|'block'|'goal'|'out'|'offside'|'foul'|'restart'|'half'|'substitution'|'switch'|'injury'|'stoppage'|'treatment'|'state'|'card'|'cardMoment'|'headcount'|'glass'|'booking'|'blue'|'end';
 /** Goal side is the beneficiary; actor/lastTouch identifies the final contact,
  * not an adjudication of scorer versus own goal. Shot assessment is a utility
  * heuristic, not xG; it is present only for ordinary foot strikes. */
 /** One Counter surge: the side, the second it won the ball (its transition) and the first tick it played the surge. */
 export interface SurgeRecord {side:Side;regain:number;start:number}
-export interface PracticeEvent {/** (penalties, practice-penalty.ts) a penalty's `shot`: which way their keeper went (the sign of y; 0 he stayed up). */penalty?:{dive:PenaltyDive};/** (Inside the Jar) a pass played off the glass on purpose, to a team-mate or to himself past his man, that met the glass before any man touched it (21 Dec: GLASS-PASS.md; before, every pass struck for the glass). */bank?:'pass'|'self';/** (Inside the Jar, 21 Dec) a pass struck for the glass, whether or not it met it. */bankTry?:'pass'|'self';substitution?:SubstitutionRecord;switch?:SwitchRecord;/** (headcount windows, opt-in) a `headcount` event: a man comes on or goes off for a window (practice-headcount.ts); (friendly modes) or leaves for good (practice-departures.ts DepartureMark). */headcount?:HeadcountMark|DepartureMark;/** (cards, opt-in) a `card` event: a card fires and its window opens, or its window closes (practice-cards.ts). */card?:CardMark;/** (cards, opt-in) a `cardMoment` event: one visible thing a card does (practice-cards.ts CardMomentKind). */cardMoment?:CardMomentMark;/** (player match-states, opt-in) a `state` event: which state begins or ends for its actor (practice-states.ts). */state?:StateMark;/** (showcase injuries, opt-in) an `injury` event, its `treatment`, or a forced change's `substitution` event (practice-injuries.ts). */injury?:InjuryMark;lastTouch?:string;shot?:{aim:Vec;origin:Vec&{z:number};velocity:{vx:number;vy:number;vz:number};assessment?:ShotAssessment;/** (contest) what the defence did to it at the strike (practice-shot-contest). */contest?:Pick<ShotContest,'rush'|'shadow'|'balance'|'poise'|'hurry'|'closer'>};technique?:AerialTechnique;firstTime?:boolean;time:number;kind:Incident;text:string;actor?:string;target?:string;side?:Side;challengeContact?:ChallengeContact;restartKind?:RestartKind;restartSpot?:Vec;restartPlayers?:{id:string;x:number;y:number;vx:number;vy:number}[];incoming?:string;outgoing?:string;pass?:{meetingTime?:number;weight:GroundPass['weight'];aim:Vec;intendedSpeed:number;actualSpeed:number;arrivalSpeed:number};freeKick?:DirectFreeKickPlan;aerial?:{meetingTime?:number;kind:LoftPass['kind'];aim:Vec;intendedSpeed:number;actualSpeed:number;intendedVz:number;actualVz:number;flight:number;apex:number;risk:number}}
+export interface PracticeEvent {/** (penalties, practice-penalty.ts) a penalty's `shot`: which way their keeper went (the sign of y; 0 he stayed up). */penalty?:{dive:PenaltyDive};/** (Inside the Jar) a pass played off the glass on purpose, to a team-mate or to himself past his man, that met the glass before any man touched it (21 Dec: GLASS-PASS.md; before, every pass struck for the glass). */bank?:'pass'|'self';/** (Inside the Jar, 21 Dec) a pass struck for the glass, whether or not it met it. */bankTry?:'pass'|'self';substitution?:SubstitutionRecord;switch?:SwitchRecord;/** (referee's bookings, opt-in) a `booking` event: the card shown and why (practice-bookings.ts). */booking?:BookingMark;/** (referee's bookings, opt-in) a `blue` event: a man off for a blue, his time up, or back (practice-blue.ts). */blue?:BlueMark;/** (headcount windows, opt-in) a `headcount` event: a man comes on or goes off for a window (practice-headcount.ts); (friendly modes) or leaves for good (practice-departures.ts DepartureMark). */headcount?:HeadcountMark|DepartureMark;/** (cards, opt-in) a `card` event: a card fires and its window opens, or its window closes (practice-cards.ts). */card?:CardMark;/** (cards, opt-in) a `cardMoment` event: one visible thing a card does (practice-cards.ts CardMomentKind). */cardMoment?:CardMomentMark;/** (player match-states, opt-in) a `state` event: which state begins or ends for its actor (practice-states.ts). */state?:StateMark;/** (showcase injuries, opt-in) an `injury` event, its `treatment`, or a forced change's `substitution` event (practice-injuries.ts). */injury?:InjuryMark;lastTouch?:string;shot?:{aim:Vec;origin:Vec&{z:number};velocity:{vx:number;vy:number;vz:number};assessment?:ShotAssessment;/** (contest) what the defence did to it at the strike (practice-shot-contest). */contest?:Pick<ShotContest,'rush'|'shadow'|'balance'|'poise'|'hurry'|'closer'>};technique?:AerialTechnique;firstTime?:boolean;time:number;kind:Incident;text:string;actor?:string;target?:string;side?:Side;challengeContact?:ChallengeContact;restartKind?:RestartKind;restartSpot?:Vec;restartPlayers?:{id:string;x:number;y:number;vx:number;vy:number}[];incoming?:string;outgoing?:string;pass?:{meetingTime?:number;weight:GroundPass['weight'];aim:Vec;intendedSpeed:number;actualSpeed:number;arrivalSpeed:number};freeKick?:DirectFreeKickPlan;aerial?:{meetingTime?:number;kind:LoftPass['kind'];aim:Vec;intendedSpeed:number;actualSpeed:number;intendedVz:number;actualVz:number;flight:number;apex:number;risk:number}}
 /** (contest round) one reception duel, recorded with `record`: who, where, the reads and the outcome. */
 export interface ReceptionDuelRecord {time:number;receiver:string;defender:string;outcome:DuelResult['outcome'];commit:boolean;layoff:boolean;access:number;screen:number;front:number;goalTight:number;closing:number;nick:number;seenNick:number;flight:number;from?:Vec;at:Vec;defenderAt:Vec}
 export interface Choice {assignment?:Pick<FootballJob,'purpose'|'since'|'until'|'target'> & {aim:Vec};time:number;player:number;kind:Duty;reason:string;action?:Action;carry?:CarryAssessment&{aim:Vec;continuing:boolean;committedUntil:number};challenge?:ChallengeRead&{opponent:string;resolvesAt:number}}
@@ -193,8 +195,10 @@ export interface PracticeResult {version:string;seed:number;duration:number;play
  surges?:SurgeRecord[];
  /** (showcase injuries) present exactly when the input turned injuries on (practice-injuries.ts); empty when nobody was hurt. */
  injuries?:InjuryRecord[];
- /** (referee's bookings, practice-bookings.ts) present exactly when the input carried `bookings`: every foul on a man, and what it earned on paper. */
+ /** (referee's bookings, practice-bookings.ts) present exactly when the input carried `bookings`: every foul on a man, and what it earned. */
  bookings?:BookingRecord[];
+ /** (referee's bookings, practice-blue.ts) present exactly when the input carried `bookings`: every blue as it went. */
+ blues?:BlueRecord[];
  /** (player match-states, practice-states.ts) every state that began, present only when one did (today: a hurt man who plays on). */
  states?:StateRecord[];
  /** (cards, practice-cards.ts) present exactly when the input carried cards: each as it went (fired or still waiting). */
@@ -465,8 +469,11 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  // Opt-in injuries (practice-injuries.ts, Bebe's showcase). Absent or off, none of their code runs and their dice are never drawn.
  const injuryInput=options.injuries===undefined?undefined:validateInjuries(options.injuries,f);
  const inj=injuryInput?.on?new Injuries(injuryInput,f.seed):null,injuryEvery=Math.round(1/STEP);
- // Opt-in referee's bookings (practice-bookings.ts), on paper only: the book reads each foul and changes nothing.
- const bookings=options.bookings===undefined?null:new Bookings();if(bookings)validateBookings(options.bookings);
+ // Opt-in referee's bookings (practice-bookings.ts): the book reads each foul; a second yellow is a blue, and its man goes
+ // off for a while (practice-blue.ts). Absent, none of their code runs.
+ const bookInput=options.bookings===undefined?null:validateBookings(options.bookings),bookings=bookInput?new Bookings():null;
+ const blues=bookInput?new Blues<PracticePlayer>(bookInput.lab?.seconds):null,forcedBlues=[...bookInput?.lab?.force??[]];
+ if(bookings&&(options.mode||options.cards?.length||options.headcount?.length))throw Error('Bookings belong to plain matches (no mode, cards or headcount windows).');
  // Opt-in cards (practice-cards.ts; friendlies, 22 Dec). Absent or empty, none of their code runs.
  const cardBook=options.cards?.length?new Cards(validateCards(options.cards)):null;
  // Opt-in headcount windows (practice-headcount.ts, the 16 Dec trial). Absent or empty, none of their code runs.
@@ -510,7 +517,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  let lastAttack:{side:Side;shot:boolean}|null=null;
  // Half-time (practice-match.ts halfTimeAt): the tick it is due (none for a short run), the attack it waits for, whether it is past.
  const halfDue=halfTimeAt(duration),halfTick=halfDue===null?null:Math.round(halfDue/STEP);
- let halfAttack:{side:Side;shot:boolean}|null=null,halfDone=false,kickTick:number|null=null;
+ let halfAttack:{side:Side;shot:boolean}|null=null,halfDone=false,kickTick:number|null=null,halfAt=0;
  // The clock the match shows (owner, 21 Oct): 7:30 from the whistle until the second half's kick, then a full half from the kick. What a "not before" reads.
  const shownTime=()=>!halfDone?time:kickTick===null?halfDue!:halfDue!+(time-kickTick*STEP);
  const frameStride=duration>900?30:6;
@@ -819,7 +826,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    const replacement:PracticePlayer={...outgoing,...source,id:`${team}:${source.id}`,role:outgoing.role,lane:outgoing.lane,side:team,
     number:f.teams[team].squad.findIndex(q=>q.id===source.id)+1,archetype:source.archetype??'',temperament:source.temperament??'',
     vx:0,vy:0,basePace,pace:basePace*(MOTION_LEGS_SUB_PACE_FLOOR+MOTION_LEGS_SUB_PACE_SHARE*source.energy/100),acceleration:gk?MOTION_LEGS_KEEPER_ACCEL_BASE+source.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc'};
-   players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);subCounts[team]++;
+   players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);blues?.heir(outgoing.id,replacement.id);subCounts[team]++;
    if(replacement.form)delete replacement.form;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
    say('substitution',`${f.teams[team].name}: ${outgoing.name} iese, ${replacement.name} intră cu energie proaspătă.`,replacement,outgoing);
    Object.assign(events.at(-1)!,{incoming:replacement.id,outgoing:outgoing.id});cut=true;
@@ -837,10 +844,12 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   orders.forEach((order,i)=>{
    const note=orderNotes[i],team=order.side;
    // (headcount) a side with a window open: the order waits for it to close (it is checked again then)
-   if(note.status!=='waiting'||headcount?.busy(team)||(order.notBefore??0)>shownTime()||!triggerHolds(order.trigger,team,time,duration,score,players))return;
+   if(note.status!=='waiting'||headcount?.busy(team)||(order.notBefore??0)>shownTime()||!triggerHolds(order.trigger,team,time,duration,score,players,bookings?id=>bookings.booked(id):undefined))return;
+   // (a blue) the man named to come on is on already, off for a while: he comes back by himself
+   if(blues?.away(`${team}:${order.in}`)){Object.assign(note,{status:'impossible',time,detail:'Jucătorul de rezervă a intrat deja.'});return;}
    if(madeCounts[team]>=MAX_TRIGGERED_SUBSTITUTIONS){Object.assign(note,{status:'impossible',detail:'Echipa a făcut deja toate schimbările.'});return;}
    const decision=resolveOrder(order,f,players,gone);
-   if('wait' in decision){note.detail=decision.wait;return;}
+   if('wait' in decision){note.detail=blues?.away(`${team}:${order.out}`)?'Jucătorul care trebuie schimbat este afară după cartonașul albastru.':decision.wait;return;}
    if('impossible' in decision){Object.assign(note,{status:'impossible',time,detail:decision.impossible});return;}
    const outgoing=decision.outgoing,source=structuredClone(f.teams[team].squad.find(p=>p.id===order.in)!) as Player&{archetype?:string;temperament?:string};
    const gk=outgoing.role==='GK',basePace=gk?MOTION_LEGS_KEEPER_PACE_BASE+source.skills.pace*MOTION_LEGS_KEEPER_PACE_PER:MOTION_LEGS_PACE_BASE+source.skills.pace*MOTION_LEGS_PACE_PER;
@@ -848,7 +857,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    const replacement:PracticePlayer={...outgoing,...source,id:`${team}:${source.id}`,role:outgoing.role,lane:outgoing.lane,side:team,number:outgoing.number,
     archetype:source.archetype??'',temperament:source.temperament??'',vx:0,vy:0,basePace,pace:basePace*(MOTION_LEGS_SUB_PACE_FLOOR+MOTION_LEGS_SUB_PACE_SHARE*source.energy/100),
     acceleration:gk?MOTION_LEGS_KEEPER_ACCEL_BASE+source.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc'};
-   players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);gone.add(outgoing.id);madeCounts[team]++;
+   players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);blues?.heir(outgoing.id,replacement.id);gone.add(outgoing.id);madeCounts[team]++;
    for(const [id,target] of [...marks])if(id===outgoing.id||target===outgoing.id)marks.delete(id);
    if(replacement.form)delete replacement.form;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
    const own:[number,number]=[score[team],score[other(team)]],reason=triggerText(order.trigger,outgoing.name);
@@ -865,8 +874,11 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    const note=switchNotes[i],team=order.side;
    if(note.status!=='waiting'||headcount?.busy(team)||!switchDue(order,time,duration,score,players,shownTime()))return;
    // (Survival) a side short of men switches too: each man still on takes his own new slot
-   if(!slotsPlaceable(order,players,!!departures)){Object.assign(note,{status:'skipped',time,detail:'Echipa nu își are cei cinci pe posturile din formație.'});return;}
-   const shapeBefore=f.teams[team].tactics.formation;let moved=applyTacticsSwitch(order,f,players);
+   // (a blue) the man off takes his new place with the others, for when he is back; the cover is worked out again after it
+   const off=blues?blues.awayMen(team):[],five=off.length?[...players,...off]:players;if(off.length)ownPlaces(team);
+   if(!slotsPlaceable(order,five,!!departures)){Object.assign(note,{status:'skipped',time,detail:'Echipa nu își are cei cinci pe posturile din formație.'});if(off.length)shortShape(team);return;}
+   const shapeBefore=f.teams[team].tactics.formation;let moved=applyTacticsSwitch(order,f,five);
+   if(blues){baseCommit[team]=f.teams[team].tactics.commit;if(off.length){notePlaces(team);shortShape(team);}spareForward();}
    // (Survival) a side of one or two outfielders plays its small-side roles in the new shape too (smallSideRoles), and its
    // new plan's Bodies forward takes the man advantage again (survivalCommit)
    if(departures){if(smallSideRoles(sidePlayers(team),forwardRank)&&moved)moved=sidePlayers(team).map(p=>({id:p.id,role:p.role,lane:p.lane,number:p.number}));baseCommit[team]=f.teams[team].tactics.commit;survivalCommit();}
@@ -1263,6 +1275,73 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    lineup=players.map(p=>rosterIndex.get(p.id)!);cut=true;
   }
  };
+ // ---- (the referee's bookings; practice-bookings.ts, practice-blue.ts) Only with the key. ---------------------------
+ /** The match clock a blue runs on: it stops at the half-time whistle and goes on at the second half's kick. */
+ const blueClock=()=>!halfDone?time:kickTick===null?halfAt:halfAt+(time-kickTick*STEP);
+ const blueSay=(p:PracticePlayer,text:string,mark:BlueMark,target?:PracticePlayer)=>{events.push({time,kind:'blue',text,actor:p.id,...(target?{target:target.id}:{}),side:p.side,blue:mark});needsFrame=true;};
+ /** A foul that earned a card, said once everything about the foul itself is, right before its restart. */
+ const bookedFoul=(r:BookingRecord|undefined,fouler:PracticePlayer,victim:PracticePlayer)=>{
+  if(!r?.reasons.length)return;
+  const {mark,text}=bookingSaid(r,fouler.name);
+  events.push({time,kind:'booking',text,actor:fouler.id,target:victim.id,side:fouler.side,booking:mark});needsFrame=true;
+  if(r.blue&&!bookInput!.lab?.force)blues!.ask(fouler.id,fouler.side,time);
+ };
+ // Who plays where on a side a man short: each man's own place is kept by his slot number (a substitute inherits it), and
+ // the short shape is worked out from those places at every change, so everyone is back in his own when the side is whole.
+ const places:[Map<number,{role:Role;lane:number}>|null,Map<number,{role:Role;lane:number}>|null]=[null,null];
+ const notePlaces=(team:Side)=>{places[team]=new Map([...sidePlayers(team),...blues!.awayMen(team)].map(p=>[p.number,{role:p.role,lane:p.lane}]));};
+ const ownPlaces=(team:Side)=>{for(const p of sidePlayers(team)){const own=places[team]?.get(p.number);if(own){p.role=own.role;p.lane=own.lane;}}};
+ /** Three left keep their places, the forward-most covering a missing centre-back (coverFor); two are a holder and a
+  * forward (smallSideRoles). */
+ const shortShape=(team:Side)=>{
+  ownPlaces(team);const off=blues!.awayMen(team);if(!off.length){places[team]=null;return;}
+  if(sidePlayers(team).filter(p=>p.role!=='GK').length===2)smallSideRoles(sidePlayers(team),forwardRank);
+  else{const c=coverFor(sidePlayers(team),off);if(c){c.man.role=c.as.role;c.man.lane=c.as.lane;}}
+ };
+ /** The side with more men on counts each spare one as one more "Bodies forward", as Survival does (survivalCommit). */
+ const spareForward=()=>{
+  const n=[0,1].map(s=>sidePlayers(s as Side).length);
+  for(const s of [0,1] as Side[])f.teams[s].tactics.commit=spareCommit(baseCommit[s],n[s],n[1-s],S.COMMIT.highest.v);
+ };
+ /** A man hurt as he was sent off: his injury waits until he is back (applyInjuries). */
+ const hurtOff=new Map<string,InjuryRecord>();
+ /** At a stoppage, before every other change: the men whose blue is over come back, then the men given one go off.
+  * Returns who came back: none of them takes this restart while a team-mate can. */
+ const applyBlues=():ReadonlySet<string>=>{
+  const back=blues!.returns(blueClock(),time),touched=new Set<Side>();
+  back.forEach(p=>{
+   downs.delete(p.id);recovering.delete(p.id);duelAfter.delete(p.id);duelAfter.delete('touch:'+p.id);reserves.delete(p.id);
+   fromBench(p,back.filter(q=>q.side===p.side).indexOf(p));
+   const at=players.findIndex(q=>q.side>p.side||q.side===p.side&&q.number>p.number);players.splice(at<0?players.length:at,0,p);
+   touched.add(p.side);const hurt=hurtOff.get(p.id);if(hurt)inj!.again(hurt);
+  });
+  for(const x of [...forcedBlues])if(time>=x.at&&players.some(p=>p.id===`${x.side}:${x.player}`)){forcedBlues.splice(forcedBlues.indexOf(x),1);blues!.ask(`${x.side}:${x.player}`,x.side,time);}
+  blues!.leaves(blueClock(),time,id=>{
+   const p=players.find(q=>q.id===id);if(p?.role!=='GK')return p??null;
+   // a keeper stays in goal: the forward-most man serves for him
+   return sidePlayers(p.side).filter(q=>q.role!=='GK').sort((a,b)=>forwardRank(b.role)-forwardRank(a.role)||b.number-a.number)[0]??null;
+  },team=>sidePlayers(team).filter(q=>q.role!=='GK').length>BLUE_FLOOR,(p,r)=>{
+   const name=f.teams[p.side].name,by=byId.get(r.player)!;
+   ownPlaces(p.side);if(!places[p.side])notePlaces(p.side);
+   offPitch(p);touched.add(p.side);
+   blueSay(p,by.role==='GK'&&by!==p?`${name}: portarul ${by.name} rămâne în poartă, ${p.name} iese în locul lui pentru două minute. ${name} rămâne cu ${sidePlayers(p.side).length}.`
+    :`${name}: ${p.name} iese pentru două minute. ${name} rămâne cu ${sidePlayers(p.side).length}.`,{id:r.id,is:'left',seconds:blues!.seconds,...(by!==p?{for:by.id}:{})});
+  },(p,r)=>blueSay(p,`${f.teams[p.side].name}: ${p.name} iese abia când revine un coleg.`,{id:r.id,is:'waits',...(p.id!==r.player?{for:r.player}:{})}));
+  if(touched.size){for(const s of touched)shortShape(s);spareForward();lineup=players.map(q=>rosterIndex.get(q.id)!);cut=true;}
+  return new Set(back.map(p=>p.id));
+ };
+ /** The returns of this stoppage, said once its changes are made: he is back, or the man an order or an injury put in. */
+ const saidBack=(on:ReadonlySet<string>):ReadonlySet<string>=>{
+  const now=new Set(on);
+  for(const r of blues!.returned()){
+   const p=byId.get(r.now)!,name=f.teams[p.side].name,how=r.record.how!;now.add(p.id);
+   blueSay(p,p.id!==r.man.id?`${name}: ${p.name} intră în locul lui ${r.man.name}.`:how==='goal'?`${name}: ${p.name} revine pe teren după golul primit.`:`${name}: ${p.name} revine pe teren.`,
+    {id:r.record.id,is:'back',how,...(r.man.id!==r.record.player?{for:r.record.player}:{})},p.id!==r.man.id?r.man:undefined);
+  }
+  return now;
+ };
+ /** Once a tick: whose time has just run out (he waits for the next stoppage). */
+ const bluesUp=()=>{for(const {record,man} of blues!.timeUp(blueClock(),time))blueSay(man,`${f.teams[man.side].name}: cele două minute ale lui ${man.name} au trecut. Revine la prima oprire.`,{id:record.id,is:'up',...(man.id!==record.player?{for:record.player}:{})});};
  // (showcase injuries, practice-injuries.ts) Each injury becomes an `injury` event at its own second, announced at the
  // next tick or stoppage, whichever comes first, so the events keep their order and the main code's events.at(-1)
  // reads are never handed one of these. Only with injuries on.
@@ -1292,22 +1371,25 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  const applyInjuries=(interval=false):{fresh:Set<string>;treated:number}=>{
   announceInjuries();const fresh=new Set<string>();let treated=0;
   for(const r of inj!.due()){
-   const team=r.side,outgoing=players.find(p=>p.id===r.player);if(!outgoing)continue;
-   if(!interval){treated++;say('treatment',`Echipa medicală intră pe teren pentru ${outgoing.name}.`,outgoing);events.at(-1)!.injury={cause:r.cause,matches:r.matches};}
+   const team=r.side,outgoing=players.find(p=>p.id===r.player);
+   // (a blue) sent off as he was hurt: nobody replaces him early, so his change is made when he is back
+   if(!outgoing){if(blues?.away(r.player))hurtOff.set(r.player,r);continue;}
+   const sat=hurtOff.delete(r.player);
+   if(!interval&&!sat){treated++;say('treatment',`Echipa medicală intră pe teren pentru ${outgoing.name}.`,outgoing);events.at(-1)!.injury={cause:r.cause,matches:r.matches};}
    // (headcount) an extra man who is hurt goes off with no change made: his window carries on without him
    if(headcount?.extra(outgoing.id)){const o=headcount.drop(outgoing.id)!;extraOff(outgoing);r.off=time;lineup=players.map(p=>rosterIndex.get(p.id)!);cut=true;
     hcSay(o,outgoing,false,`${f.teams[team].name}: ${outgoing.name} iese accidentat; echipa rămâne cu ${sidePlayers(team).length}.`);continue;}
    // (headcount) a man off in a window is not on the bench: he never replaces anyone
    const pick=changeLeft(team)?injuryReplacement(f.teams[team],outgoing,headcount?[...sidePlayers(team),...headcount.awayMen<PracticePlayer>(team)]:sidePlayers(team),used):null;
    // he plays on, injured (practice-states.ts), from the moment he gets up until full time
-   if(!pick){r.playedOn=true;const up=time+(interval?0:INJURY_TREATMENT-3);downs.set(outgoing.id,up);duelAfter.delete(outgoing.id);duelAfter.delete('touch:'+outgoing.id);states!.begin(outgoing,'injured',up);continue;}
+   if(!pick){r.playedOn=true;const up=time+(interval||sat?0:INJURY_TREATMENT-3);downs.set(outgoing.id,up);duelAfter.delete(outgoing.id);duelAfter.delete('touch:'+outgoing.id);states!.begin(outgoing,'injured',up);continue;}
    const source=structuredClone(pick) as Player&{archetype?:string;temperament?:string};
    const gk=outgoing.role==='GK',basePace=gk?MOTION_LEGS_KEEPER_PACE_BASE+source.skills.pace*MOTION_LEGS_KEEPER_PACE_PER:MOTION_LEGS_PACE_BASE+source.skills.pace*MOTION_LEGS_PACE_PER;
    // as an order's substitute: the same role, lane and slot number, so slot-addressed plans pass to him
    const replacement:PracticePlayer={...outgoing,...source,id:`${team}:${source.id}`,role:outgoing.role,lane:outgoing.lane,side:team,number:outgoing.number,
     archetype:source.archetype??'',temperament:source.temperament??'',vx:0,vy:0,basePace,pace:basePace*(MOTION_LEGS_SUB_PACE_FLOOR+MOTION_LEGS_SUB_PACE_SHARE*source.energy/100),
     acceleration:gk?MOTION_LEGS_KEEPER_ACCEL_BASE+source.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc'};
-   players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);gone.add(outgoing.id);
+   players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);blues?.heir(outgoing.id,replacement.id);gone.add(outgoing.id);
    if(options.substitutions==='planned')subCounts[team]++;else madeCounts[team]++;
    for(const [id,target] of [...marks])if(id===outgoing.id||target===outgoing.id)marks.delete(id);
    if(replacement.form)delete replacement.form;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
@@ -1401,8 +1483,10 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   // him gone), since nobody replaces a scorer
   // (cards: a keeper up front) he counts as the keeper he is when the leaves are settled: never the last outfielder
   if(departures&&!lastAttack&&!halfAttack){const up=cardBook?players.filter(q=>keepersUp.has(q.id)):[];for(const k of up)k.role='GK';applyDepartures();for(const k of up)if(players.includes(k)&&!flyHome.has(k.id))k.role=keepersUp.get(k.id)?.role??k.role;if(SPLIT!==null)splitReform();}
+  // (the referee's blue cards) the men back and the men off come before every other change
+  let back:ReadonlySet<string>|null=null;if(blues&&!lastAttack&&!halfAttack&&time>0)back=applyBlues();
   if(inj){if(!lastAttack&&!halfAttack)injured=applyInjuries(interval);else announceInjuries();}
-  if(!lastAttack&&!halfAttack){if(headcount)closeHeadcount();applySubstitutions();applyOrders();applySwitches();if(cardBook)applyCards(kind,team,interval);if(headcount)openHeadcount();}
+  if(!lastAttack&&!halfAttack){if(headcount)closeHeadcount();applySubstitutions();applyOrders();if(back)back=saidBack(back);applySwitches();if(cardBook)applyCards(kind,team,interval);if(headcount)openHeadcount();}
   awareness.clear();coordination=null;
   feintMemory.clear();
   challenge=null;firstTouch=null;recovering.clear();blocks.clear();wrongfoot.clear();dives.clear();controls.clear();noHandsSide=null;noHandsKeeper='';
@@ -1414,8 +1498,10 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   // The engine's own taker is known first: a routine's designated taker too
   // far from the ball (and every thrower) gives way to him.
   const book=coordinated&&liveRestart(kind)?playbooks.find(b=>b.config.side===team):undefined;
-  const candidates=sidePlayers(team).filter(p=>kind==='goalKick'?p.role==='GK':p.role!=='GK');
-  const engineTaker=opening?get(opening.taker):kind==='freeKick'||kind==='indirect'?chooseFreeKickTaker(players,team,spot,f.teams[team].tactics.taker,kind):kind==='penalty'?choosePenaltyTaker(players,team,f.teams[team].tactics.taker):kind==='dropBall'?dropTaker(team,spot,injured?.fresh):candidates.slice().sort((a,b)=>dist(a,spot)-dist(b,spot))[0];
+  let candidates=sidePlayers(team).filter(p=>kind==='goalKick'?p.role==='GK':p.role!=='GK');
+  // (a blue) a man running on from the bench does not take it while a team-mate can
+  if(back?.size){const on=candidates.filter(p=>!back!.has(p.id));if(on.length)candidates=on;}
+  const engineTaker=opening?get(opening.taker):kind==='freeKick'||kind==='indirect'?chooseFreeKickTaker(players,team,spot,f.teams[team].tactics.taker,kind):kind==='penalty'?choosePenaltyTaker(players,team,f.teams[team].tactics.taker):kind==='dropBall'?dropTaker(team,spot,back?.size?new Set([...back,...injured?.fresh??[]]):injured?.fresh):candidates.slice().sort((a,b)=>dist(a,spot)-dist(b,spot))[0];
   let authored=book?.chooseRoutine(time,kind,team,spot,players,laneRisk,!!opening?.force,engineTaker.id)??null;
   let taker=authored?get(authored.taker):engineTaker;
   // (Earthquake) the taker is a man whose half the spot is in and who can stand behind the ball there (splitTaker); a
@@ -1455,6 +1541,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    // that makes changes); an own goal asks nobody: nobody on the scoring side scored it
    // (the man every screen names: the scoring side's shot on target owns the goal, practice-departures.ts creditedScorer)
    if(departures){const who=creditedScorer(events,events.length-1,scorer,last.id,id=>byId.get(id)?.side);if(who)departures.ask(who,scorer,'scored',time);}
+   // (a blue) conceding with fewer men on brings one back at this kick-off
+   if(blues&&sidePlayers(other(scorer)).length<sidePlayers(scorer).length)blues.conceded(other(scorer));
    startRestart('kickoff',other(scorer),{x:(L/2),y:0});
   }else if(exit.endLine){
    // (walls) the net stopped a ball that could not score (an indirect free kick, a throw, a dropped ball, untouched): a
@@ -1693,6 +1781,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   if(inj)announceInjuries();
   if(cardBook)cardEvents();
   if(states)stateEvents();
+  if(blues&&!lastAttack)bluesUp();
   // Half-time (practice-match.ts halfTimeAt): at the midpoint, unless a side is in an attack, which plays out as at
   // full time (matches only); then the whistle. The interval itself takes no match time: the last first-half frame,
   // then a cut to the second half's kickoff, everyone on his spot (the walk off and back out is the watch screens'
@@ -1701,13 +1790,15 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    if(tick===halfTick&&options.lastAttack&&attackAtFullTime(lastView()))halfAttack={side,shot:false};
    if(halfAttack&&ball.mode==='shot')halfAttack.shot=true;
    if(!halfAttack||tick>halfTick+1&&lastAttackOver(lastView(),halfAttack.side,halfAttack.shot)||tick>halfTick+Math.round(LAST_ATTACK_MAX/STEP)){
-    halfAttack=null;halfDone=true;
+    halfAttack=null;halfDone=true;halfAt=time;
     frame();half=2;cut=true;reserves.clear();downs.clear();for(const p of players){p.vx=0;p.vy=0;}
     say('half','Pauză. Echipele își trag sufletul, schimbă porțile și pregătesc repriza a doua.');
     // The changes are decided at the whistle (a "when he tires" order reads his energy before the rest); then the rest, for the men who played the first half.
-    const played=new Set(players.map(p=>p.id));
+    const played=new Set(players.map(p=>p.id));if(blues)for(const p of blues.awayMen())played.add(p.id);
     startRestart('kickoff',other(f.kickoff),{x:(L/2),y:0},undefined,true);
     for(const p of players){const spot=restart?.positions[p.id];if(spot){p.x=spot.x;p.y=spot.y;}p.angle=Math.atan2(-p.y,L/2-p.x);if(played.has(p.id))p.energy=halfEnergy(p.energy);}
+    // (a blue) a man still off, or off from this kick-off, had the break too
+    if(blues)for(const p of blues.awayMen())if(played.has(p.id))p.energy=halfEnergy(p.energy);
     frame();
    }
   }
@@ -1766,7 +1857,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      return v;
     };
     coordination=coordinateFootball(players,ball,side,[tacticsFor(0),tacticsFor(1)],laneRisk,
-     {time,recoveredAt:transitionAt,lastPass:completedPass,passContinuation,lineFor:observedLine,releaseCue:releaseCue(),intended,passer:releaseBy,sight,keeperCall:keeperCall(),passCue:passCue(),...(departures?{shortHold:true}:{}),
+     {time,recoveredAt:transitionAt,lastPass:completedPass,passContinuation,lineFor:observedLine,releaseCue:releaseCue(),intended,passer:releaseBy,sight,keeperCall:keeperCall(),passCue:passCue(),...(departures||blues?.awayMen().length?{shortHold:true}:{}),
       responsibilities:preview=>{
        let proposed=playbook?.apply(time,players,ball,preview,null,unavailable)??null;
        if(coaching)proposed=coaching.apply(time,players,ball,preview,proposed,unavailable,laneRisk);
@@ -2340,9 +2431,10 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     const tackler=(met:boolean)=>lunged(d,{reach:touch.reach,closing:touch.closingSpeed,followThrough:touch.followThrough,met,hit},balanceDraw());
     const note=(victim:Balance|null,own:Balance)=>Object.assign(events.at(-1)!,{balance:{hit:Math.round(hit*100)/100,victim:victim&&{challenge:Math.round(victim.challenge*100)/100,touch:Math.round(victim.touch*100)/100,down:Math.round(victim.down*100)/100},tackler:{challenge:Math.round(own.challenge*100)/100,down:Math.round(own.down*100)/100}}});
     if(foul&&!playedOn){stats[d.side].fouls++;const type=foulRestartFor(p.side,touch.spot);say('foul',type==='penalty'?`${d.name} îl agață pe ${p.name}, în careu. Penalty!`:`${d.name} îl agață pe ${p.name}. Fluier — mingea rămâne la ${f.teams[p.side].name}.`,d,p);Object.assign(events.at(-1)!,{challengeContact:touch});
-     if(bookings)bookings.foul(foulFacts({time,kind:'tackle',penalty:type==='penalty',speed:touch.closingSpeed},d,p,players));
+     const booked=bookings?.foul(foulFacts({time,kind:'tackle',penalty:type==='penalty',speed:touch.closingSpeed},d,p,players));
      const victim=struck(p,hit,hit>0?balanceDraw():1),own=tackler(true);note(victim,own);if(victim.down)events.at(-1)!.text+=` ${p.name} rămâne jos.`;
      if(inj)inj.contact(p,victim,d,time,true);
+     bookedFoul(booked,d,p);
      startRestart(type,p.side,touch.spot);unbalance(p,victim,d.id);unbalance(d,own,p.id);}
     else if(playedOn||reachable&&!screened&&time>=(wrongfoot.get(d.id)?.until??0)&&execution()<duelChance(p,d,sidePlayers(d.side).filter(q=>q.id!==d.id&&dist(q,p)<6).length)){
      stats[d.side].tacklesWon++;
@@ -2550,8 +2642,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      if(contest&&duel&&duel.outcome==='foul'){
       const fouler=duel.fouler!,victim=duel.winner,spot={x:ball.x,y:ball.y},type=foulRestartFor(victim.side,spot);stats[fouler.side].fouls++;
       say('foul',type==='penalty'?`${fouler.name} sare prin spatele lui ${victim.name} în duelul aerian, în careu. Penalty!`:`${fouler.name} sare prin spatele lui ${victim.name} în duelul aerian. Fault.`,fouler,victim);
-      if(bookings)bookings.foul(foulFacts({time,kind:'air',penalty:type==='penalty'},fouler,victim,players));
-      noteDuel('foul');if(inj)inj.contact(victim,{hit:0,down:0},fouler,time,true);startRestart(type,victim.side,spot);
+      const booked=bookings?.foul(foulFacts({time,kind:'air',penalty:type==='penalty'},fouler,victim,players));
+      noteDuel('foul');if(inj)inj.contact(victim,{hit:0,down:0},fouler,time,true);bookedFoul(booked,fouler,victim);startRestart(type,victim.side,spot);
      }else if(contest&&duel&&(duel.winner!==p||duel.outcome==='knock')||hit.challenge){
       // the winner of the contest, or a defender who attacked the ball and got to it with nobody on him
       const w:AirMan=contest&&duel?(duel.winner===p?contest.toucher:contest.challenger):{p,body:{x:old.get(p.id)!.x+(p.x-old.get(p.id)!.x)*hit.t,y:old.get(p.id)!.y+(p.y-old.get(p.id)!.y)*hit.t},velocity:{x:p.vx,y:p.vy},first:true};
@@ -2676,8 +2768,9 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
        if(duel.outcome==='foul'){
         stats[duelist.side].fouls++;const spot={x:body.x,y:body.y},type=foulRestartFor(p.side,spot);
         say('foul',type==='penalty'?`${duelist.name} intră prin ${p.name} la preluare, în careu. Penalty!`:`${duelist.name} intră prin ${p.name} la preluare. Fluier — mingea rămâne la ${f.teams[p.side].name}.`,duelist,p);
-        if(bookings)bookings.foul(foulFacts({time,kind:'reception',penalty:type==='penalty',speed:duel.closing},duelist,p,players));
+        const booked=bookings?.foul(foulFacts({time,kind:'reception',penalty:type==='penalty',speed:duel.closing},duelist,p,players));
         if(inj)inj.contact(p,{hit:0,down:0},duelist,time,true);
+        bookedFoul(booked,duelist,p);
         startRestart(type,p.side,spot);
        }else{
         // his foot gets there first: on it (it stays with him) or poked away from the receiver
@@ -2772,7 +2865,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  if(glassSaid.length)sayGlass();
  if(inj)announceInjuries();
  say('end',`Fluier final. ${span(duration)}, destule povești pentru marginea terenului.`);frame();
- return {version:PRACTICE_VERSION,seed:f.seed,duration,...(lastAttack||kickTick!==null?{played:time}:{}),teams:[f.teams[0].name,f.teams[1].name],players:roster,frames,events,choices,stats,score,controlContacts:record?controlContacts:undefined,...(record?{receptionDuels}:{}),...(record&&aerialDuels.length?{aerialDuels}:{}),...(record&&airChallenges.length?{aerialChallenges:airChallenges}:{}),...(playbooks.length?{playbookSelections:playbooks.flatMap(b=>b.selections.map(sel=>({...sel,side:b.config.side}))),...(playbooks.some(b=>b.standing.notes.length)?{standingNotes:playbooks.flatMap(b=>b.standing.notes)}:{})}:{}),...(coaching?{coachingNotes:coaching.notes}:{}),...(orders.length?{substitutionNotes:orderNotes}:{}),...(switches.length?{switchNotes}:{}),...(surges.length?{surges}:{}),...(inj?{injuries:inj.records}:{}),...(bookings?{bookings:bookings.records}:{}),...(states?.records.length?{states:states.records}:{}),...(cardBook?{cards:cardBook.records}:{}),...(headcount?{headcount:headcount.records}:{}),...(mode?{mode:mode==='jar'?{kind:'jar' as const,rebounds,at:glassAt}:{kind:'survival' as const,departures:departures!.records}}:{})};
+ return {version:PRACTICE_VERSION,seed:f.seed,duration,...(lastAttack||kickTick!==null?{played:time}:{}),teams:[f.teams[0].name,f.teams[1].name],players:roster,frames,events,choices,stats,score,controlContacts:record?controlContacts:undefined,...(record?{receptionDuels}:{}),...(record&&aerialDuels.length?{aerialDuels}:{}),...(record&&airChallenges.length?{aerialChallenges:airChallenges}:{}),...(playbooks.length?{playbookSelections:playbooks.flatMap(b=>b.selections.map(sel=>({...sel,side:b.config.side}))),...(playbooks.some(b=>b.standing.notes.length)?{standingNotes:playbooks.flatMap(b=>b.standing.notes)}:{})}:{}),...(coaching?{coachingNotes:coaching.notes}:{}),...(orders.length?{substitutionNotes:orderNotes}:{}),...(switches.length?{switchNotes}:{}),...(surges.length?{surges}:{}),...(inj?{injuries:inj.records}:{}),...(bookings?{bookings:bookings.records,blues:blues!.records}:{}),...(states?.records.length?{states:states.records}:{}),...(cardBook?{cards:cardBook.records}:{}),...(headcount?{headcount:headcount.records}:{}),...(mode?{mode:mode==='jar'?{kind:'jar' as const,rebounds,at:glassAt}:{kind:'survival' as const,departures:departures!.records}}:{})};
 }
 export function samplePractice(r:PracticeResult,t:number):PracticeFrame{
  const time=clamp(t,0,r.played??r.duration);let lo=0,hi=r.frames.length-1;
