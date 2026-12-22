@@ -38,8 +38,11 @@ const NATURAL={
  'not-over#survival':[['survival','survival-19',0],['survival','survival-19',1],['survival','survival-7',0],['survival','survival-7',1],['survival','survival-23',0],['survival','survival-23',1]],
 };
 /** The engine builder's demo replays as index.json records them (engine seconds; moments [t, kind]); the four tuned cards' as
- *  regenerated on the tuned engine (cards-engine 31abebd28). */
-const DEMO=[{power:'ten-out-of-ten',mode:'plain',seed:19,fired:451.9,until:null,played:907.6,score:[9,1],moments:[]},
+ *  regenerated on the tuned engine (cards-engine 31abebd28). (Review fixes, 22 Dec: M-9 whistles a carded match where nothing
+ *  fires at full time on the same tick as without the card, one tick (1/60 s) earlier than before. Of these, only Ten Out of
+ *  Ten's whistle changes at 0.1 s: 907.55 -> 907.533, so 907.6 -> 907.5; lab run 50993110924. The engine builder's files and
+ *  index.json keep the old whistle.) */
+const DEMO=[{power:'ten-out-of-ten',mode:'plain',seed:19,fired:451.9,until:null,played:907.5,score:[9,1],moments:[]},
  {power:'the-man-he-will-be',mode:'jar',seed:19,fired:452.5,until:578.1,played:911,score:[4,4],moments:[]},
  {power:'phantom-penalty',mode:'survival',seed:7,fired:489,until:489,played:907.1,score:[1,1],moments:[[489,'phantom']]},
  {power:'no-whistle',mode:'plain',seed:23,fired:451.7,until:571.7,played:907.3,score:[2,0],moments:[[484,'shaken'],[507.7,'shaken'],[516.5,'shaken'],[540.3,'shaken'],[545.6,'shaken'],[563.2,'shaken'],[563.2,'play-on']]},
