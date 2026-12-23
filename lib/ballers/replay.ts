@@ -159,14 +159,24 @@ export interface ReplayEvent {t:number;k:string;x:string;a?:number;g?:number;s?:
  /** (cards in friendlies, from 22 Dec) a card comes into play or its window closes (k 'card'). */ cd?:ReplayCardMark;
  /** (cards in friendlies) one visible thing a card does (k 'cardMoment'). */ cm?:ReplayCardMoment;
  /** (the referee's cards, from 22 Dec) k 'booking'. */ bo?:ReplayBooking;
- /** (the referee's cards) k 'blue'. */ bl?:ReplayBlue}
+ /** (the referee's cards) k 'blue'. */ bl?:ReplayBlue;
+ /** (the penalty shootout) k 'penaltyUp' and 'penaltyKick'. */ pk?:ReplayPenalty}
+/** (the penalty shootout, from 23 Dec; deliverables/ballers-penalty-shootout/CONTRACT.md) its events, only ever in its own
+ * chunks: `shootout` (it starts; s = who kicks first), `penaltyUp` (a = the man who sets off from halfway, s his side, g the
+ * keeper: w the side that has won if it goes in, l the side that has won if it doesn't), `penaltyKick` (the kick is over: r how)
+ * and `shootoutEnd` (s = who won). */
+export interface ReplayPenalty {w?:0|1;l?:0|1;r?:'goal'|'saved'|'post'|'bar'|'wide'|'over'}
 /** `end` (the last chunk only, from the half-time build): when the whistle really went (`played`, s) and the clock's full
  * time (`fullTime`, s: the second half's kick + a full half, or the match length), present when either differs from the
  * match length. It used to be in the header, which is readable from kickoff, so it told a viewer at kickoff how long
  * the last attack (and the first half's overrun) would run; it now arrives with the chunk that holds them. */
 export interface ReplayChunk {v:typeof REPLAY_VERSION;i:number;t0:number;t1:number;f:ReplayFrame[];e:ReplayEvent[];end?:{played:number;fullTime:number};
  /** (cards in friendlies, the last chunk only) each card as it went. Absent from every other replay. */ cards?:ReplayCardRecord[];
- /** (the referee's cards, the last chunk only) every blue as it went; [] when nobody got one. Absent without bookings. */ blues?:ReplayBlueRecord[]}
+ /** (the referee's cards, the last chunk only) every blue as it went; [] when nobody got one. Absent without bookings. */ blues?:ReplayBlueRecord[];
+ /** (the penalty shootout) more follows this chunk: on the match's last chunk a shootout does, on a shootout's chunk another one.
+  * A shootout's chunks are the ones past the header's count (index `chunks` and on), each CHUNK_SECONDS long from the whistle.
+  * The header says nothing about them, so nothing tells early that there will be one, or how long it runs. Absent from every
+  * other replay, so the version stays 2. */ more?:1}
 
 /** An idea the engine selected during the match (owner-only names live elsewhere). */
 export interface ReplayIdea {seq:number;side:0|1;t:number;endedAt:number|null;status:string;endReason:string|null;
@@ -183,6 +193,7 @@ export interface CompactMatch {header:ReplayHeader;chunks:ReplayChunk[];score:[n
  substitutionNotes?:{side:0|1;notes:unknown[]}[];
  /** Owner-only, like the substitution notes: the engine's switchNotes (made or waiting, and when). Present only when a side carried a switch. */
  switchNotes?:{order:string;side:0|1;status:'made'|'waiting'|'skipped';time?:number;detail?:string}[];
+ /** (the penalty shootout) who won it and the kicks scored: present only when there was one. The match's `score` stays level. */ shootout?:{winner:0|1;score:[number,number]};
  /** Each side's style tallies (lib/ballers/style-moments.ts): present only when a side is Short or a moment happened.
   * They ride into the stored result's stats (simulation.ts submission). */
  styles?:[StyleTally,StyleTally]}
@@ -194,16 +205,29 @@ export const ms=(seconds:number)=>Math.round(seconds*1000);
 // ---------- reading ----------
 export interface Pose {x:number;y:number;a:number}
 /** A replay the viewer can seek: every chunk loaded so far, frames in order. */
-export interface Timeline {header:ReplayHeader;frames:ReplayFrame[];events:ReplayEvent[]}
+export interface Timeline {header:ReplayHeader;frames:ReplayFrame[];events:ReplayEvent[];
+ /** (the penalty shootout) what follows the whistle, apart from the match: no goal, statistic, chance or minute of it is in
+  * `frames` and `events`. Absent when the match has none (or its last chunk isn't held yet). */ shootout?:ShootoutTimeline}
+/** The shootout as far as it is held: from the whistle (ms) to its end, or to the last frame held while more is to come (`open`). */
+export interface ShootoutTimeline {from:number;to:number;open:boolean;frames:ReplayFrame[];events:ReplayEvent[]}
+/** When the picture ends (s): the whistle, or a shootout's end; Infinity while a shootout's last chunk isn't held. */
+export const playedTo=(tl:Timeline)=>!tl.shootout?tl.header.duration:tl.shootout.open?Infinity:tl.shootout.to/1000;
+/** The last second held in memory (ms). */
+export const heldTo=(tl:Timeline)=>tl.shootout?.frames.length?tl.shootout.to:tl.frames.at(-1)?.t??0;
 export function timeline(header:ReplayHeader,chunks:ReplayChunk[]):Timeline{
- const sorted=[...chunks].sort((a,b)=>a.i-b.i);
+ const all=[...chunks].sort((a,b)=>a.i-b.i),sorted=all.filter(c=>c.i<header.chunks);
  // The last chunk's `end` (half-time build): once held, the header reads as replays always did (duration = the whistle,
  // fullTime = the clock's full time) plus the match length; until then it is the match length only (nothing early).
  const end=sorted.find(c=>c.i===header.chunks-1)?.end;
  const h0=end?{...header,duration:end.played,fullTime:end.fullTime,length:header.duration}:header;
  // (cards in friendlies) each card as it went, from the last chunk that carries them; none (every other replay): as before
  const rec=sorted.find(c=>c.cards)?.cards,h=rec?{...h0,records:rec}:h0;
- return {header:h,frames:sorted.flatMap(c=>c.f),events:sorted.flatMap(c=>c.e)};
+ const tl:Timeline={header:h,frames:sorted.flatMap(c=>c.f),events:sorted.flatMap(c=>c.e)};
+ const last=sorted.find(c=>c.i===header.chunks-1);if(!last?.more)return tl;
+ // (the penalty shootout) its chunks in a row from the first (a gap stops there: nothing is shown past what isn't held)
+ const from=ms(h.duration),pens:ReplayChunk[]=[];for(const c of all)if(c.i===header.chunks+pens.length)pens.push(c);
+ const frames=pens.flatMap(c=>c.f);
+ return {...tl,shootout:{from,to:frames.at(-1)?.t??from,open:!pens.length||!!pens.at(-1)!.more,frames,events:pens.flatMap(c=>c.e)}};
 }
 /** Index of the last frame at or before t (ms); -1 before the first. */
 export function frameAt(frames:ReplayFrame[],t:number){
