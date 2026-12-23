@@ -61,7 +61,10 @@ export interface FrozenInput {v:1;match:string;seed:number;kickoff:0|1;duration:
   *  other input, which therefore computes exactly as before. */ cards?:FrozenCard[];
  /** (the referee's cards, 22 Dec; deliverables/ballers-referee-cards/CONTRACT.md) the engine's `bookings` key, passed through:
   *  yellow cards, and two minutes off for the second. Plain matches only. Nothing freezes it yet; absent from every input,
-  *  which therefore computes exactly as before. */ bookings?:{v:1}}
+  *  which therefore computes exactly as before. */ bookings?:{v:1};
+ /** (the penalty shootout, 23 Dec; deliverables/ballers-penalty-shootout/CONTRACT.md) the engine's `shootout` key: a match level
+  *  at full time goes to penalties. Plain matches only. `order`: each side's takers by squad id, first first (null: the usual).
+  *  Nothing freezes it yet; absent from every input, which therefore computes exactly as before. */ shootout?:{v:1;order?:[string[]|null,string[]|null]}}
 export type {FrozenCard};
 
 export function engineTeam(side:FrozenSide):Team{
@@ -171,6 +174,8 @@ export function validateInput(value:unknown):FrozenInput{
  if(v.sight!==undefined&&(v.mode!=='jar'||!v.sight||typeof v.sight!=='object'||![v.sight.from,v.sight.to].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=12)||v.sight.from>=v.sight.to))throw Error('invalid_input');
  if(v.glass!==undefined&&(v.mode!=='jar'||!v.glass||typeof v.glass!=='object'||![v.glass.keep,v.glass.slide].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=.3&&n<=1)))throw Error('invalid_input');
  if(v.bookings!==undefined&&(!v.bookings||typeof v.bookings!=='object'||v.bookings.v!==1||Object.keys(v.bookings).length!==1||v.mode!==undefined||!!v.cards?.length))throw Error('invalid_input');
+ // (the penalty shootout) the engine checks the order itself
+ if(v.shootout!==undefined&&(!v.shootout||typeof v.shootout!=='object'||v.shootout.v!==1||Object.keys(v.shootout).some(k=>k!=='v'&&k!=='order')||v.mode!==undefined||!!v.cards?.length))throw Error('invalid_input');
  // (cards) at most one a side, each a card this build knows, ids distinct; `age` (The Man He'll Be's side's squad, squad id ->
  // years) only on a card that reads it, at most 30 men (lib/ballers/friendlies/cards.ts frozenCards). (Review I-1) An age for a
  // man no longer in his side (a same-night league injury's carry took him out after the freeze) is dropped, never refused.
@@ -208,7 +213,7 @@ export function computeMatch(input:FrozenInput,progress?:(t:number)=>void,o:Comp
  // No switch = the key is omitted: the engine input is byte-identical to before the plan switch.
  const sw=sideSwitches(input,teams);
  // Showcase only: the opt-in injury key; absent (every league input) = the engine input is byte-identical.
- const run=runMatch({fixture:{teams,seed:input.seed,kickoff:input.kickoff},durationSeconds:input.duration,policy:'coordinated',substitutions:'none',record:true,...(playbooks.length?{playbooks}:{}),...(subs.orders.length?{substitutionOrders:subs.orders}:{}),...(sw.switches.length?{tacticsSwitches:sw.switches}:{}),...(input.injuries?{injuries:input.injuries}:{}),...(input.bookings?{bookings:{v:1}}:{}),...(mode?{mode}:{}),...(mode==='jar'&&input.glass?{glass:{keep:input.glass.keep,slide:input.glass.slide}}:{}),...(mode==='jar'&&input.sight?{sight:{from:input.sight.from,to:input.sight.to}}:{}),
+ const run=runMatch({fixture:{teams,seed:input.seed,kickoff:input.kickoff},durationSeconds:input.duration,policy:'coordinated',substitutions:'none',record:true,...(playbooks.length?{playbooks}:{}),...(subs.orders.length?{substitutionOrders:subs.orders}:{}),...(sw.switches.length?{tacticsSwitches:sw.switches}:{}),...(input.injuries?{injuries:input.injuries}:{}),...(input.bookings?{bookings:{v:1}}:{}),...(input.shootout?{shootout:input.shootout}:{}),...(mode?{mode}:{}),...(mode==='jar'&&input.glass?{glass:{keep:input.glass.keep,slide:input.glass.slide}}:{}),...(mode==='jar'&&input.sight?{sight:{from:input.sight.from,to:input.sight.to}}:{}),
   // (cards in friendlies) the engine's `cards` key as frozen: [{id, side, power, age?}] (`age`: The Man He'll Be's side's squad,
   // squad id -> years); no cards = the key is omitted, the engine input byte-identical. The engine reads each power's printed
   // rule from its POWERS catalogue (football-engine practice-cards.ts)
@@ -329,8 +334,15 @@ export interface EngineResult {duration:number;played?:number;players:{id:string
  mode?:{kind:'jar';rebounds:number;at:number[]}|{kind:'survival';departures:{player:string;side:0|1;status:string;at?:number;why?:string}[]};
  /** (cards in friendlies) present exactly when the input carried cards: each as it went (practice-cards.ts CardRecord, s). */
  cards?:{id:string;side:0|1;power:string;status:'waiting'|'fired';from?:number;until?:number;times?:number[]}[];
+ /** (the penalty shootout) present when the input carried the key and the match ended level (practice-shootout.ts ShootoutResult, s). */
+ shootout?:EngineShootout;
  /** (the referee's cards) present exactly when the input carried bookings: every blue as it went (practice-blue.ts BlueRecord, s). */
  blues?:{id:string;side:0|1;player:string;given:number;serves?:string;left?:number;up?:number;back?:number;how?:'time'|'goal';in?:string}[]}
+/** The engine's shootout as `compact` reads it (football-engine practice-shootout.ts ShootoutResult). */
+export interface EngineShootout {first:0|1;winner:0|1;score:[number,number];decided:number;to:number;
+ kicks:{side:0|1;taker:string;keeper:string;from:number;end:number;result:NonNullable<ReplayEvent['pk']>['r'];stake?:{in?:0|1;out?:0|1}}[];
+ events:{time:number;kind:string;text:string}[];
+ frames:{time:number;cut?:true;lineup:number[];players:{x:number;y:number;angle:number}[];ball:{x:number;y:number;z:number};owner:string|null;side:0|1}[]}
 
 export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):CompactMatch{
  // Engine roster ids are `${side}:${playerId}`. Replay indices: 0-9 the
@@ -481,6 +493,9 @@ export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):Co
   ...(records&&i===bounds.length-1?{cards:records}:{}),...(blues&&i===bounds.length-1?{blues}:{})}));
  frames.forEach((f,n)=>chunks[chunkOf(f.t,halfMs===null||(cutAt<0?f.t<halfMs:n<cutAt))].f.push(f));
  events.forEach(e=>chunks[chunkOf(e.t,halfMs===null||e.t<halfMs||e.t===halfMs&&e.k==='half')].e.push(e));
+ // (the penalty shootout) its own chunks after the match's: none without one
+ const pens=r.shootout?shootoutChunks(r.shootout,r.score,header.chunks,played,idx,i=>idx(r.players[i]?.id)):null;
+ if(pens)chunks[chunks.length-1].more=1;
  // (the live report) one energy reading per man on the pitch at the end of each match minute: the last frame of each chunk
  if(source)stampReadings(chunks,f=>source.get(f)?.players);
  // A set-piece routine chosen at a stoppage that was never kicked (full time
@@ -489,7 +504,24 @@ export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):Co
   status:sel.status,endReason:sel.endReason??null,progress:playbookProgress(sel as never),planId:sel.planId,name:sel.name,
   detail:ideaDetail(sel,idx,sel.planId===null?null:classifyIdeaRun(sel as never,lessonOf(input,sel))??'broke')}]);
  // The switch's note (owner-facing, like the substitution notes): present only when a side carried one.
- return {header,chunks,score:[r.score[0],r.score[1]],stats:r.stats,ideas,substitutionNotes:subNotes(input,r.substitutionNotes),...(r.switchNotes?{switchNotes:r.switchNotes}:{}),...(tallies?{styles:tallies}:{})};
+ return {header,chunks:pens?[...chunks,...pens]:chunks,...(pens?{shootout:{winner:r.shootout!.winner,score:[r.shootout!.score[0],r.shootout!.score[1]] as [number,number]}}:{}),score:[r.score[0],r.score[1]],stats:r.stats,ideas,substitutionNotes:subNotes(input,r.substitutionNotes),...(r.switchNotes?{switchNotes:r.switchNotes}:{}),...(tallies?{styles:tallies}:{})};
+}
+
+/** The shootout's chunks (lib/ballers/replay.ts ReplayPenalty): CHUNK_SECONDS each from the whistle, indexed on from the
+ * match's. The score of every frame is the match's own: a shootout's kicks are no goals. */
+export function shootoutChunks(s:EngineShootout,score:[number,number],first:number,played:number,idx:(id:string|undefined)=>number,who:(roster:number)=>number):ReplayChunk[]{
+ const t0=ms(played),to=ms(s.to),size=CHUNK_SECONDS*1000,n=Math.max(1,Math.ceil((to-t0)/size));
+ const chunks:ReplayChunk[]=Array.from({length:n},(_,j)=>({v:REPLAY_VERSION,i:first+j,t0:t0+j*size,t1:Math.min(to,t0+(j+1)*size),f:[],e:[],...(j<n-1?{more:1 as const}:{})}));
+ const at=(t:number)=>chunks[Math.max(0,Math.min(n-1,Math.floor((t-t0)/size)))];
+ for(const f of s.frames)at(ms(f.time)).f.push({t:ms(f.time),p:f.players.map(p=>[cm(p.x),cm(p.y),mrad(p.angle)]),b:[cm(f.ball.x),cm(f.ball.y),cm(f.ball.z)],
+  o:f.owner?idx(f.owner):-1,ps:f.side,s:[score[0],score[1]],...(f.cut?{c:1 as const}:{}),l:f.lineup.map(who)});
+ const said=(kind:string,n=0)=>s.events.filter(e=>e.kind===kind)[n]?.text??'';
+ const events:ReplayEvent[]=[{t:t0,k:'shootout',x:said('start'),s:s.first},
+  ...s.kicks.flatMap((k,i):ReplayEvent[]=>[{t:ms(k.from),k:'penaltyUp',x:'',a:idx(k.taker),g:idx(k.keeper),s:k.side,...(k.stake?{pk:{...(k.stake.in!==undefined?{w:k.stake.in}:{}),...(k.stake.out!==undefined?{l:k.stake.out}:{})}}:{})},
+   {t:ms(k.end),k:'penaltyKick',x:said('kick',i),a:idx(k.taker),g:idx(k.keeper),s:k.side,pk:{r:k.result}}]),
+  {t:ms(s.decided),k:'shootoutEnd',x:said('end'),s:s.winner}];
+ for(const e of events)at(e.t).e.push(e);
+ return chunks;
 }
 
 /** The lesson a selection ran (job kinds and drawn spaces are the frozen
