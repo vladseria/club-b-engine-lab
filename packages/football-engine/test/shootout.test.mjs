@@ -97,6 +97,32 @@ test('who takes part: not a man off for a blue with time left, not a hurt man; a
  assert.equal(shootoutMen({...r,blues:[{id:'b0',side:0,player:players[3].id,given:800,left:801}]}).length,9,'time left: he stays off');
  const late=shootoutMen({...r,blues:[{id:'b0',side:0,player:players[2].id,given:899}]});assert.ok(late.find(m=>m.id===players[2].id).out,'a blue in the last attack: no kick');
 });
+test('who takes part: a hurt man takes no kick whenever he was hurt, and is hurt once; the man who came on for one kicks',()=>{
+ const players=men(),pose=p=>({x:p.x,y:p.y,vx:0,vy:0,angle:0,energy:61,duty:'hold'}),r={players,frames:[{lineup:players.map((_,i)=>i),players:players.map(pose)}]},hit={side:0,cause:'tackle',hard:true,energy:60,matches:2};
+ const man=(o,i=2)=>shootoutMen({...r,...o}).find(m=>m.id===players[i].id),state=[{player:players[2].id,side:0,id:'injured',from:880}];
+ const as=man({states:state});assert.ok(as.out&&as.form.strike<1&&as.skills.finishing<players[2].skills.finishing);
+ const {out:_,...whole}=man({});assert.equal(whole.form,undefined);
+ for(const [name,o] of Object.entries({
+  'hurt in the last attack':{injuries:[{...hit,time:905,player:players[2].id}],states:[]},
+  'waiting for the stoppage at the whistle':{injuries:[{...hit,time:860,player:players[2].id}]},
+  'no change left, the whistle before he is up':{injuries:[{...hit,time:890,player:players[2].id,playedOn:true}],states:[]},
+  'playing on hurt':{injuries:[{...hit,time:870,player:players[2].id,playedOn:true}],states:state},
+ }))assert.deepEqual(man(o),as,name);
+ const keeper=players.findIndex(p=>p.side===0&&p.role==='GK'),k=man({injuries:[{...hit,time:905,player:players[keeper].id}]},keeper);
+ assert.ok(k.out&&k.form.reach<1&&k.skills.keeping<players[keeper].skills.keeping,'a hurt keeper is there, as hurt as any man');
+ // he went off: the roster keeps him, the pitch has the man who came on for him
+ const sub={...players[2],id:'0:sub',index:10},roster=[...players,sub],on=players.map((_,i)=>i===2?10:i);
+ const got=shootoutMen({players:roster,frames:[{lineup:on,players:on.map(i=>pose(roster[i]))}],injuries:[{...hit,time:500,player:players[2].id,off:510,replacement:'0:sub'}]});
+ assert.equal(got.length,10);assert.ok(!got.some(m=>m.id===players[2].id));const came=got.find(m=>m.id==='0:sub');assert.ok(!came.out&&!came.form);assert.deepEqual(came.skills,players[2].skills);
+});
+test('who takes part: for a keeper booked too late, the outfielder who would have gone off for him',()=>{
+ const players=men(),pose=p=>({x:p.x,y:p.y,vx:0,vy:0,angle:0,energy:61,duty:'hold'}),r={players,frames:[{lineup:players.map((_,i)=>i),players:players.map(pose)}]};
+ const keeper=players.find(p=>p.side===0&&p.role==='GK'),front=players.find(p=>p.side===0&&p.role==='ST')??assert.fail('a striker'),out=blues=>shootoutMen({...r,blues}).filter(m=>m.out).map(m=>m.id);
+ const blue=(id,player,o={})=>({id,side:0,player,given:899,...o});
+ assert.deepEqual(out([blue('b0',keeper.id)]),[front.id]);
+ const both=out([blue('b0',front.id),blue('b1',keeper.id)]);assert.equal(both.length,2);assert.ok(both.includes(front.id)&&!both.includes(keeper.id),'the next man serves it');
+ assert.deepEqual(out([blue('b0',keeper.id,{given:600,left:601,serves:front.id,up:721,back:730,how:'time'})]),[],'served in the match');
+});
 test('both sides have as many takers: the one with more leaves out its last; the rules hold with fewer, and nobody skipped kicks',()=>{
  const none=()=>({}),full=men(),mine=full.filter(m=>m.side===0),theirs=shootoutOrder(full,1);
  assert.deepEqual(shootoutTakers(full,none).map(o=>o.length),[5,5]);

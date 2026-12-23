@@ -3,7 +3,8 @@
 //   --seeds a-b            each match with these seeds (results/played.jsonl, results/watch/<arm>.run.json.gz)
 //   --arms FDD-NEO-123,... only these (a match and its seed, as results/played.jsonl names them)
 //   --cup a-b              the Cup's last night (cup-input.json, frozen by verificare/showcase-night.mjs CUP=freeze) with these seeds;
-//                          only its score and its kicks are kept (results/cup.jsonl): which seed ends level
+//                          only its score and its kicks are kept (results/cup.jsonl): which seed ends level.
+//                          --whole: the match itself too, as the server computes it (results/cup-whole.jsonl)
 //   --parity --revs base=<rev>   one seed a match, three ways: the base revision, this one, this one with the key: the match must
 //                          be the same to the last byte in all three (results/parity.jsonl; a difference ends the run in error)
 import {build} from 'esbuild';
@@ -17,7 +18,7 @@ import {shardTasks} from '../_ci/shard.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url)),repo=path.resolve(here,'../../../..'),out=path.join(here,'results'),ROW='packages/football-engine/evidence/2026-12-21-modes-demo/row.ts';
 const arg=k=>{const i=process.argv.indexOf('--'+k);return i>0?process.argv[i+1]:null;};
 const games=JSON.parse(readFileSync(path.join(here,'../2026-12-22-penalties/watch/inputs.json'),'utf8'));mkdirSync(path.join(out,'watch'),{recursive:true});
-const load=async(root,name)=>{const file=path.join(out,`.bundle.${name}.mjs`);await build({entryPoints:[path.join(root,ROW)],bundle:true,format:'esm',platform:'node',target:'node22',outfile:file,logLevel:'warning',nodePaths:[path.join(repo,'node_modules')]});return import(pathToFileURL(file).href);};
+const load=async(root,name,entry=ROW)=>{const file=path.join(out,`.bundle.${name}.mjs`);await build({entryPoints:[path.join(root,entry)],bundle:true,format:'esm',platform:'node',target:'node22',outfile:file,logLevel:'warning',nodePaths:[path.join(repo,'node_modules')]});return import(pathToFileURL(file).href);};
 const seedOf=(i,k)=>(Math.imul(i+1,2654435761)^Math.imul(k+1,1597334677))>>>0,mod=await load(repo,'here');
 const play=(m,t,shootout)=>m.play({arm:`${t.name}-${t.seed}`,mode:'plain',seed:t.seed,input:{...t.input,seed:t.seed,...(shootout?{shootout:{v:1}}:{})}});
 if(process.argv.includes('--parity')){
@@ -33,10 +34,11 @@ if(process.argv.includes('--parity')){
  process.exit(bad?1:0);
 }
 if(arg('cup')){
- const base=JSON.parse(readFileSync(path.join(here,'cup-input.json'),'utf8')),[a,b]=arg('cup').split('-').map(Number);
+ const base=JSON.parse(readFileSync(path.join(here,'cup-input.json'),'utf8')),[a,b]=arg('cup').split('-').map(Number),whole=process.argv.includes('--whole')?await load(repo,'compute','lib/ballers/compute.ts'):null;
  for(const {seed} of shardTasks(Array.from({length:b-a+1},(_,i)=>({seed:a+i})))){
   // what the freeze derives from the seed: who kicks off, and the injuries' salt (private.ballers_showcase_injury_key)
   const input={...base,seed,kickoff:seed%2,injuries:{...base.injuries,salt:Number(BigInt(seed)*2654435761n%4294967296n)}};
+  if(whole){const computed=whole.computeMatch(whole.validateInput(input));appendFileSync(path.join(out,'cup-whole.jsonl'),JSON.stringify({seed,input,computed})+'\n');console.log(seed,computed.compact.score,JSON.stringify(computed.compact.shootout));continue;}
   const {row,run}=mod.play({arm:`cup-${seed}`,mode:'plain',seed,input}),ev=run.chunks.flatMap(c=>c.e),kicks=ev.filter(e=>e.k==='penaltyKick');
   const out_={seed,score:row.score,build:row.build,...(kicks.length?{kicks:[0,1].map(s=>kicks.filter(k=>k.s===s).map(k=>k.pk.r==='goal'?1:0)),chunks:run.chunks.length}:{}),injuries:ev.filter(e=>e.k==='injury').length};
   console.log(JSON.stringify(out_));appendFileSync(path.join(out,'cup.jsonl'),JSON.stringify(out_)+'\n');

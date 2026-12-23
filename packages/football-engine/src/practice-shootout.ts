@@ -12,6 +12,7 @@ import {PENALTY_DIVE_FOR,PENALTY_LAND,PENALTY_LAND_GRIP,PENALTY_LEAD,penaltyEdge
 import type {PenaltyDive} from './practice-penalty.js';
 import {choosePenaltyTaker} from './practice-set-pieces.js';
 import {energyTop,legs} from './practice-match.js';
+import {forwardRank} from './practice-headcount.js';
 import {STATE_EFFECTS} from './practice-states.js';
 import type {Form} from './practice-states.js';
 import type {PracticePlayer,PracticeResult} from './practice.js';
@@ -89,16 +90,25 @@ export function validateShootout(value:unknown,fixture:Fixture):ShootoutInput{
 export interface ShootoutMan {id:string;name:string;side:Side;role:Role;skills:Skills;traits:Traits;energy:number;basePace:number;acceleration:number;form?:Form;x:number;y:number;angle:number;/** his index in the roster */index:number;/** he takes no kick: playing on hurt, or his blue isn't served */out?:true}
 
 /** The men there for it: those on the pitch at the whistle, and a man off for a blue whose time was already up (the whistle is
- * the stoppage he was waiting for). A man off with time left stays off. `out` takes no kick: a man playing on hurt (a hurt keeper
- * still keeps goal, as he is), and one whose blue came too late for him to go off. */
-export function shootoutMen(r:Pick<PracticeResult,'players'|'frames'|'states'|'blues'>):ShootoutMan[]{
+ * the stoppage he was waiting for). A man off with time left stays off. `out` takes no kick:
+ *  - a hurt man still there (an injury he never went off for): playing on, hurt in the last attack, or waiting for the stoppage
+ *    when the whistle went. He is as `injured` leaves him, once, whether or not that state had begun; a hurt keeper keeps goal;
+ *  - the man who would have gone off for a blue that came too late to be served: the man booked, or for a keeper the outfielder
+ *    practice.ts applyBlues would have sent (the forward-most, then the higher number, by his place in the roster). */
+export function shootoutMen(r:Pick<PracticeResult,'players'|'frames'|'states'|'blues'|'injuries'>):ShootoutMan[]{
  const last=r.frames.at(-1);if(!last)throw Error('A shootout needs the recorded match.');
- const on=last.lineup??last.players.map((_,i)=>i),men:ShootoutMan[]=[];
+ const on=last.lineup??last.players.map((_,i)=>i),men:ShootoutMan[]=[],hurt=new Set((r.injuries??[]).filter(i=>i.off===undefined).map(i=>i.player)),serving=new Set<string>();
+ for(const b of r.blues??[]){
+  if(b.left!==undefined)continue;
+  const p=r.players.find(p=>p.id===b.player);if(p?.role!=='GK'){serving.add(b.player);continue;}
+  const s=on.map(i=>r.players[i]).filter(q=>q.side===b.side&&q.role!=='GK'&&!serving.has(q.id)).sort((x,y)=>forwardRank(y.role)-forwardRank(x.role)||y.number-x.number)[0];if(s)serving.add(s.id);
+ }
  const add=(index:number,pose:{x:number;y:number;angle:number;energy:number})=>{
-  const p=r.players[index],states=(r.states??[]).filter(s=>s.player===p.id&&s.until===undefined);
+  const p=r.players[index],states=(r.states??[]).filter(s=>s.player===p.id&&s.until===undefined).map(s=>s.id);
+  if(hurt.has(p.id)&&!states.includes('injured'))states.push('injured');
   const man:ShootoutMan={id:p.id,name:p.name,side:p.side,role:p.role,skills:{...p.skills},traits:{...p.traits},energy:pose.energy,basePace:p.basePace,acceleration:p.acceleration,x:pose.x,y:pose.y,angle:pose.angle,index};
-  if(states.some(s=>s.id==='injured')||(r.blues??[]).some(b=>b.left===undefined&&b.player===p.id))man.out=true;
-  for(const s of states){const e=STATE_EFFECTS[s.id],f=man.form??{top:1,acceleration:1,strike:1,reach:1};
+  if(states.includes('injured')||serving.has(p.id))man.out=true;
+  for(const id of states){const e=STATE_EFFECTS[id],f=man.form??{top:1,acceleration:1,strike:1,reach:1};
    for(const [k,m] of Object.entries(e.skills) as [keyof Skills,number][])man.skills[k]*=m;
    for(const [k,m] of Object.entries(e.habits) as [keyof Traits,number][]){const v=man.traits[k];if(typeof v==='number')(man.traits as unknown as Record<string,number>)[k]=Math.min(1,v*m);}
    man.form={...f,top:f.top*e.form.top,acceleration:f.acceleration*e.form.acceleration,strike:f.strike*e.form.strike,reach:f.reach*e.form.reach};}
