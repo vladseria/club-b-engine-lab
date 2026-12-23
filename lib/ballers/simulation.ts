@@ -28,8 +28,8 @@ export function submission(c:Computed,input:FrozenInput){
  // 20261022090000_ballers_submit_half_time) can hold the result, the substitution notes and the second half's idea
  // markers back by the break too. A match without a half-time sends exactly what it always did.
  const halfEv=c.compact.chunks.flatMap(ch=>ch.e).find(e=>e.k==='half'),halfS=halfEv?halfEv.t/1000:null,brk=header.interval??0;
- // when the whistle went: the last chunk's `end` (the header holds the match length only, replay.ts)
- const playedS=c.compact.chunks.at(-1)?.end?.played??header.duration;
+ // when the whistle went: the match's last chunk's `end` (the header holds the match length only, replay.ts; a penalty shootout's chunks follow it)
+ const playedS=c.compact.chunks.findLast(ch=>ch.end)?.end?.played??header.duration;
  const live=(sec:number)=>halfS!==null&&sec>=halfS?Math.round((sec+brk)*1000)/1000:sec;
  const planKey=(side:0|1,planId:string|null)=>planId===null?null:input.sides[side].plans.find(p=>{const id=(p.plan as {id?:unknown}).id;return id===planId||p.key===planId;})?.key??planId;
  // (Tribuna stories, 2 Nov 2026) each side's goals at the half-time whistle ride its stats as `ht` (numbers only, like the
@@ -53,6 +53,9 @@ export function submission(c:Computed,input:FrozenInput){
   sub_notes:c.compact.substitutionNotes??[],
   // Bebe's showcase, and a league match frozen with fitness on for both clubs; absent otherwise (no input carries the key).
   ...(c.injuries?.length?{injuries:c.injuries}:{}),
+  // The penalty shootout (Bebe's Cup, a level final or third-place match; absent otherwise): who won, the kicks, and how many
+  // seconds past the whistle its picture ends, which is when the submit door lets the result be read.
+  ...(c.compact.shootout?{shootout:{...c.compact.shootout,to:Math.round(c.compact.chunks.at(-1)!.t1-playedS*1000)/1000}}:{}),
   // Ballers fitness: each man's energy spent, only for an input frozen with the `fitness` marker (the submit door
   // records his load from it); absent otherwise, so the payload, and the ledger's byte count, stay as they were.
   ...(c.energy?{energy:c.energy}:{}),
