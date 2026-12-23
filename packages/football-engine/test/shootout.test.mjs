@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {practicePlayers} from '../dist/practice.js';
-import {playShootout,shootoutMen,shootoutOrder,shootoutStake,shootoutTurn,shootoutWinner,validateShootout} from '../dist/practice-shootout.js';
+import {playShootout,shootoutMen,shootoutOrder,shootoutTakers,shootoutStake,shootoutTurn,shootoutWinner,validateShootout} from '../dist/practice-shootout.js';
 const fixture=JSON.parse(readFileSync(new URL('./fixture.json',import.meta.url)));
 const men=()=>practicePlayers(fixture).map((p,index)=>({...p,index,energy:78}));
 const play=(seed,o={})=>{const m=men();return playShootout({seed,from:900,men:m,teams:['Acasă','Oaspeți'],order:o.order??[shootoutOrder(m,0),shootoutOrder(m,1)],...o});};
@@ -87,12 +87,31 @@ test('the pictures: nobody jumps, ten men, and the ball is where the kick says',
    assert.ok(k.at-k.from>4&&k.at-k.from<22,`${k.at-k.from}`);}
  }
 });
-test('who takes part: the last picture\'s men, a man off for a blue back with them, a hurt man as he is',()=>{
+test('who takes part: not a man off for a blue with time left, not a hurt man; a man whose time was up is back',()=>{
  const players=men(),pose=p=>({x:p.x,y:p.y,vx:0,vy:0,angle:0,energy:61,duty:'hold'}),nine=players.filter((_,i)=>i!==3);
  const r={players,frames:[{lineup:players.map((_,i)=>i),players:players.map(p=>({...pose(p),energy:70}))},{lineup:nine.map(p=>p.index),players:nine.map(pose)}],
-  blues:[{id:'b0',side:0,player:players[3].id,given:800,left:801}],states:[{player:players[1].id,side:0,id:'injured',from:850}]};
+  blues:[{id:'b0',side:0,player:players[3].id,given:700,left:701,up:850}],states:[{player:players[1].id,side:0,id:'injured',from:850}]};
  const got=shootoutMen(r);assert.equal(got.length,10);assert.equal(got.filter(m=>m.side===0).length,5);
- assert.equal(got.find(m=>m.id===players[3].id).energy,70);assert.equal(got.find(m=>m.id===players[2].id).energy,61);
+ assert.equal(got.find(m=>m.id===players[3].id).energy,70);assert.ok(!got.find(m=>m.id===players[3].id).out);assert.ok(got.find(m=>m.id===players[1].id).out);assert.equal(got.find(m=>m.id===players[2].id).energy,61);
  assert.ok(got.find(m=>m.id===players[1].id).skills.finishing<players[1].skills.finishing&&got.find(m=>m.id===players[1].id).form.strike<1);
- assert.equal(shootoutMen({...r,blues:[]}).length,9);
+ assert.equal(shootoutMen({...r,blues:[{id:'b0',side:0,player:players[3].id,given:800,left:801}]}).length,9,'time left: he stays off');
+ const late=shootoutMen({...r,blues:[{id:'b0',side:0,player:players[2].id,given:899}]});assert.ok(late.find(m=>m.id===players[2].id).out,'a blue in the last attack: no kick');
+});
+test('both sides have as many takers: the one with more leaves out its last; the rules hold with fewer, and nobody skipped kicks',()=>{
+ const none=()=>({}),full=men(),mine=full.filter(m=>m.side===0),theirs=shootoutOrder(full,1);
+ assert.deepEqual(shootoutTakers(full,none).map(o=>o.length),[5,5]);
+ const best=shootoutOrder(full,0)[0],keeper=mine.find(m=>m.role==='GK');
+ for(const [skip,gone] of [[[best.id],false],[[best.id],true],[[keeper.id],false],[[best.id,shootoutOrder(full,0)[1].id],false]]){
+  const m=gone?men().filter(x=>!skip.includes(x.id)):men().map(x=>skip.includes(x.id)?{...x,out:true}:x),order=shootoutTakers(m,none),n=5-skip.length;
+  assert.deepEqual(order.map(o=>o.length),[n,n]);assert.deepEqual(order[1].map(x=>x.id),theirs.slice(0,n).map(x=>x.id),'their last is left out');
+  for(let i=0;i<40;i++){const r=playShootout({seed:77+i*7919,from:900,men:m,teams:['a','b'],order,record:i<2});
+   for(const k of r.kicks){assert.ok(!skip.includes(k.taker));assert.equal(k.taker,r.order[k.side][(k.round-1)%n]);}
+   for(const f of r.frames){assert.equal(f.players.length,m.length);assert.ok(f.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));}
+   if(i<2){// at halfway nobody stands on anybody
+    const f=r.frames.filter(f=>f.time<=r.kicks[0].from).at(-1),wait=f.players.filter(p=>Math.abs(p.x-24)<1);
+    for(const a of wait)for(const b of wait)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>2.5);}
+  }
+ }
+ // nobody able to kick: they send the men they have
+ assert.equal(shootoutTakers(men().map(x=>x.side===0?{...x,out:true}:x),none)[0].length,5);
 });

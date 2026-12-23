@@ -25,8 +25,9 @@ import {WORLD} from './world.js';
  * number. What happens here is kept apart (`result.shootout`): no goal in the score, no event, frame or statistic of the match.
  *
  * The rules are football's: five kicks each by five different men, over as soon as one side cannot be caught; level after
- * five, one kick each until one scores and the other doesn't. The takers are the five on the pitch at full time, keepers too;
- * nobody goes twice before all five have, then the same order again.
+ * five, one kick each until one scores and the other doesn't. The takers are the men on the pitch at full time, keepers too,
+ * but not a man playing on hurt, nor one whose blue isn't served (the owner, 23 Dec). Both sides have as many takers: the side
+ * with more leaves out its last. Nobody goes twice before all of them have, then the same order again.
  *
  * One kick is the match's own penalty (practice-penalty.ts): the same plan, the same read by the keeper, the same strike, dive,
  * hands and handling, with the skills and the energy each man ends the match with. Nothing knows it is a shootout. There is no
@@ -85,16 +86,18 @@ export function validateShootout(value:unknown,fixture:Fixture):ShootoutInput{
 
 // ---------- the men ----------
 /** A man as the match leaves him: what a kick reads, and where he stands. */
-export interface ShootoutMan {id:string;name:string;side:Side;role:Role;skills:Skills;traits:Traits;energy:number;basePace:number;acceleration:number;form?:Form;x:number;y:number;angle:number;/** his index in the roster */index:number}
+export interface ShootoutMan {id:string;name:string;side:Side;role:Role;skills:Skills;traits:Traits;energy:number;basePace:number;acceleration:number;form?:Form;x:number;y:number;angle:number;/** his index in the roster */index:number;/** he takes no kick: playing on hurt, or his blue isn't served */out?:true}
 
-/** The five a side who take them: the men on the pitch at the whistle, and a man off for a blue then (his time off ends with
- * the match, so each side has its five). A man playing on hurt takes his as he is. */
+/** The men there for it: those on the pitch at the whistle, and a man off for a blue whose time was already up (the whistle is
+ * the stoppage he was waiting for). A man off with time left stays off. `out` takes no kick: a man playing on hurt (a hurt keeper
+ * still keeps goal, as he is), and one whose blue came too late for him to go off. */
 export function shootoutMen(r:Pick<PracticeResult,'players'|'frames'|'states'|'blues'>):ShootoutMan[]{
  const last=r.frames.at(-1);if(!last)throw Error('A shootout needs the recorded match.');
  const on=last.lineup??last.players.map((_,i)=>i),men:ShootoutMan[]=[];
  const add=(index:number,pose:{x:number;y:number;angle:number;energy:number})=>{
   const p=r.players[index],states=(r.states??[]).filter(s=>s.player===p.id&&s.until===undefined);
   const man:ShootoutMan={id:p.id,name:p.name,side:p.side,role:p.role,skills:{...p.skills},traits:{...p.traits},energy:pose.energy,basePace:p.basePace,acceleration:p.acceleration,x:pose.x,y:pose.y,angle:pose.angle,index};
+  if(states.some(s=>s.id==='injured')||(r.blues??[]).some(b=>b.left===undefined&&b.player===p.id))man.out=true;
   for(const s of states){const e=STATE_EFFECTS[s.id],f=man.form??{top:1,acceleration:1,strike:1,reach:1};
    for(const [k,m] of Object.entries(e.skills) as [keyof Skills,number][])man.skills[k]*=m;
    for(const [k,m] of Object.entries(e.habits) as [keyof Traits,number][]){const v=man.traits[k];if(typeof v==='number')(man.traits as unknown as Record<string,number>)[k]=Math.min(1,v*m);}
@@ -103,13 +106,20 @@ export function shootoutMen(r:Pick<PracticeResult,'players'|'frames'|'states'|'b
  };
  on.forEach((index,i)=>add(index,last.players[i]));
  for(const b of r.blues??[]){
-  if(b.left===undefined||b.back!==undefined)continue;
+  if(b.left===undefined||b.back!==undefined||b.up===undefined)continue;
   const index=r.players.findIndex(p=>p.id===(b.serves??b.player));if(index<0||on.includes(index))continue;
   let energy=r.players[index].energy;
   for(let i=r.frames.length-1;i>=0;i--){const f=r.frames[i],k=(f.lineup??[]).length?f.lineup!.indexOf(index):index;if(k>=0&&f.players[k]){energy=f.players[k].energy;break;}}
   add(index,{x:L/2+(b.side===0?1:-1)*3,y:-W/2-.6,angle:Math.PI/2,energy});
  }
  return men.sort((a,b)=>a.side-b.side);
+}
+
+/** Both sides' takers, first taker first: as many on each side, so the one with more men able to kick leaves out its last. A side
+ * with nobody able to kick sends the men it has. */
+export function shootoutTakers(men:readonly ShootoutMan[],of:(side:Side)=>{nominated?:string;order?:readonly string[]|null}):[ShootoutMan[],ShootoutMan[]]{
+ const all=([0,1] as const).map(s=>{const mine=men.filter(m=>m.side===s),fit=mine.filter(m=>!m.out);return shootoutOrder(fit.length?fit:mine,s,of(s));}),n=Math.min(all[0].length,all[1].length);
+ return [all[0].slice(0,n),all[1].slice(0,n)];
 }
 
 /** First taker first: the plan's penalty taker, then by the technique that picks a match's taker (choosePenaltyTaker), the
@@ -237,8 +247,9 @@ export function playShootout(o:ShootoutSetup):ShootoutResult{
    if(left<.6||x.speed===0){const a=x.m.role==='GK'&&b.x>L-1.2&&Math.abs(b.y)<GH?Math.PI:Math.atan2(-b.y,L-b.x+.01);b.angle=facing+clamp(angleDiff(a,facing),-4*STEP,4*STEP);}}};
  const send=(x:(typeof men)[number],aim:Vec,speed:number)=>{x.aim=aim;x.speed=speed;};
  const roll=(from:Vec&{z:number},t0:number,length:number)=>{const u=clamp((time-t0)/length,0,1),e=u*u*(3-2*u);ball.x=from.x+(L-SPOT-from.x)*e;ball.y=from.y*(1-e);ball.z=Math.max(from.z*(1-u),Math.sin(Math.PI*u)*.5*Math.min(1,Math.hypot(from.x-L+SPOT,from.y)/6));};
- // to their places: the takers to halfway, the keepers to the goal the kicks are at
- const place=(x:(typeof men)[number]):Vec=>waitAt(x.m.side,o.order[x.m.side].filter(m=>m.role!=='GK').findIndex(m=>m.id===x.m.id));
+ // to their places: the takers to halfway (a man who takes none at the end of the line), the keepers to the goal the kicks are at
+ const lines=([0,1] as const).map(s=>{const t=o.order[s].filter(m=>m.role!=='GK').map(m=>m.id);return [...t,...o.men.filter(m=>m.side===s&&m.role!=='GK'&&!t.includes(m.id)).map(m=>m.id)];});
+ const place=(x:(typeof men)[number]):Vec=>waitAt(x.m.side,lines[x.m.side].indexOf(x.m.id));
  events.push({time,kind:'start',text:'Egal la fluierul final. Se merge la lovituri de departajare.'});
  keep(0,true);
  const goalOf=(s:Side)=>keepers[1-s];// who keeps goal for a kick by side s
@@ -293,6 +304,6 @@ export function playShootout(o:ShootoutSetup):ShootoutResult{
 export function shootoutAfter(input:ShootoutInput,fixture:Fixture,r:PracticeResult):ShootoutResult|undefined{
  if(r.score[0]!==r.score[1])return undefined;
  const men=shootoutMen(r),last=r.frames.at(-1)!;
- const order=([0,1] as const).map(s=>shootoutOrder(men,s,{nominated:fixture.teams[s].tactics.taker,order:input.order?.[s]})) as [ShootoutMan[],ShootoutMan[]];
+ const order=shootoutTakers(men,s=>({nominated:fixture.teams[s].tactics.taker,order:input.order?.[s]}));
  return playShootout({seed:fixture.seed,from:last.time,men,teams:[fixture.teams[0].name,fixture.teams[1].name],ball:{x:last.ball.x,y:last.ball.y},order});
 }
