@@ -2,6 +2,8 @@
 // server plays a match (../2026-12-21-modes-demo/row.ts). Keeps the matches that ended level, for the watch page.
 //   --seeds a-b            each match with these seeds (results/played.jsonl, results/watch/<arm>.run.json.gz)
 //   --arms FDD-NEO-123,... only these (a match and its seed, as results/played.jsonl names them)
+//   --cup a-b              the Cup's last night (cup-input.json, frozen by verificare/showcase-night.mjs CUP=freeze) with these seeds;
+//                          only its score and its kicks are kept (results/cup.jsonl): which seed ends level
 //   --parity --revs base=<rev>   one seed a match, three ways: the base revision, this one, this one with the key: the match must
 //                          be the same to the last byte in all three (results/parity.jsonl; a difference ends the run in error)
 import {build} from 'esbuild';
@@ -29,6 +31,17 @@ if(process.argv.includes('--parity')){
   const row={arm:`${t.name}-${t.seed}`,score:with_.row.score,base:a,here:b,key:c,shootout:with_.run.chunks.length>with_.run.header.chunks,ok};console.log(JSON.stringify(row));appendFileSync(path.join(out,'parity.jsonl'),JSON.stringify(row)+'\n');
  }
  process.exit(bad?1:0);
+}
+if(arg('cup')){
+ const base=JSON.parse(readFileSync(path.join(here,'cup-input.json'),'utf8')),[a,b]=arg('cup').split('-').map(Number);
+ for(const {seed} of shardTasks(Array.from({length:b-a+1},(_,i)=>({seed:a+i})))){
+  // what the freeze derives from the seed: who kicks off, and the injuries' salt (private.ballers_showcase_injury_key)
+  const input={...base,seed,kickoff:seed%2,injuries:{...base.injuries,salt:Number(BigInt(seed)*2654435761n%4294967296n)}};
+  const {row,run}=mod.play({arm:`cup-${seed}`,mode:'plain',seed,input}),ev=run.chunks.flatMap(c=>c.e),kicks=ev.filter(e=>e.k==='penaltyKick');
+  const out_={seed,score:row.score,build:row.build,...(kicks.length?{kicks:[0,1].map(s=>kicks.filter(k=>k.s===s).map(k=>k.pk.r==='goal'?1:0)),chunks:run.chunks.length}:{}),injuries:ev.filter(e=>e.k==='injury').length};
+  console.log(JSON.stringify(out_));appendFileSync(path.join(out,'cup.jsonl'),JSON.stringify(out_)+'\n');
+ }
+ process.exit(0);
 }
 const [a,b]=(arg('seeds')??'1-1').split('-').map(Number),only=arg('arms')?.split(',');
 for(const t of shardTasks(only?only.map(x=>{const [,name,seed]=/^(\w+-\w+)-(\d+)$/.exec(x);return {...games.find(g=>g.name===name),seed:+seed};}):games.flatMap((g,k)=>Array.from({length:b-a+1},(_,i)=>({...g,seed:seedOf(a+i,k)}))))){
