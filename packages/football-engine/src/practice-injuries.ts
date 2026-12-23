@@ -156,16 +156,18 @@ export class Injuries {
   this.hurt.add(p.id);this.records.push(r);this.waiting.push(r);this.fresh.push(r);return r;
  }
  /** A tackle incident on `p`: the hit that went into him (practice-balance Balance.hit, m/s; 0 for none), `down` > 0
-  * when it put him on the floor, `foul` when the referee gave it; `by`: the man who made the challenge. */
- contact(p:Body,b:{hit:number;down:number},by:{id:string}|undefined,time:number,foul=false):void{
-  if(this.hurt.has(p.id))return;
+  * when it put him on the floor, `foul` when the referee gave it; `by`: the man who made the challenge. True when it
+  * hurt him (the referee's book asks: practice-bookings.ts). */
+ contact(p:Body,b:{hit:number;down:number},by:{id:string}|undefined,time:number,foul=false):boolean{
+  if(this.hurt.has(p.id))return false;
   const hard=b.down>0||foul;
   let raw=(TACKLE_RISK+TACKLE_HIT*Math.max(0,b.hit)/HIT_REF+(hard?TACKLE_HARD:0))*(1+TIRED_TACKLE*(1-Math.max(0,Math.min(100,p.energy))/100))*this.ageFactor(p.id);
   // (opt-in) strength, then the scale; neither key given: `raw` is today's product, untouched
   if(this.strength!==undefined)raw*=this.strengthFactor(p);
   if(this.scale!==undefined)raw*=this.scale;
   const risk=Math.min(RISK_CAP,raw);
-  if(this.roll('tackle',p.side,risk)){if(this.spare?.(p,time))return;this.injure(p,'tackle',time,hard,by?.id);}
+  if(this.roll('tackle',p.side,risk)){if(this.spare?.(p,time))return false;this.injure(p,'tackle',time,hard,by?.id);return true;}
+  return false;
  }
  /** One second of live play for `p`. */
  fatigue(p:Body,time:number):void{

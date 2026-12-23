@@ -2,7 +2,7 @@
 import type {CompactMatch} from './replay';
 
 /** A yellow card as the submit door stores it (public.ballers_bookings; private.ballers_bookings_after_submit). */
-export interface BookingRow {side:0|1;/** his squad id */ id:string;/** match second */ t:number;colour:'yellow'|'blue';reason:'break'|'hard'|'again';/** the man he fouled */ fouled?:string}
+export interface BookingRow {side:0|1;/** his squad id */ id:string;/** match second */ t:number;colour:'yellow'|'blue';reason:'hurt'|'break'|'hard'|'again';/** the man he fouled */ fouled?:string}
 /** The replay's `booking` events as rows (CONTRACT.md §5: never from `blues`, which lack the plain yellows). */
 export function bookingRows(c:{compact:CompactMatch}):BookingRow[]{
  const men=c.compact.header.players;

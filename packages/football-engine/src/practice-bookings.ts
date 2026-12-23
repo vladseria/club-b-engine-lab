@@ -19,11 +19,12 @@ export interface BookingInput {v:1;
 /** What a `booking` event carries: the colour shown (the second yellow is the blue), the reason said next to it, every
  * reason that holds (strongest first) and his fouls so far. */
 export interface BookingMark {colour:'yellow'|'blue';reason:BookingReason;reasons:BookingReason[];nth:number}
-/** Why he is booked, strongest first: when several hold, the first is the one shown.
+/** Why he is booked, strongest first: when several hold, the first is the one shown. However many hold, a foul is one yellow.
+ *  - `hurt`: the foul injured the man (the owner, 23 Dec). Only a foul: a clean tackle that hurts somebody is no foul;
  *  - `break`: he stopped a man running at goal with at most one outfielder left to beat (never when it is a penalty);
  *  - `hard`: he came in too fast: his own run at the man, the two of them closing;
  *  - `again`: not his first foul of the match, whatever kind. */
-export type BookingReason='break'|'hard'|'again';
+export type BookingReason='hurt'|'break'|'hard'|'again';
 /** The three places the engine gives a foul on a man. */
 export type FoulKind='tackle'|'reception'|'air';
 
@@ -46,6 +47,7 @@ export interface FoulFacts {
  /** the fouled man's run at the goal he attacks */run:number;
  /** his distance from it */toGoal:number;
  /** the fouler's outfield team-mates, himself included, nearer their own goal line than he is */cover:number;
+ /** the foul injured him (only when the match has injuries) */hurt?:boolean;
 }
 /** One foul in the book: the facts, what it earned, and the blue it would be. */
 export interface BookingRecord extends FoulFacts {
@@ -79,6 +81,7 @@ export function foulFacts(at:{time:number;kind:FoulKind;penalty:boolean;speed?:n
 /** Which reasons hold for a foul, from the foul alone. `nth`: his fouls this match, this one included. */
 export function bookingReasons(f:FoulFacts,nth:number,hardSpeed=HARD_SPEED):BookingReason[]{
  const out:BookingReason[]=[];
+ if(f.hurt)out.push('hurt');
  if(!f.penalty&&f.run>=BREAK.run&&f.toGoal<=BREAK.near&&f.cover<=BREAK.cover)out.push('break');
  if(f.own>=hardSpeed&&f.together>=HARD_CLOSING)out.push('hard');
  if(nth>1)out.push('again');
@@ -86,7 +89,7 @@ export function bookingReasons(f:FoulFacts,nth:number,hardSpeed=HARD_SPEED):Book
 }
 
 /** Why, in the engine's words. */
-export const REASON_TEXT:Record<BookingReason,string>={break:'a oprit un atac promițător',hard:'a intrat prea tare',again:'a faultat din nou'};
+export const REASON_TEXT:Record<BookingReason,string>={hurt:'și-a accidentat adversarul',break:'a oprit un atac promițător',hard:'a intrat prea tare',again:'a faultat din nou'};
 /** A booked foul's event: its mark and its words. */
 export function bookingSaid(r:BookingRecord,name:string):{mark:BookingMark;text:string}{
  const reason=r.reasons[0],why=REASON_TEXT[reason];

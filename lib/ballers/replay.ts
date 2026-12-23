@@ -70,9 +70,9 @@ export interface ReplayHeader {
  bookings?:{s:number};
 }
 /** (the referee's cards) on a `booking` event (k 'booking', a = the man booked, g = the man he fouled, s = his side): c the
- * colour shown ('y' yellow, 'b' the second yellow, so a blue), r the reason said next to it ('break' stopped a break, 'hard'
+ * colour shown ('y' yellow, 'b' the second yellow, so a blue), r the reason said next to it ('hurt' injured the man, 'break' stopped a break, 'hard'
  * came in hard, 'again' kept fouling), n his fouls so far. */
-export interface ReplayBooking {c:'y'|'b';r:'break'|'hard'|'again';n:number}
+export interface ReplayBooking {c:'y'|'b';r:'hurt'|'break'|'hard'|'again';n:number}
 /** (the referee's cards) on a `blue` event (k 'blue', s = his side; a = the man who goes off or comes on; for 'up' the man who
  * is off): i which blue of the match; m 'waits' he plays on until a team-mate is back, 'left' he is off, 'up' his time is up
  * (he comes on at the next stoppage), 'back' he is on again, w how ('time' | 'goal' his side conceded); f the man booked, when

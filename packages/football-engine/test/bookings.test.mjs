@@ -44,6 +44,26 @@ test('the second yellow is the blue; his slate is clean after it',()=>{
  assert.deepEqual(r.map(x=>!!x.blue),[false,true,false,true]);
  assert.deepEqual(r[1].reasons,['hard','again'],'strongest first');
 });
+test('a foul that injures the man is a yellow, the first reason shown, one yellow however many reasons hold; a blue when he is on one',()=>{
+ const hurt={...calm,hurt:true};
+ assert.deepEqual(book(hurt)[0].reasons,['hurt']);assert.ok(!book(hurt)[0].blue,'never a blue by itself');
+ assert.deepEqual(book({...calm,hurt:false})[0].reasons,[]);
+ const r=book({...calm,own:5,together:3,hurt:true},hurt);
+ assert.deepEqual(r.map(x=>x.reasons),[['hurt','hard'],['hurt','again']]);assert.deepEqual(r.map(x=>!!x.blue),[false,true]);
+});
+test('in a match: every foul that hurt its man is booked for it, no other foul is, and a clean tackle that hurt somebody books nobody',()=>{
+ let fouls=0,clean=0;
+ for(const seed of [1,6]){
+  const fixture=withBench(seed);
+  for(const t of fixture.teams)for(const p of t.squad){p.skills.defending=2;Object.assign(p.traits,{discipline:0,engagement:1,frustration:1});}
+  const r=runMatch({fixture,durationSeconds:180,bookings:{v:1},injuries:{on:true,salt:7,scale:10}}).result;
+  const by=i=>r.bookings.find(b=>b.time===i.time&&b.fouler===i.by&&b.victim===i.player),tackles=r.injuries.filter(i=>i.cause==='tackle');
+  for(const i of tackles){const b=by(i);if(b){fouls++;assert.equal(b.reasons[0],'hurt');}else clean++;}
+  assert.equal(r.bookings.filter(b=>b.reasons.includes('hurt')).length,tackles.filter(by).length);
+  for(const e of r.events.filter(e=>e.kind==='booking'&&e.booking.reason==='hurt'))assert.match(e.text,/accidentat adversarul/);
+ }
+ assert.ok(fouls>=1&&clean>=1,`nothing seen: ${fouls} fouls that hurt, ${clean} clean tackles that did`);
+});
 test('the key: checked, matches only, plain matches only, kept only when given',()=>{
  const fixture=withBench();
  assert(!('bookings' in createSimulationRequest({kind:'match',fixture}).input));

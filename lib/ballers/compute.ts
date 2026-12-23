@@ -318,7 +318,7 @@ interface EngineEvent {time:number;kind:string;text:string;actor?:string;target?
  /** (cards) on a `cardMoment` event: one visible thing a card does, and to whom (`player`, a roster id, when there is one). */
  cardMoment?:{id:string;power:string;kind:string;player?:string};
  /** (the referee's cards) on a `booking` event (football-engine practice-bookings.ts) and on a `blue` one (practice-blue.ts). */
- booking?:{colour:'yellow'|'blue';reason:'break'|'hard'|'again';nth:number};blue?:{id:string;is:'waits'|'left'|'up'|'back';how?:'time'|'goal';for?:string};
+ booking?:{colour:'yellow'|'blue';reason:'hurt'|'break'|'hard'|'again';nth:number};blue?:{id:string;is:'waits'|'left'|'up'|'back';how?:'time'|'goal';for?:string};
  /** (Inside the Jar) a pass played off the glass on purpose: to a team-mate, or to himself past his man. */
  bank?:'pass'|'self';
  /** (headcount windows; friendly modes) a man comes on or goes off; `forGood`: Survival's scorer leaving for good. */

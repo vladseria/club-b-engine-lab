@@ -9,6 +9,8 @@
 //   P  L's 528 with every man who gives a penalty away sent off for it (the lab's `penalties`): many such penalties.
 //   O  L's seeds 0 and 1 (264) with "if he's booked" orders: each side's two least disciplined outfield starters, for its
 //      first two outfield men on the bench (in place of the side's own orders).
+//   J  (23 Dec, the fourth reason: a foul that injures the man) L's 528, the rules before it and with it; J2: the same pairings
+//      on two new seeds each time (1,056), with it only, for the count; JK: L's seed 0, both without the key.
 import {readFileSync} from 'node:fs';
 import {tasks as league} from '../2026-12-22-bookings/tasks.mjs';
 const key={v:1},outfield=(s,id)=>!s.players.find(p=>p.id===id).roles.includes('GK');
@@ -27,7 +29,11 @@ export function tasks(){
     const men=s.lineup.slice(1).sort((a,b)=>D(a)-D(b)).slice(0,bench.length);
     return {...s,substitutions:men.map((id,i)=>({id:`booked-${k}-${i}`,in:bench[i],out:id,trigger:{kind:'booked',player:id}}))};})})),
  ];
+ const again=(t,k)=>{const seed=Math.floor(mix(t.seed,10+k)*4294967296);return {...t,seed,injuries:{...t.injuries,salt:Math.imul(seed,1597334677)>>>0}};};
  return [...all,
+  ...L.map(t=>({...t,block:'J',id:t.id.replace('L:','J:'),plays:[['base',key],['cand',key]]})),
+  ...[0,1].flatMap(k=>L.map(t=>({...again(t,k),block:'J2',id:t.id.replace('L:',`J2:${k}:`),plays:[['cand',key]]}))),
+  ...L.filter(t=>t.n===0).map(t=>({...t,block:'JK',id:t.id.replace('L:','JK:'),plays:[['base',null],['cand',null]]})),
   ...all.filter(t=>WITH.includes(t.id)).map(t=>({...t,block:'R',id:`R:${t.id}`,plays:[['base',key],['cand',key]]})),
   ...L.map(t=>({...t,block:'P',id:t.id.replace('L:','P:'),plays:[['cand',{v:1,lab:{penalties:true}}]]})),
  ];
