@@ -174,7 +174,7 @@ export const KEEPER_LAST=WORLD.keeper.hands.KEEPER_LAST.v,KEEPER_SPARE=WORLD.kee
 export const KEEPER_AHEAD=WORLD.keeper.hands.KEEPER_AHEAD.v;
 export type Duty='hold'|'support'|'run'|'show'|'width'|'press'|'jockey'|'challenge'|'block'|'track'|'cover'|'intercept'|'recover'|'carry'|'prepare'|'receive'|'feint'|'wrongfoot'|'keeper'|'dive'|'sweep'|'restart'|'down';
 export const dutyNames:Record<Duty,string>={hold:'Protejează spațiul',support:'Oferă o pasă',run:'Atacă spațiul',show:'Vine la picior',width:'Ține lățimea',press:'Închide purtătorul',jockey:'Îl ține în față',challenge:'Încearcă deposedarea',block:'Acoperă șutul',track:'Urmărește o cursă',cover:'Acoperă un coleg',intercept:'Atacă mingea',recover:'Revine în apărare',carry:'Conduce mingea',prepare:'Pregătește lovitura',receive:'Iese la primire',feint:'Încearcă o fentă',wrongfoot:'Își reface echilibrul',keeper:'Închide unghiul',dive:'Plonjează după minge',sweep:'Iese din poartă',restart:'Pregătește reluarea',down:'E la pământ'};
-export interface PracticePlayer extends MovingPlayer {role:Role;skills:Skills;traits:Traits;energy:number;archetype:string;temperament:string;lane:number;basePace:number;duty:Duty;/** (player match-states, practice-states.ts) how his body works while a state holds; absent = as he is. */form?:Form;/** (star traits, practice-star.ts) his trait, set when he is on the pitch; undefined for everybody else. */star?:TraitId;/** (star traits) t2: he hasn't met his man since he got the ball; t1: he has a long one in him again. */ready?:boolean;/** (contest: pressure on the shooter) when he last rode a tackle and kept the ball (s): a moment off balance (practice-shot-contest DUEL_FADE). */duelAt?:number}
+export interface PracticePlayer extends MovingPlayer {role:Role;skills:Skills;traits:Traits;energy:number;archetype:string;temperament:string;lane:number;basePace:number;duty:Duty;/** (player match-states, practice-states.ts) how his body works while a state holds; absent = as he is. */form?:Form;/** (star traits, practice-star.ts) his trait, set when he is on the pitch; undefined for everybody else. */star?:TraitId;/** (star traits) t2: he hasn't met his man since he got the ball; t1: he has a long one in him again. */ready?:boolean;/** (star traits: t2) he has just beaten his man and his next ball goes where he means it. */free?:boolean;/** (contest: pressure on the shooter) when he last rode a tackle and kept the ball (s): a moment off balance (practice-shot-contest DUEL_FADE). */duelAt?:number}
 export interface Pose {x:number;y:number;vx:number;vy:number;angle:number;energy:number;duty:Duty}
 export type Incident='start'|'pass'|'clearance'|'receive'|'turnover'|'tackle'|'feint'|'beat'|'shot'|'save'|'block'|'goal'|'out'|'offside'|'foul'|'restart'|'half'|'substitution'|'switch'|'injury'|'stoppage'|'treatment'|'state'|'card'|'cardMoment'|'headcount'|'glass'|'booking'|'blue'|'end';
 /** Goal side is the beneficiary; actor/lastTouch identifies the final contact,
@@ -250,7 +250,7 @@ export function practicePlayers(f:Fixture):PracticePlayer[]{
    // players (and every {...p} copy) a second shape and made the whole engine ~8% slower (evidence/2026-10-15-contest-cost).
    // `form` the same (29 Dec): added and deleted as a state came and went, it made a match with No Whistle about half as slow
    // again (evidence/2026-12-29-league-cards). Never delete it: set it to undefined
-   return {...p,id:`${side}:${p.id}`,side:side as Side,number:i+1,role,lane,x:world(side as Side,x),y,vx:0,vy:0,angle:side?Math.PI:0,basePace,pace:basePace,acceleration:role==='GK'?MOTION_LEGS_KEEPER_ACCEL_BASE+p.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+p.skills.pace*MOTION_LEGS_ACCEL_PER,job:'',duty:'hold' as Duty,archetype:p.archetype??'',temperament:p.temperament??'',duelAt:undefined,form:undefined,star:undefined,ready:undefined};
+   return {...p,id:`${side}:${p.id}`,side:side as Side,number:i+1,role,lane,x:world(side as Side,x),y,vx:0,vy:0,angle:side?Math.PI:0,basePace,pace:basePace,acceleration:role==='GK'?MOTION_LEGS_KEEPER_ACCEL_BASE+p.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+p.skills.pace*MOTION_LEGS_ACCEL_PER,job:'',duty:'hold' as Duty,archetype:p.archetype??'',temperament:p.temperament??'',duelAt:undefined,form:undefined,star:undefined,ready:undefined,free:undefined};
   });
  });
 }
@@ -763,15 +763,17 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      // (penalties) his plan from the spot: the place he picked and his own error there (practice-penalty planPenalty)
      const spotted=shotRead&&takingRestart?.kind==='penalty'&&spotDuel?.taker===p.id?spotDuel:null;
      if(spotted)Object.assign(shotRead!,{aim:{...spotted.plan.aim},deviation:spotted.plan.deviation});
+     // (star traits: t2) just past his man, a pass strays a share of what it would (a shot: assessShot)
+     const kick=p.free?()=>.5+(execution()-.5)*T2.stray:execution;
      let aim:Vec,groundStrike:ReturnType<typeof strikeGroundPass>|undefined,loftStrike:ReturnType<typeof strikeLoftPass>|undefined,throwStrike:ReturnType<typeof strikeThrow>|undefined;
      if(aerial){aim=aerial.plan.aim;if(shot)stats[p.side].shots++;else if(clear)stats[p.side].clearances++;else stats[p.side].passes++;}
      else if(takingRestart?.kind==='throw'){throwStrike=strikeThrow(p,ball,o.throwLead?{...target!,...o.throwLead,vx:0,vy:0}:target!,pressure,execution,sidePlayers(other(p.side)));aim=throwStrike.aim;stats[p.side].passes++;}
      else if(shot){aim=o.freeKick?.aim??shotRead!.aim;stats[p.side].shots++;}
      else if(clear){aim=o.aim;stats[p.side].clearances++;}
-     else if(o.kind==='loft'){o.run=o.teachingStep&&!o.teachingSpace?undefined:activePassRun(support,p,target!,time);loftStrike=strikeLoftPass(passer,ball,target!,o.run,pressure,execution,sidePlayers(other(p.side)),o.receivingSpace,o.loft?.meetingTime,o.loft?.kind);aim=loftStrike.aim;stats[p.side].passes++;}
+     else if(o.kind==='loft'){o.run=o.teachingStep&&!o.teachingSpace?undefined:activePassRun(support,p,target!,time);loftStrike=strikeLoftPass(passer,ball,target!,o.run,pressure,kick,sidePlayers(other(p.side)),o.receivingSpace,o.loft?.meetingTime,o.loft?.kind);aim=loftStrike.aim;stats[p.side].passes++;}
      // (Inside the Jar) a pass off the glass: struck at its point beyond the glass (practice-glass.ts)
      else if(o.bank&&o.pass){groundStrike=strikeBankPass(passer,ball,o.pass,pressure,execution);aim=groundStrike.aim;stats[p.side].passes++;}
-     else {o.run=o.kind==='through'?activePassRun(support,p,target!,time):undefined;groundStrike=strikeGroundPass(passer,ball,target!,o.kind==='through',o.run,pressure,execution,sidePlayers(other(p.side)),o.receivingSpace,o.pass?.meetingTime,o.pass?.weight);aim=groundStrike.aim;stats[p.side].passes++;}
+     else {o.run=o.kind==='through'?activePassRun(support,p,target!,time):undefined;groundStrike=strikeGroundPass(passer,ball,target!,o.kind==='through',o.run,pressure,kick,sidePlayers(other(p.side)),o.receivingSpace,o.pass?.meetingTime,o.pass?.weight);aim=groundStrike.aim;stats[p.side].passes++;}
      // (cards: The Line) offside is on for their attackers while its window is open
      flags=exempt?[]:(cardBook&&lineOn(p.side)?offsideMen(players,p.side,ball):offsidePlayers(players,p.side,ball)).filter(id=>id!==p.id);exempt=false;
      // (keeper upgrade) how hurried the shot is; a hurried foot shot is placed towards the keeper (placeHurried). (Contest,
@@ -2127,7 +2129,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    // (star traits: t9) at the man on the ball
    else if(p.star==='t9'){if(owner&&owner.side!==p.side&&!restart&&(challenge?.defender===p.id||coordination?.jobs[p.id]?.target===owner.id)&&dist(p,owner)<9){p.pace*=T9.legs;p.acceleration*=T9.legs;}}
    // (star traits: t2) away from the man he beat
-   else if(p.star==='t2'){if(ball.owner===p.id&&time<(stars!.free.get(p.id)??0)){p.pace*=T2.away;p.acceleration*=1.3;}}
+   else if(p.star==='t2'){p.free=ball.owner===p.id&&time<(stars!.free.get(p.id)??0);if(p.free){p.pace*=T2.away;p.acceleration*=1.3;}}
    else if(p.star==='t1')p.ready=time-(stars!.shot.get(p.id)??-Infinity)>=T1.rest;
    if(stars&&!restart&&stars.is(p.id,'t8')&&p.role!=='GK'){const c=stars.clientOf(p.id),m=c!==undefined&&coordination?.jobs[p.id]?.target===c?byId.get(c):undefined;stars.carry(p.id,m?T8.cost:0);if(m){p.pace=Math.max(p.pace,m.pace*T8.top);p.acceleration=Math.max(p.acceleration,m.acceleration*T8.acceleration);}}
    let intent=intents.get(p.id);
@@ -2443,7 +2445,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    if(!resolveExit(before)&&ball.owner===p.id){
    if(feint&&feint.attacker===p.id){
     if(!feint.resolved&&time>=feint.check){
-     const d=get(feint.defender);const fooled=execution()<feintFoolChance(p,d),out=fooledTime(p),way=fooledWay(p);if(p.ready){p.ready=false;if(fooled)stars!.free.set(p.id,time+T2.run);}
+     const d=get(feint.defender);const fooled=execution()<feintFoolChance(p,d),out=fooledTime(p),way=fooledWay(p);if(p.ready){p.ready=false;if(fooled){stars!.free.set(p.id,time+T2.run);p.free=true;}}
      if(fooled){wrongfoot.set(d.id,{until:time+out,aim:inside({x:d.x-sign(p.side)*1.5,y:d.y-(feint.aim.y-p.y)*way})});duelAfter.set(d.id,Math.max(duelAfter.get(d.id)??0,time+out));}
      feint.resolved=true;
     }

@@ -26,6 +26,11 @@ test('t2: ready for one man, whoever he is; after him he is an ordinary dribbler
  assert.equal(feintFoolChance(as(p,'t2',{ready:true}),d),T2.fool);assert.equal(feintFoolChance(as(p,'t2',{ready:false}),d),feintFoolChance(p,d));
  assert(duelChance(as(p,'t2',{ready:true}),d,1)<duelChance(p,d,1)*.3);assert.equal(duelChance(as(p,'t2',{ready:false}),d,1),duelChance(p,d,1));
 });
+test('t2: just past his man his shot strays a share of what it would and is meant for nearer the post; a man in the way still counts',()=>{
+ const all=men(),p={...all.find(m=>m.side===0&&m.role!=='GK'),x:40,y:3},rest=all.filter(m=>m.id!==p.id&&m.role==='GK'),go=as(p,'t2',{free:true});
+ const a=assessShot(p,[p,...rest]),b=assessShot(go,[go,...rest]);assert(Math.abs(b.deviation/a.deviation-T2.stray)<1e-9);assert.equal(b.quality,a.quality,'the stored chance is an ordinary man\'s');
+ assert.equal(assessShot(as(p,'t2',{free:false}),[p,...rest]).deviation,a.deviation);
+});
 test('t3: his hands are there sooner and further',()=>{
  const k=men()[0];for(const t of [.1,.3,.6])assert(keeperReach(as(k,'t3'),t)>keeperReach(k,t));
 });

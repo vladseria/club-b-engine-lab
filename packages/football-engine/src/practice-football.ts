@@ -4,7 +4,7 @@ import {clamp} from './model.js';
 import type {PracticePlayer} from './practice.js';
 import type {Vec,MovingBall} from './movement.js';
 import {WORLD} from './world.js';
-import {T1,T3,T7,t1At,t7At,shotPower} from './practice-star.js';
+import {T1,T2,T3,T7,t1At,t7At,shotPower} from './practice-star.js';
 import type {TraitId} from './practice-star.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const BALL_FLIGHT_HALF_GRAVITY=WORLD.ball.flight.halfGravity.v;
@@ -77,9 +77,10 @@ export function assessShot(p:PracticePlayer,players:PracticePlayer[]):ShotAssess
  // Error is angular: the same striking error spreads farther over a longer flight.
  const deviation=ERROR_SHOT_BASE+(1-clamp(p.skills.finishing/10,0,1))*ERROR_SHOT_FINISHING+(1-clamp(p.skills.control/10,0,1))*ERROR_SHOT_CONTROL+pressure*ERROR_SHOT_PRESSURE+running*ERROR_SHOT_RUNNING+(1-p.energy/100)*ERROR_SHOT_TIRED;
  // (star traits: t7) near goal his own error shrinks, and he looks nearer the posts
- const sure=t7At(p,distanceToGoal),far=t1At(p,distanceToGoal),error=sure?deviation*(1-sure*(1-T7.error)):far?deviation*(1-far*(1-T1.error)):deviation,power=shotPower(p,distanceToGoal);
+ const sure=t7At(p,distanceToGoal),far=t1At(p,distanceToGoal),error=sure?deviation*(1-sure*(1-T7.error)):far?deviation*(1-far*(1-T1.error)):p.free?deviation*T2.stray:deviation,power=shotPower(p,distanceToGoal);
+ // (star traits: t2) the same just after he has beaten his man (`free`)
  let aim={x:goalX,y:0},best=-Infinity,keeperCoverage=0;
- for(const y of sure?[-(GH-T7.post),...[-2.6,-1.3,0,1.3,2.6].map(G),GH-T7.post]:[-2.6,-1.3,0,1.3,2.6].map(G)){
+ for(const y of sure||p.free?[-(GH-(sure?T7:T2).post),...[-2.6,-1.3,0,1.3,2.6].map(G),GH-(sure?T7:T2).post]:[-2.6,-1.3,0,1.3,2.6].map(G)){
   const dx=goalX-p.x,dy=y-p.y,d=Math.hypot(dx,dy),flight=d/((BALL_KICK_SHOT_BASE+p.skills.finishing*BALL_KICK_SHOT_PER)*(p.form?.strike??1)*power);
   // Read the visible keeper's coverage at the shot crossing, including a
   // bounded reaction and lateral reach. This is an estimate, not a save roll.

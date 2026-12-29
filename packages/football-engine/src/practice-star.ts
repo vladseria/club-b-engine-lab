@@ -46,7 +46,8 @@ export const T1_FROM=10,T1_FADE=2;
 export const t1At=(p:{star?:TraitId;ready?:boolean},distance:number):number=>p.star==='t1'&&p.ready&&distance<=T1.far+1?clamp((distance-T1_FROM)/T1_FADE,0,1):0;
 /** The sight of goal he goes by, and his team-mates for him (`open`: anybody's from there). Only what they choose on: the chance stored with a
  * shot stays an ordinary man's from that place. */
-export function shotSight(p:{star?:TraitId;ready?:boolean},distance:number,open:number,covered:number):number{
+export function shotSight(p:{star?:TraitId;ready?:boolean;free?:boolean},distance:number,open:number,covered:number):number{
+ if(p.free)return open*T2.worth;
  if(p.star==='t7')return open*(1+t7At(p,distance)*(T7.worth-1));
  return p.star==='t1'?Math.max(open,t1At(p,distance)*T1.worth*(1-covered*.75)):open;
 }
@@ -55,8 +56,10 @@ export const shotPower=(p:{star?:TraitId;ready?:boolean},distance:number):number
 // ---- t2: the first man --------------------------------------------------------------------------------------------
 /** Each time he gets the ball he is `ready` for one man: that man buys his fake `fool` of the time, and a tackle by him has `tackle` of its
  * odds. The man is off balance for `out` s and he is gone: for `run` s, while he has the ball, `away` times his own pace and nobody near slows
- * him. After that man he is an ordinary good dribbler until he gets the ball again. */
-export const T2={fool:.92,tackle:.2,out:1.3,run:2.5,away:1.1};
+ * him. In those seconds (`free`) his next ball goes where he means it: a pass or a shot strays `stray` of what it would, a shot may be meant for
+ * `post` m from the post, and he trusts it (a sight of goal reads `worth` times as good, a long pass is no risk of his own making). A man in the
+ * way still blocks it, a keeper still saves it. After that he is an ordinary good dribbler until he gets the ball again. */
+export const T2={fool:.92,tackle:.2,out:1.3,run:2.5,away:1.1,stray:.12,post:.3,worth:1.4};
 // ---- t3: a keeper -------------------------------------------------------------------------------------------------
 /** He reacts `react` s sooner, his hands reach `reach` m further, and he throws himself at a shot `dive` times as hard. The
  * shooter sees him for what he is (keeperReach is the shooter's read of him too), so he is shot at with better chances only. */
@@ -118,7 +121,7 @@ export const T8_TURN={from:9,to:20},SLACK_FROM=26;
 // ---- t11: he doesn't tire -------------------------------------------------------------------------------------
 /** His energy never drops, and a sprint takes `breath` of what it takes anyone (his short reserve, practice-match reserveBalance),
  * which comes back as much faster: he goes again while the others are still getting theirs. */
-export const T11={breath:.65};
+export const T11={breath:.25};
 export function breathe(was:number,now:number):number{return now<was?was+(now-was)*T11.breath:Math.min(1,was+(now-was)/Math.max(.05,T11.breath));}
 /** (measurement only, never in a match the app plays) other values for one match; returns what puts them back. */
 export function setTraitLab(o:Partial<Record<TraitId,Record<string,number>>>):()=>void{
