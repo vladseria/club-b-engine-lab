@@ -59,7 +59,7 @@ export const shotPower=(p:{star?:TraitId;ready?:boolean},distance:number):number
  * him. In those seconds (`free`) his next ball goes where he means it: a pass or a shot strays `stray` of what it would, a shot may be meant for
  * `post` m from the post, and he trusts it (a sight of goal reads `worth` times as good, a long pass is no risk of his own making). A man in the
  * way still blocks it, a keeper still saves it. After that he is an ordinary good dribbler until he gets the ball again. */
-export const T2={fool:.92,tackle:.2,out:1.3,run:2.5,away:1.1,stray:.12,post:.3,worth:1.4};
+export const T2={fool:.92,tackle:.2,out:1.3,run:2.5,away:1.1,stray:.05,post:.2,worth:1.8};
 // ---- t3: a keeper -------------------------------------------------------------------------------------------------
 /** He reacts `react` s sooner, his hands reach `reach` m further, and he throws himself at a shot `dive` times as hard. The
  * shooter sees him for what he is (keeperReach is the shooter's read of him too), so he is shot at with better chances only. */
