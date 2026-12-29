@@ -4,6 +4,8 @@ import {clamp} from './model.js';
 import type {PracticePlayer} from './practice.js';
 import type {Vec,MovingBall} from './movement.js';
 import {WORLD} from './world.js';
+import {T1,T3,T7,t1At,t7At,shotPower} from './practice-star.js';
+import type {TraitId} from './practice-star.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const BALL_FLIGHT_HALF_GRAVITY=WORLD.ball.flight.halfGravity.v;
 const BALL_FLIGHT_PASS_DRAG=WORLD.ball.flight.PASS_DRAG.v;
@@ -63,7 +65,7 @@ export function keeperPosition(p:PracticePlayer,ball:Vec,closing=false):Vec{
 export interface ShotAssessment {aim:Vec;distance:number;angle:number;pressure:number;deviation:number;quality:number;open:number;keeperCoverage:number}
 /** Where a shot is on offer as a matter of course (practiceOptions): beyond X(73) of the pitch, up to X(12) further out
  * for an audacious player ("shoots on sight"), and within Y(24) of the middle. `at` defaults to where he is. */
-export const shotZone=(p:PracticePlayer,at:Vec=p)=>(p.side===0?at.x:L-at.x)>X(73)-clamp(p.traits.audacity??0,0,1)*X(12)&&Math.abs(at.y)<Y(24);
+export const shotZone=(p:PracticePlayer,at:Vec=p)=>p.star==='t1'?Math.hypot((p.side===0?L-at.x:at.x),at.y)<T1.far:(p.side===0?at.x:L-at.x)>X(73)-clamp(p.traits.audacity??0,0,1)*X(12)&&Math.abs(at.y)<Y(24);
 /** A keeper claiming the ball from a man who has it near him in his area: his keeping against the man's control
  * (practice.ts, the keeper's claim at a carrier within his reach). */
 export const keeperClaimChance=(keeper:{skills:{keeping:number}},p:{skills:{control:number}})=>clamp(KEEPER_REACH_CLAIM_BASE+(keeper.skills.keeping-p.skills.control)*KEEPER_REACH_CLAIM_PER,KEEPER_REACH_CLAIM_MIN,KEEPER_REACH_CLAIM_MAX);
@@ -74,9 +76,11 @@ export function assessShot(p:PracticePlayer,players:PracticePlayer[]):ShotAssess
  const pressure=clamp((4-nearest)/4,0,1),running=clamp(Math.hypot(p.vx,p.vy)/p.basePace,0,1);
  // Error is angular: the same striking error spreads farther over a longer flight.
  const deviation=ERROR_SHOT_BASE+(1-clamp(p.skills.finishing/10,0,1))*ERROR_SHOT_FINISHING+(1-clamp(p.skills.control/10,0,1))*ERROR_SHOT_CONTROL+pressure*ERROR_SHOT_PRESSURE+running*ERROR_SHOT_RUNNING+(1-p.energy/100)*ERROR_SHOT_TIRED;
+ // (star traits: t7) near goal his own error shrinks, and he looks nearer the posts
+ const sure=t7At(p,distanceToGoal),far=t1At(p,distanceToGoal),error=sure?deviation*(1-sure*(1-T7.error)):far?deviation*(1-far*(1-T1.error)):deviation,power=shotPower(p,distanceToGoal);
  let aim={x:goalX,y:0},best=-Infinity,keeperCoverage=0;
- for(const y of [-2.6,-1.3,0,1.3,2.6].map(G)){
-  const dx=goalX-p.x,dy=y-p.y,d=Math.hypot(dx,dy),flight=d/((BALL_KICK_SHOT_BASE+p.skills.finishing*BALL_KICK_SHOT_PER)*(p.form?.strike??1));
+ for(const y of sure?[-(GH-T7.post),...[-2.6,-1.3,0,1.3,2.6].map(G),GH-T7.post]:[-2.6,-1.3,0,1.3,2.6].map(G)){
+  const dx=goalX-p.x,dy=y-p.y,d=Math.hypot(dx,dy),flight=d/((BALL_KICK_SHOT_BASE+p.skills.finishing*BALL_KICK_SHOT_PER)*(p.form?.strike??1)*power);
   // Read the visible keeper's coverage at the shot crossing, including a
   // bounded reaction and lateral reach. This is an estimate, not a save roll.
   const k=keeper?(keeper.x-p.x)/(dx||.01):-1;
@@ -95,14 +99,14 @@ export function assessShot(p:PracticePlayer,players:PracticePlayer[]):ShotAssess
    const gap=Math.hypot(q.x-p.x-dx*along,q.y-p.y-dy*along);
    return Math.max(risk,clamp((1.1-gap)/1.1,0,1));
   },0);
-  const safeMargin=GH-Math.abs(y),precision=clamp(safeMargin/(deviation*d+.1),0,1);
+  const safeMargin=GH-Math.abs(y),precision=clamp(safeMargin/(error*d+.1),0,1);
   const value=(1-coverage)*.4+precision*.3-blocked*.7-flight*.04;
   if(value>best){best=value;aim={x:goalX,y};keeperCoverage=coverage;}
  }
  // This values the opportunity; it never decides whether the ball becomes a goal.
  const quality=clamp(angle/GEOMETRY_FOOTBALL_SHOT_ANGLE,0,1)*clamp(1-distanceToGoal/GEOMETRY_FOOTBALL_SHOT_REACH,.05,1)*(1-pressure*.24)*(1-keeperCoverage*.75);
  const open=clamp(angle/GEOMETRY_FOOTBALL_SHOT_ANGLE,0,1)*clamp(1-distanceToGoal/GEOMETRY_FOOTBALL_SHOT_REACH,.05,1)*(1-keeperCoverage*.75);
- return {aim,distance:distanceToGoal,angle,pressure,deviation,quality,open,keeperCoverage};
+ return {aim,distance:distanceToGoal,angle,pressure,deviation:error,quality,open,keeperCoverage};
 }
 const gaussian=(random:()=>number)=>Math.sqrt(-2*Math.log(Math.max(1e-9,random())))*Math.cos(2*Math.PI*random());
 /** `hurry` (practice-shot-contest shotContest) takes up to HURRIED_SOFT of a foot shot's pace, and being off balance
@@ -110,17 +114,17 @@ const gaussian=(random:()=>number)=>Math.sqrt(-2*Math.log(Math.max(1e-9,random()
  * softer (placement and pace, never a wilder miss). */
 export function strikeShot(p:PracticePlayer,ball:Vec,assessment:ShotAssessment,random:()=>number,hurry=0,offBalance=0):{vx:number;vy:number;vz:number}{
  const angle=Math.atan2(assessment.aim.y-ball.y,assessment.aim.x-ball.x)+gaussian(random)*assessment.deviation;
- const speed=(BALL_KICK_SHOT_BASE+p.skills.finishing*BALL_KICK_SHOT_PER)*(p.form?.strike??1)*(1-HURRIED_SOFT*hurry-OFF_BALANCE_SOFT*offBalance);
+ const speed=(BALL_KICK_SHOT_BASE+p.skills.finishing*BALL_KICK_SHOT_PER)*(p.form?.strike??1)*shotPower(p,Math.hypot((p.side===0?L:0)-ball.x,ball.y))*(1-HURRIED_SOFT*hurry-OFF_BALANCE_SOFT*offBalance);
  return {vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,vz:Math.max(ERROR_SHOT_LIFT_MIN,ERROR_SHOT_LIFT+gaussian(random)*(ERROR_SHOT_LIFT_SPREAD+assessment.pressure*ERROR_SHOT_LIFT_PRESSURE))};
 }
 /** Hands and a timed extension; no teleporting to the destination of a shot. A keeper's edge for this shot
  * (keeperEdge) shortens his reaction and adds reach that is there at once (his stance and spread), not only at full
  * extension. */
-export function keeperReach(p:{skills:Pick<PracticePlayer['skills'],'reading'|'keeping'>;form?:{reach:number}},shotAge:number,edge:KeeperEdge=NO_EDGE):number{
- const reaction=REACTION_KEEPER_BASE+(10-p.skills.reading)*REACTION_KEEPER_PER-edge.reactionCut;
+export function keeperReach(p:{skills:Pick<PracticePlayer['skills'],'reading'|'keeping'>;form?:{reach:number};star?:TraitId},shotAge:number,edge:KeeperEdge=NO_EDGE):number{
+ const quick=p.star==='t3',reaction=REACTION_KEEPER_BASE+(10-p.skills.reading)*REACTION_KEEPER_PER-edge.reactionCut-(quick?T3.react:0);
  const extension=clamp((shotAge-reaction)/KEEPER_REACH_EXTENSION_TIME,0,1);
  // (player match-states, practice-states.ts) a state's reach (form.reach; absent = 1)
- return (KEEPER_REACH_BASE+edge.reachAdd+extension*(KEEPER_REACH_EXTENSION+p.skills.keeping*KEEPER_REACH_EXTENSION_KEEPING))*(p.form?.reach??1);
+ return (KEEPER_REACH_BASE+edge.reachAdd+(quick?T3.reach:0)+extension*(KEEPER_REACH_EXTENSION+p.skills.keeping*KEEPER_REACH_EXTENSION_KEEPING))*(p.form?.reach??1);
 }
 /** (keeper upgrade, 2026-10-13) A keeper's edge against one shot: a shorter reaction (s) and reach there at once (m).
  * Every keeper gets EDGE_BASE; one SET at the strike (still, facing the ball, at his ready spot) gets up to EDGE_SET

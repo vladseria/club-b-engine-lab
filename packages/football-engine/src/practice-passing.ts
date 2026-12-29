@@ -19,6 +19,7 @@ import {turnoverPrice,deliveryLossWeight} from './practice-rest-defence.js';
 import {daring,perceive} from './practice-perception.js';
 import {feltPressure,possessionSafety,readerMargin,readKickHorizon,carrierMeets} from './practice-possession.js';
 import type {PasserRead} from './practice-possession.js';
+import {shotSight} from './practice-star.js';
 import {WORLD} from './world.js';
 import {SPLIT,FAR,reachable} from './practice-split.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
@@ -319,7 +320,7 @@ export function readDelivery(p:PracticePlayer,q:PracticePlayer,aim:Vec,players:P
  const opponents=players.filter(d=>d.side!==p.side&&d.role!=='GK');
  const value=(player:PracticePlayer,context:PracticePlayer[])=>{
   const shot=assessShot(player,context),blocked=laneRisk(player,shot.aim,opponents,(BALL_KICK_SHOT_BASE+player.skills.finishing*BALL_KICK_SHOT_PER)*(player.form?.strike??1));
-  return shot.quality*(1-blocked)*(.65+clamp(player.skills.finishing/10,0,1)*.35);
+  return shotSight(player,shot.distance,shot.quality,shot.keeperCoverage)*(1-blocked)*(.65+clamp(player.skills.finishing/10,0,1)*.35);
  };
  // R3 P2: when the carrier himself has a shot on, a pass that lowers the
  // team's shooting chance is charged for it (shotGain below 0), wherever the
