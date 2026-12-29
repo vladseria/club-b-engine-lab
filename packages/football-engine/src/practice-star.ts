@@ -89,8 +89,8 @@ export const T6={fool:.25,most:.9,tackle:.55,fake:.6,burst:1.05,carry:.92};
 /** Within `near` m of the goal (fading out over the next FADE m) his shot goes where he means it (`error` of his striking error), nearer the
  * post than anyone aims (`post`, m from it), `pace` times as hard, and a man on him spoils `hurry` of what he would. Team-mates know
  * it: a chance of his there reads `worth` times as good. */
-export const T7={near:7,error:.05,post:.22,pace:1.5,hurry:0,worth:1.4};
-export const T7_FADE=2;
+export const T7={near:6.5,error:.05,post:.22,pace:1.5,hurry:0,worth:1.4};
+export const T7_FADE=1.5;
 export const t7At=(p:{star?:TraitId},distance:number):number=>p.star==='t7'?clamp((T7.near+T7_FADE-distance)/T7_FADE,0,1):0;
 // ---- t9: his tackle ------------------------------------------------------------------------------------------------
 /** He goes in from `reach` times as far as anyone, sooner (`nerve`, off what he waits for), and closes the man on the ball `legs` as quickly.
