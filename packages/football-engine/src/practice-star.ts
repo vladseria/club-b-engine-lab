@@ -41,7 +41,7 @@ export function validateStars(value:unknown,fixture:Pick<Fixture,'teams'>):StarI
  * hard and strays `error` of what it would, and he reads a clear sight of goal there as worth at least `worth` (less what the keeper covers).
  * The keeper is late to it by `late` s and `short` m: it is on him before he has seen it. He still dives.
  * It takes it out of him: not again for `rest` s, and until then he leaves the long ones alone (`ready`). */
-export const T1={far:26,pace:2,error:.2,worth:.5,late:.12,short:.35,rest:120};
+export const T1={far:26,pace:2,error:.2,worth:.5,late:.05,short:.15,rest:120};
 export const T1_FROM=10,T1_FADE=2;
 export const t1At=(p:{star?:TraitId;ready?:boolean},distance:number):number=>p.star==='t1'&&p.ready&&distance<=T1.far+1?clamp((distance-T1_FROM)/T1_FADE,0,1):0;
 /** The sight of goal he goes by, and his team-mates for him (`open`: anybody's from there). Only what they choose on: the chance stored with a
@@ -63,7 +63,7 @@ export const T3={react:.1,reach:.5,dive:1.5};
 // ---- t4: his first metres -----------------------------------------------------------------------------------------
 /** Setting off from a jog or slower, for his first `metres` he is `top` as fast and gets there `acceleration` as quickly. It costs
  * him what `cost` of his own top pace would, and no breath: it is there again the next time. */
-export const T4={metres:10,top:1.12,acceleration:1.3,cost:.8};
+export const T4={metres:10,top:1.13,acceleration:1.4,cost:.6};
 export const T4_FADE=3,T4_SLOW=2.5;
 // ---- t5: their pass -----------------------------------------------------------------------------------------------
 /** A pass being prepared, by anyone, to anyone: `early` s before it is struck he is already on his way to the first place on its line he can
