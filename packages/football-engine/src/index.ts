@@ -87,8 +87,8 @@ interface CommonInput {
  tacticsSwitches?: TacticsSwitch[];
  /** Opt-in injuries (practice-injuries.ts, Bebe's showcase; matches only). Omitted, or on: false, changes nothing. */
  injuries?: InjuryInput;
- /** Opt-in referee's bookings (practice-bookings.ts, practice-blue.ts, 22 Dec; plain matches only: no mode, cards or
-  * headcount windows): yellow cards, and a blue for the second: `result.bookings`, `result.blues`. Omitted changes nothing. */
+ /** Opt-in referee's bookings (practice-bookings.ts, practice-blue.ts, 22 Dec; plain matches only: no mode or headcount
+  * windows; with `cards` since 29 Dec): yellow cards, and a blue for the second: `result.bookings`, `result.blues`. Omitted changes nothing. */
  bookings?: BookingInput;
  /** Opt-in star traits (practice-star.ts, 29 Dec; matches only): one thing a man can do that nobody else can. Omitted or empty
   * changes nothing. */
@@ -158,7 +158,7 @@ export function createSimulationRequest(input: SimulationInput): SimulationReque
  if(headcount.length&&input.kind!=='match')throw Error('Headcount windows belong to matches.');
  // slot-addressed plans and coaching name the five slots; a window adds or empties slots
  if(headcount.length&&(input.coaching||input.playbook||input.playbooks?.length))throw Error('Headcount windows cannot run with coaching or drawn plans.');
- if(bookings&&(cards.length||headcount.length))throw Error('Bookings belong to plain matches (no cards or headcount windows).');
+ if(bookings&&headcount.length)throw Error('Bookings belong to plain matches (no headcount windows).');
  const shootout=input.shootout===undefined?undefined:validateShootout(input.shootout,input.fixture);
  if(shootout&&(input.kind!=='match'||input.mode!==undefined||cards.length||headcount.length))throw Error('A shootout belongs to plain matches (no mode, cards or headcount windows).');
  if(shootout&&input.record===false)throw Error('A shootout needs the match recorded.');

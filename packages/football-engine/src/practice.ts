@@ -477,7 +477,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  // off for a while (practice-blue.ts). Absent, none of their code runs.
  const bookInput=options.bookings===undefined?null:validateBookings(options.bookings),bookings=bookInput?new Bookings():null;
  const blues=bookInput?new Blues<PracticePlayer>(bookInput.lab?.seconds):null,forcedBlues=[...bookInput?.lab?.force??[]];
- if(bookings&&(options.mode||options.cards?.length||options.headcount?.length))throw Error('Bookings belong to plain matches (no mode, cards or headcount windows).');
+ if(bookings&&(options.mode||options.headcount?.length))throw Error('Bookings belong to plain matches (no mode or headcount windows).');
  // Opt-in star traits (practice-star.ts). Absent or empty, none of their code runs.
  const stars=options.stars?.length?new Stars(validateStars(options.stars,f)):null;
  // Opt-in cards (practice-cards.ts; friendlies, 22 Dec). Absent or empty, none of their code runs.
@@ -1102,11 +1102,12 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   // (review I-2) nobody to come on, and he is the last outfielder his side may keep (Survival's floor, one in any mode): he
   // comes out after all. The card has fired and does nothing; its moment says why. A side of its keeper alone has nobody to
   // take a kick-off, a throw or a corner.
-  if(!pick&&sidePlayers(them).filter(p=>p.role!=='GK'&&p!==outgoing).length<(departures?.floor??1)){
+  if(!pick&&sidePlayers(them).filter(p=>p.role!=='GK'&&p!==outgoing).length<(departures?.floor??(blues?BLUE_FLOOR:1))){
    cardSay('no-effect',card,`${outgoing.name} iese totuși din tunel: ${f.teams[them].name} n-ar mai avea niciun jucător de câmp.`,outgoing);return;
   }
   if(!pick){
-   offPitch(outgoing);gone.add(outgoing.id);const c=coverFor(sidePlayers(them),[outgoing]);if(c){c.man.role=c.as.role;c.man.lane=c.as.lane;}
+   offPitch(outgoing);gone.add(outgoing.id);
+   if(places[them]){keptIn.push(outgoing);shortShape(them);}else{const c=coverFor(sidePlayers(them),[outgoing]);if(c){c.man.role=c.as.role;c.man.lane=c.as.lane;}}
    lineup=players.map(q=>rosterIndex.get(q.id)!);cut=true;
    cardSay('tunnel',card,`${outgoing.name} rămâne în tunel. ${f.teams[them].name} n-are pe cine să bage și joacă în ${sidePlayers(them).length}.`,outgoing);return;
   }
@@ -1115,7 +1116,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
   const replacement:PracticePlayer={...outgoing,...source,id:`${them}:${source.id}`,role:outgoing.role,lane:outgoing.lane,side:them,number:outgoing.number,
    archetype:source.archetype??'',temperament:source.temperament??'',vx:0,vy:0,basePace,pace:basePace*(MOTION_LEGS_SUB_PACE_FLOOR+MOTION_LEGS_SUB_PACE_SHARE*source.energy/100),
    acceleration:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc'};
-  players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);gone.add(outgoing.id);if(SPLIT!==null)splitHeir(outgoing,replacement);
+  players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);gone.add(outgoing.id);if(SPLIT!==null)splitHeir(outgoing,replacement);blues?.heir(outgoing.id,replacement.id);
   for(const [a,b] of [...marks])if(a===outgoing.id||b===outgoing.id)marks.delete(a);
   if(replacement.form)delete replacement.form;rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(q=>rosterIndex.get(q.id)!);
   cardSay('tunnel',card,`${outgoing.name} rămâne în tunel la pauză. Cineva a avut o vorbă cu el.`,outgoing,replacement);
@@ -1299,12 +1300,14 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  // Who plays where on a side a man short: each man's own place is kept by his slot number (a substitute inherits it), and
  // the short shape is worked out from those places at every change, so everyone is back in his own when the side is whole.
  const places:[Map<number,{role:Role;lane:number}>|null,Map<number,{role:Role;lane:number}>|null]=[null,null];
+ /** (cards: The Tunnel) men kept in with nobody to come on, while their side was already short for a blue. */
+ const keptIn:PracticePlayer[]=[];
  const notePlaces=(team:Side)=>{places[team]=new Map([...sidePlayers(team),...blues!.awayMen(team)].map(p=>[p.number,{role:p.role,lane:p.lane}]));};
  const ownPlaces=(team:Side)=>{for(const p of sidePlayers(team)){const own=places[team]?.get(p.number);if(own){p.role=own.role;p.lane=own.lane;}}};
  /** Three left keep their places, the forward-most covering a missing centre-back (coverFor); two are a holder and a
   * forward (smallSideRoles). */
  const shortShape=(team:Side)=>{
-  ownPlaces(team);const off=blues!.awayMen(team);if(!off.length){places[team]=null;return;}
+  ownPlaces(team);const off=[...blues!.awayMen(team),...keptIn.filter(p=>p.side===team)];if(!off.length){places[team]=null;return;}
   if(sidePlayers(team).filter(p=>p.role!=='GK').length===2)smallSideRoles(sidePlayers(team),forwardRank);
   else{const c=coverFor(sidePlayers(team),off);if(c){c.man.role=c.as.role;c.man.lane=c.as.lane;}}
  };
@@ -1318,12 +1321,20 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  /** At a stoppage, before every other change: the men whose blue is over come back, then the men given one go off.
   * Returns who came back: none of them takes this restart while a team-mate can. */
  const applyBlues=():ReadonlySet<string>=>{
+  // (cards: a keeper up front) he is his side's keeper while the blues are settled: never the man sent off, never an outfielder
+  // his side can spare, and his place is the keeper's
+  const up=cardBook?players.filter(q=>q.role!=='GK'&&keepersUp.has(q.id)).map(k=>({k,role:k.role,lane:k.lane})):[];
+  for(const {k} of up){k.role='GK';k.lane=keepersUp.get(k.id)!.lane;}
   const back=blues!.returns(blueClock(),time),touched=new Set<Side>();
   back.forEach(p=>{
    downs.delete(p.id);recovering.delete(p.id);duelAfter.delete(p.id);duelAfter.delete('touch:'+p.id);reserves.delete(p.id);
    fromBench(p,back.filter(q=>q.side===p.side).indexOf(p));
    const at=players.findIndex(q=>q.side>p.side||q.side===p.side&&q.number>p.number);players.splice(at<0?players.length:at,0,p);
    touched.add(p.side);const hurt=hurtOff.get(p.id);if(hurt)inj!.again(hurt);
+   // (cards) what an open card gave him ended as he went off; while its window lasts he has it again
+   if(cardBook)for(const w of cardBook.windows)w.begun.delete(p.id);
+   // (Earthquake) he comes on in his own half; the side re-forms below
+   if(SPLIT!==null&&!SPLIT.zones.has(p.id)){SPLIT.zones.set(p.id,homeOf(p.side));splitRecord?.moves.push({id:p.id,at:time,to:0});}
   });
   for(const x of [...forcedBlues])if(time>=x.at&&players.some(p=>p.id===`${x.side}:${x.player}`)){forcedBlues.splice(forcedBlues.indexOf(x),1);blues!.ask(`${x.side}:${x.player}`,x.side,time);}
   blues!.leaves(blueClock(),time,id=>{
@@ -1337,7 +1348,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    blueSay(p,by.role==='GK'&&by!==p?`${name}: portarul ${by.name} rămâne în poartă, ${p.name} iese în locul lui pentru două minute. ${name} rămâne cu ${sidePlayers(p.side).length}.`
     :`${name}: ${p.name} iese pentru două minute. ${name} rămâne cu ${sidePlayers(p.side).length}.`,{id:r.id,is:'left',seconds:blues!.seconds,...(by!==p?{for:by.id}:{})});
   },(p,r)=>blueSay(p,`${f.teams[p.side].name}: ${p.name} iese abia când revine un coleg.`,{id:r.id,is:'waits',...(p.id!==r.player?{for:r.player}:{})}));
-  if(touched.size){for(const s of touched)shortShape(s);spareForward();lineup=players.map(q=>rosterIndex.get(q.id)!);cut=true;}
+  if(touched.size){for(const s of touched)shortShape(s);spareForward();if(SPLIT!==null)splitReform();lineup=players.map(q=>rosterIndex.get(q.id)!);cut=true;}
+  for(const {k,role,lane} of up){k.role=role;k.lane=lane;}
   return new Set(back.map(p=>p.id));
  };
  /** The returns of this stoppage, said once its changes are made: he is back, or the man an order or an injury put in. */
