@@ -1,5 +1,5 @@
 // Plays tasks.mjs, one row a match (row.ts). More than 4 matches: the public lab only (FINDINGS.md has the commands).
-//   MATCHES=2 node run.mjs --label laptop --n 0-0 --arms INT:4:own:-,INT:4:own:second-lungs [--keep]   (this machine)
+//   MATCHES=2 node run.mjs --label laptop --n 0-0 --arms INT:4:own:-,INT:4:own:t11 [--keep]   (this machine)
 // --keep also writes each match's whole replay to results/replays/ (for watch.mjs; laptop only).
 import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
 import {appendFileSync,mkdirSync,writeFileSync} from 'node:fs';

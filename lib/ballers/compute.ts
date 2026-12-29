@@ -21,7 +21,7 @@ import {stampReadings} from './energy-readings';
 import {frozenCards,type FrozenCard} from './friendlies/cards';
 
 export interface FrozenPlayer {id:string;name:string;short:string;number:number;roles:EnginePlayer['roles'];skills:EnginePlayer['skills'];traits:EnginePlayer['traits'];energy:number;archetype:string;temperament:string;note:string;portrait:string;
- /** (star traits, 29 Dec; deliverables/ballers-transfers/build/TRAITS.md) the one thing he can do that nobody else can: the
+ /** (star traits, 29 Dec; an opaque id, never its name) his trait: the
   *  engine's trait id. Absent on every ordinary man, whose match therefore computes exactly as before. */ star?:string}
 /** `lineup`: the five the idea was drawn for (slot n = lineup[n-1]); `assign`:
  * slot -> who takes over a part whose player isn't in this five (P5, prep). */

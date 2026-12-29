@@ -4,7 +4,7 @@ import {computeMatch,type FrozenInput} from '../../../../lib/ballers/compute';
 import {computedPlayerLines} from '../../../../lib/ballers/match-lines';
 import {timeline} from '../../../../lib/ballers/replay';
 import {shotChance} from '../../../../lib/ballers/chances';
-import {auditClient,setTraitLab} from '../../src/practice-star';
+import {shadowMan,setTraitLab} from '../../src/practice-star';
 import DATA from '../2026-12-29-man-swaps/sides.json';
 import PROFILES from './profiles.json';
 
@@ -25,9 +25,9 @@ export function play(t:any){
  const t0=process.cpuUsage(),{i,r}=compute(t),cpu=process.cpuUsage(t0),us=t.side as 0|1,c=r.compact;
  const lines=computedPlayerLines(r);if(!lines)throw Error('no lines');
  const T=timeline(c.header,c.chunks),men=c.header.players,ev=T.events as any[],me=`${t.club}${t.slot}`,mi=men.findIndex(m=>m.id===me);
- // the man an auditor takes in this match, whether or not he has the trait
+ // the man a t8 takes in this match, whether or not he has the trait
  const all=i.sides.flatMap((s:any,k)=>s.lineup.map((id:string,j:number)=>{const p=s.players.find((q:any)=>q.id===id);return {id:`${k}:${id}`,side:k,role:j===0?'GK':'X',skills:p.skills,traits:p.traits};}));
- const cid=auditClient(all as any,us)!.id.slice(2),ci=men.findIndex(m=>m.id===cid);
+ const cid=shadowMan(all as any,us)!.id.slice(2),ci=men.findIndex(m=>m.id===cid);
  // frames: speed of him over the match by minute, how far he is from the client when they have the ball, who has it
  const speed:number[][]=Array.from({length:15},()=>[]),near=[0,0,0],spd=[0,0];const by=new Map<number,number>();let hold=0,theirs=0,prev:any=null,gap=0;
  let line=men.filter(m=>m.slot>=0).map(m=>m.i);
@@ -42,6 +42,10 @@ export function play(t:any){
   }
   prev={t:f.t,f,a};
  }
+ // long sprints (over 6 m/s for a second or more) by thirds of the match: his, and the mean of the other outfielders on the pitch
+ const sprints=men.map(()=>[0,0,0]),run=men.map(()=>0);let at2=men.filter(m=>m.slot>=0).map(m=>m.i),pf:any=null;
+ for(const f of T.frames){if(f.l)at2=f.l;if(pf&&!f.c&&!f.l&&f.t>pf.t&&pf.p.length===f.p.length){const dt=(f.t-pf.t)/1000;at2.forEach((i,j)=>{const v=Math.hypot(f.p[j][0]-pf.p[j][0],f.p[j][1]-pf.p[j][1])/100/dt,k=men.findIndex(m=>m.i===i);if(v>6&&v<12&&!f.r){const w=run[k];run[k]+=dt;if(w<1&&run[k]>=1)sprints[k][Math.min(2,Math.floor(f.t/300000))]++;}else run[k]=0;});}else run.fill(0);pf=f;}
+ const rest=men.map((m,k)=>({m,k})).filter(x=>x.m.slot>0&&x.k!==mi);
  const top=(a:number[])=>{const s=a.slice().sort((x,y)=>x-y);return s.length>20?s[Math.floor(s.length*.98)]:null;},pool=(x:number,y:number)=>top(speed.slice(x,y).flat());
  const fast=(x:number,y:number)=>{const s=speed.slice(x,y).flat();return s.length?s.filter(v=>v>5.5).length/s.length:null;};
  const xg=[0,0];let cx=0;for(const e of ev)if(e.k==='shot'){const p=men.find(q=>q.i===e.a),s=e.s??p?.side,v=shotChance(e)??0;xg[s===us?0:1]+=v;if(e.a===men[ci].i)cx+=v;}
@@ -55,6 +59,7 @@ export function play(t:any){
   /** passes played to the client, passes he took, seconds he had the ball, his chances */
   toClient:ev.filter(e=>e.k==='pass'&&e.g===men[ci].i&&e.a!==men[ci].i).length,took:ev.filter(e=>e.k==='receive'&&e.a===men[ci].i).length,theirPasses:ev.filter(e=>e.k==='pass'&&men.find(q=>q.i===e.a)?.side!==us).length,hold:r3(hold),cx:r3(cx),
   gap:r3(gap/Math.max(1,theirs)),near:near.map(x=>r3(x/Math.max(1,theirs))),his:r3(spd[0]/Math.max(1,theirs)),
+  sprints:sprints[mi],others:[0,1,2].map(j=>r3(rest.reduce((s,x)=>s+sprints[x.k][j],0)/rest.length)),
   /** each of their outfielders: passes to him, passes he took, shots, chances, seconds our man was within 1.5 m of him, goals */ each,front,theirs:r3(theirs),
   /** his top speed (98th percentile) and share of time over 5.5 m/s: minutes 1-5, 6-10, 11-15 */
   top:[pool(0,5),pool(5,10),pool(10,15)].map(v=>v&&r3(v)),fast:[fast(0,5),fast(5,10),fast(10,15)].map(v=>v===null?null:r3(v)),us:st(us),them:st(1-us)};

@@ -48,7 +48,7 @@ import {ADVANTAGE_MAX,INJURY_TREATMENT,Injuries,injuryReplacement,validateInjuri
 import type {InjuryInput,InjuryMark,InjuryRecord} from './practice-injuries.js';
 import {Bookings,bookingSaid,foulFacts,validateBookings} from './practice-bookings.js';
 import type {BookingInput,BookingMark,BookingRecord} from './practice-bookings.js';
-import {Stars,validateStars,AUDIT,LUNGS} from './practice-star.js';
+import {Stars,validateStars,T8,T11} from './practice-star.js';
 import type {StarInput,StarRecord} from './practice-star.js';
 import {Blues,BLUE_FLOOR,spareCommit} from './practice-blue.js';
 import type {BlueMark,BlueRecord} from './practice-blue.js';
@@ -199,7 +199,7 @@ export interface PracticeResult {version:string;seed:number;duration:number;play
  injuries?:InjuryRecord[];
  /** (referee's bookings, practice-bookings.ts) present exactly when the input carried `bookings`: every foul on a man, and what it earned. */
  bookings?:BookingRecord[];
- /** (star traits, practice-star.ts) present exactly when the input carried stars: who has which, and an auditor's men. */
+ /** (star traits, practice-star.ts) present exactly when the input carried stars: who has which, and a t8's men. */
  stars?:StarRecord[];
  /** (referee's bookings, practice-blue.ts) present exactly when the input carried `bookings`: every blue as it went. */
  blues?:BlueRecord[];
@@ -1868,7 +1868,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      return v;
     };
     coordination=coordinateFootball(players,ball,side,[tacticsFor(0),tacticsFor(1)],laneRisk,
-     {time,recoveredAt:transitionAt,lastPass:completedPass,passContinuation,lineFor:observedLine,releaseCue:releaseCue(),intended,passer:releaseBy,sight,keeperCall:keeperCall(),passCue:passCue(),...(departures||blues?.awayMen().length?{shortHold:true}:{}),...(stars?{audits:stars.audits(players,time)}:{}),
+     {time,recoveredAt:transitionAt,lastPass:completedPass,passContinuation,lineFor:observedLine,releaseCue:releaseCue(),intended,passer:releaseBy,sight,keeperCall:keeperCall(),passCue:passCue(),...(departures||blues?.awayMen().length?{shortHold:true}:{}),...(stars?{shadows:stars.shadows(players,time)}:{}),
       responsibilities:preview=>{
        let proposed=playbook?.apply(time,players,ball,preview,null,unavailable)??null;
        if(coaching)proposed=coaching.apply(time,players,ball,preview,proposed,unavailable,laneRisk);
@@ -2093,8 +2093,9 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    p.pace=p.basePace*energyTop(p.energy,p.role==='GK')*fit.top;p.acceleration=rested*fit.acceleration;
    // (player match-states, practice-states.ts) a state's legs: every race read, run and dive below moves at them
    if(p.form){p.pace*=p.form.top;p.acceleration*=p.form.acceleration;}
-   // (star traits: Audited) on his man he is never the slower of the two
-   if(stars&&!restart&&p.side!==side&&stars.is(p.id,'audited')&&p.role!=='GK'){const c=AUDIT.client==='own'?marks.get(p.id):stars.clientOf(p.id),m=c!==undefined&&(AUDIT.onBall||c!==ball.owner)&&coordination?.jobs[p.id]?.target===c?byId.get(c):undefined;if(m){p.pace=Math.max(p.pace,m.pace*AUDIT.top);p.acceleration=Math.max(p.acceleration,m.acceleration*AUDIT.acceleration);}}
+   // (star traits: t8) on his man he is never the slower of the two
+   if(stars)stars.carry(p.id,false);
+   if(stars&&!restart&&(p.side!==side||T8.always)&&stars.is(p.id,'t8')&&p.role!=='GK'){const c=T8.client==='own'?marks.get(p.id):stars.clientOf(p.id),m=c!==undefined&&(T8.onBall||c!==ball.owner)&&coordination?.jobs[p.id]?.target===c?byId.get(c):undefined;stars.carry(p.id,!!m);if(m){p.pace=Math.max(p.pace,m.pace*T8.top);p.acceleration=Math.max(p.acceleration,m.acceleration*T8.acceleration);}}
    let intent=intents.get(p.id);
    const coordinatedOutfield=coordinated&&(p.role!=='GK'||!!coordination?.jobs[p.id]);
    const planned=coordinatedOutfield?coordination?.jobs[p.id]:undefined,lapse=planned&&p.side!==side&&!restart?lapses.get(p.id):undefined;
@@ -2337,8 +2338,10 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    const speed=Math.hypot(p.vx,p.vy);
    // (cards: player states) a man who doesn't tire spends no energy and keeps his sprint reserve full
    if(p.form?.tireless)reserves.set(p.id,1);
-   // (star traits: Second Lungs) his energy never drops; a burst still costs him the breath of a moment, as anyone
-   else if(stars?.is(p.id,'second-lungs'))reserves.set(p.id,LUNGS.reserve?1:reserveBalance(reserveOf(p),speed,p.energy,p.basePace,STEP));
+   // (star traits: t11) his energy never drops; a burst still costs him the breath of a moment, as anyone
+   else if(stars?.is(p.id,'t11'))reserves.set(p.id,T11.reserve?1:reserveBalance(reserveOf(p),speed,p.energy,p.basePace,STEP));
+   // (star traits: t8) the running he does to stay on his man costs him no more than a jog of his own
+   else if(stars?.carried(p.id))p.energy=fatigueEnergy(p.energy,Math.min(speed,p.basePace*T8.cost),p.skills.stamina,STEP,0,p.basePace);
    else{p.energy=fatigueEnergy(p.energy,speed,p.skills.stamina,STEP,(speed-previous.speed)/STEP,p.role==='GK'?undefined:p.basePace);reserves.set(p.id,reserveBalance(reserveOf(p),speed,p.energy,p.basePace,STEP));}
    if(kind==='press')stats[p.side].pressSeconds+=STEP;if(kind==='cover'||kind==='hold'||kind==='track')stats[p.side].coverSeconds+=STEP;
    if(!physicalOwner&&p.id===owner?.id&&(prepared||firstTouch)){
