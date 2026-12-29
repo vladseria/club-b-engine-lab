@@ -202,6 +202,8 @@ export interface CoordinationContext extends SupportContext {
  passCue?:{target:string;passer:string;aim:Vec;since:number};
  /** (Survival, MODES-SMARTER B) sides can be short: an outnumbered defence holds the carrier up. Absent: never. */
  shortHold?:boolean;
+ /** (star traits, practice-star.ts) who audits whom. Absent: nobody. */
+ audits?:ReadonlyMap<string,string>;
 }
 
 /** A set piece's zonal anchor takes over a runner within this many metres of his spot. */
@@ -587,6 +589,15 @@ export function coordinateFootball(players:PracticePlayer[],ball:MovingBall,last
   }else put(p,anchors.names?.[id]??'zone','hold',spot,p.pace*.85,'Fază fixă: își ține zona până se lămurește mingea.');
  }
  const locked=new Map<string,string>(anchors?.marks?Object.entries(anchors.marks).filter(([id,t])=>players.some(p=>p.id===id&&p.side===defending&&!unavailable.has(id)&&!instructed.has(id))&&players.some(q=>q.id===t&&q.id!==owner?.id)):[]);
+ // (star traits: Audited) his man is his, and nobody deals him another; for as long as he has had to step across to a man
+ // running clear at our goal, that comes first
+ const audits=context.audits;
+ if(audits)for(const [id,t] of audits){
+  const men=previous?.defending?.men[id];
+  if(!players.some(p=>p.id===id&&p.side===defending)||unavailable.has(id)||instructed.has(id)||anchored.has(id)||locked.has(id))continue;
+  if(previous?.defending?.clear?.step===id||(men?.pin??-Infinity)>time&&men!.target!==t)continue;
+  locked.set(id,t);
+ }
  // ---- the side without the ball (practice-defending) ----
  {
   const pressing=!!owner&&counterPress?.mode==='engage'&&owner.role!=='GK',delaying=!!owner&&counterPress?.mode==='delay'&&owner.role!=='GK';
@@ -605,7 +616,7 @@ export function coordinateFootball(players:PracticePlayer[],ball:MovingBall,last
   if(owner&&pressing){
    const bd=depth(defending,ball.x),outfield=players.filter(p=>p.side===defending&&p.role!=='GK');
    const deepest=outfield.slice().sort((a,b)=>depth(defending,a.x)-depth(defending,b.x)||a.id.localeCompare(b.id))[0];
-   const eligible=outfield.filter(p=>!ordinaryUnavailable.has(p.id)&&p.id!==deepest?.id&&depth(defending,p.x)>=bd-REST_MARGIN&&distance(p,ball)<COUNTER_PRESS_NEAR+S.ON_LOSS_COMMON.goerReach.v)
+   const eligible=outfield.filter(p=>!ordinaryUnavailable.has(p.id)&&(!audits?.has(p.id)||audits.get(p.id)===owner.id)&&p.id!==deepest?.id&&depth(defending,p.x)>=bd-REST_MARGIN&&distance(p,ball)<COUNTER_PRESS_NEAR+S.ON_LOSS_COMMON.goerReach.v)
     .sort((a,b)=>arrivalTime(a,owner)-arrivalTime(b,owner)||a.id.localeCompare(b.id));
    if(!pressers.length&&eligible[0])pressers=[eligible[0].id];
    screener=eligible.find(p=>!pressers.includes(p.id));
@@ -636,7 +647,7 @@ export function coordinateFootball(players:PracticePlayer[],ball:MovingBall,last
   const receiverId=!owner&&ball.mode==='pass'?flight.observedReceiver:undefined,meet=receiverId?flight.observedMeeting:undefined;
   const loose=!owner&&!(ball.mode==='pass'&&meet)?(flight.defenders?.[0]?.point??{x:ball.x,y:ball.y}):undefined;
   const plan=defendOutOfPossession({players,defending,attacking,tactics:tactics[defending],time,ball,carrier:owner,receiver:receiverId&&meet?{id:receiverId,meet}:undefined,loose,
-   available:deciding,busy:unavailable,fixed:fixedOwn,locked,view:seen,memory:previous?.defending,intent:engaging?undefined:delaying||holding?'delay':undefined,...(context.shortHold&&players.filter(p=>p.side===defending&&p.role!=='GK').length===1?{lone:true}:{}),regroup:!!counterPress?.drop,
+   available:deciding,busy:unavailable,fixed:fixedOwn,locked,view:seen,...(audits?{audits}:{}),memory:previous?.defending,intent:engaging?undefined:delaying||holding?'delay':undefined,...(context.shortHold&&players.filter(p=>p.side===defending&&p.role!=='GK').length===1?{lone:true}:{}),regroup:!!counterPress?.drop,
    // (press-cover round) the counter-press's or the trap's goer: the plan covers behind him and steps out if he is beaten
    pressing:engaging&&jobs[fixedPresser!.id]?{id:fixedPresser!.id,aim:jobs[fixedPresser!.id].aim}:undefined,
    restart:context.restart,since:possession?.since,reach:owner?undefined:flight.defenders,theirs:flight.theirs,keeperCall:owner?undefined:context.keeperCall,cue:owner?context.passCue:undefined});

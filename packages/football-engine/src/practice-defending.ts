@@ -10,6 +10,7 @@ import {readThreat,carrierThreat,threatSource} from './practice-threat.js';
 import {stepInWillingness,dangerAt} from './practice-duel.js';
 import type {ThreatPicture} from './practice-threat.js';
 import {WORLD} from './world.js';
+import {auditSpot,auditCut} from './practice-star.js';
 import {loneLean,LONE_PULL,LONE_BEHIND} from './practice-departures.js';
 
 /** Defending rebuild (2026-10-03, evidence/2026-10-03-defending-rebuild).
@@ -293,6 +294,8 @@ export interface DefendInput {
  pressing?:{id:string;aim:Vec};
  /** Defenders among `available` whose man is decided for them (a set piece's man-marker): positioned here, never re-chosen. */
  locked?:ReadonlyMap<string,string>;
+ /** (star traits: Audited, practice-star.ts) auditor -> his man: where he stands is auditSpot, read exactly. */
+ audits?:ReadonlyMap<string,string>;
  view:View;memory?:DefendMemory;
  /** The presser's intent after a loss ("On losing it"): delay (Regroup) or engage (a counter-press). */
  intent?:'delay'|'engage';
@@ -1291,6 +1294,12 @@ export function defendOutOfPossession(given:DefendInput):DefendPlan{
   if(r.matter==='spare'){
    const men={...memory.men};delete men[q.id];memory.men=men;
    memory.calls={...memory.calls,[q.id]:[...(memory.calls[q.id]??[]),{target:'',at:time}].slice(-3)};
+   continue;
+  }
+  // (star traits: Audited) on his man, between him and the ball; a pass being prepared for him, already on its line
+  if(input.audits?.get(q.id)===m.id&&m.id!==carrier?.id&&input.receiver?.id!==m.id&&!restart){
+   const cue=input.cue&&carrier&&carrier.id===input.cue.passer&&input.cue.target===m.id?input.cue.aim:undefined;
+   push({player:q.id,purpose:'mark',kind:'track',aim:inside(cue?auditCut(cue,ref):auditSpot(q,m,ref,g)),speed:q.pace,reason:cue?'A citit pasa înainte să plece: e deja pe drumul ei.':'Nu-și slăbește omul: între el și minge, oriunde ar merge.',target:m.id,velocity:cue?undefined:{x:m.vx,y:m.vy},threat:1});
    continue;
   }
   // (marking and shape round) the passer getting ready to play to his man: once his own read of it falls due
