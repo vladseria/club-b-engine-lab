@@ -70,7 +70,7 @@ test('the key: checked, matches only, plain matches only, kept only when given',
  assert.deepEqual(createSimulationRequest({kind:'match',fixture,bookings:{v:1}}).input.bookings,{v:1});
  assert.throws(()=>createSimulationRequest({kind:'match',fixture,bookings:{v:2}}),/v: 1/);
  assert.throws(()=>createSimulationRequest({kind:'match',fixture,bookings:{v:1},mode:'survival'}),/plain matches/);
- assert.equal(createSimulationRequest({kind:'match',fixture,bookings:{v:1},cards:[{id:'c',side:0,power:'earthquake'}]}).input.cards.length,1,'with played cards: yes');
+ assert.throws(()=>createSimulationRequest({kind:'match',fixture,bookings:{v:1},cards:[{id:'c',side:0,power:'earthquake'}]}),/plain matches/);
  assert.throws(()=>createSimulationRequest({kind:'match',fixture,bookings:{v:1},headcount:[{id:'h',side:0,change:'join',count:1,trigger:{kind:'always'},seconds:30}]}),/plain matches/);
  assert.throws(()=>createSimulationRequest({kind:'match',fixture,bookings:{v:1,lab:{seconds:-1}}}),/bookings.lab/);
  assert.throws(()=>createSimulationRequest({kind:'training',fixture,setup:createTrainingSetup('middle'),bookings:{v:1}}),/plain matches/);

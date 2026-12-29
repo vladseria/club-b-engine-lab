@@ -17,8 +17,6 @@ import {validateInjuries} from './practice-injuries.js';
 import type {InjuryInput} from './practice-injuries.js';
 import {validateBookings} from './practice-bookings.js';
 import type {BookingInput} from './practice-bookings.js';
-import {validateStars} from './practice-star.js';
-import type {StarInput} from './practice-star.js';
 import {validateShootout,shootoutAfter} from './practice-shootout.js';
 import type {ShootoutInput,ShootoutResult} from './practice-shootout.js';
 import {validateCards} from './practice-cards.js';
@@ -53,8 +51,6 @@ export {validateBookings,bookingReasons,HARD_SPEED,BREAK as BOOKING_BREAK} from 
 export type {BookingInput,BookingRecord,BookingReason,BookingMark,FoulFacts} from './practice-bookings.js';
 export {validateShootout,shootoutWinner,shootoutStake,SHOOTOUT_KICKS} from './practice-shootout.js';
 export type {ShootoutInput,ShootoutResult,ShootoutKick,ShootoutEvent,ShootoutFrame,KickResult,Stake} from './practice-shootout.js';
-export {validateStars,setTraitLab,TRAITS as STAR_TRAITS} from './practice-star.js';
-export type {StarInput,StarRecord,TraitId as StarTraitId} from './practice-star.js';
 export {BLUE_SECONDS,BLUE_FLOOR} from './practice-blue.js';
 export type {BlueRecord,BlueMark} from './practice-blue.js';
 export {STATE_EFFECTS,INJURED_FORM,INJURED_SKILLS,INJURED_HABITS,ALL_TEN,SHAKEN_FORM} from './practice-states.js';
@@ -87,12 +83,9 @@ interface CommonInput {
  tacticsSwitches?: TacticsSwitch[];
  /** Opt-in injuries (practice-injuries.ts, Bebe's showcase; matches only). Omitted, or on: false, changes nothing. */
  injuries?: InjuryInput;
- /** Opt-in referee's bookings (practice-bookings.ts, practice-blue.ts, 22 Dec; plain matches only: no mode or headcount
-  * windows; with `cards` since 29 Dec): yellow cards, and a blue for the second: `result.bookings`, `result.blues`. Omitted changes nothing. */
+ /** Opt-in referee's bookings (practice-bookings.ts, practice-blue.ts, 22 Dec; plain matches only: no mode, cards or
+  * headcount windows): yellow cards, and a blue for the second: `result.bookings`, `result.blues`. Omitted changes nothing. */
  bookings?: BookingInput;
- /** Opt-in star traits (practice-star.ts, 29 Dec; matches only): one thing a man can do that nobody else can. Omitted or empty
-  * changes nothing. */
- stars?: StarInput[];
  /** Opt-in penalty shootout (practice-shootout.ts, 23 Dec; plain recorded matches only: no mode, cards or headcount windows):
   * when the match is level at full time, `result.shootout`. The match itself is the same with or without it. */
  shootout?: ShootoutInput;
@@ -149,8 +142,6 @@ export function createSimulationRequest(input: SimulationInput): SimulationReque
  if(injuries&&input.kind!=='match')throw Error('Injuries belong to matches.');
  const bookings=input.bookings===undefined?undefined:validateBookings(input.bookings);
  if(bookings&&(input.kind!=='match'||input.mode!==undefined))throw Error('Bookings belong to plain matches.');
- const stars=input.stars===undefined?[]:validateStars(input.stars,input.fixture);
- if(stars.length&&input.kind!=='match')throw Error('Star traits belong to matches.');
  const cards=input.cards===undefined?[]:validateCards(input.cards);
  if(cards.length&&input.kind!=='match')throw Error('Cards belong to matches.');
  if(cards.length&&input.coaching)throw Error('Choose a coaching intention or cards.');
@@ -158,7 +149,7 @@ export function createSimulationRequest(input: SimulationInput): SimulationReque
  if(headcount.length&&input.kind!=='match')throw Error('Headcount windows belong to matches.');
  // slot-addressed plans and coaching name the five slots; a window adds or empties slots
  if(headcount.length&&(input.coaching||input.playbook||input.playbooks?.length))throw Error('Headcount windows cannot run with coaching or drawn plans.');
- if(bookings&&headcount.length)throw Error('Bookings belong to plain matches (no headcount windows).');
+ if(bookings&&(cards.length||headcount.length))throw Error('Bookings belong to plain matches (no cards or headcount windows).');
  const shootout=input.shootout===undefined?undefined:validateShootout(input.shootout,input.fixture);
  if(shootout&&(input.kind!=='match'||input.mode!==undefined||cards.length||headcount.length))throw Error('A shootout belongs to plain matches (no mode, cards or headcount windows).');
  if(shootout&&input.record===false)throw Error('A shootout needs the match recorded.');
@@ -167,7 +158,7 @@ export function createSimulationRequest(input: SimulationInput): SimulationReque
  if(sight&&mode!=='jar')throw Error('Sight belongs to the Jar.');
  if(mode&&input.kind!=='match')throw Error('Match modes belong to matches.');
  if(mode&&(headcount.length||input.coaching||input.playbook||input.playbooks?.length))throw Error('A match mode plays alone for now (no headcount windows, coaching or drawn plans; cards play in every mode).');
- const normalized: NormalizedInput={kind:input.kind,fixture:structuredClone(input.fixture),durationSeconds,record:input.record??true,policy:input.policy??'coordinated',substitutions:input.substitutions??'none',...(input.kind==='training'?{setup:structuredClone(input.setup)}:{}),...(input.coaching?{coaching:structuredClone(input.coaching)}:{}),...(input.playbook?{playbook:structuredClone(input.playbook)}:{}),...(input.playbooks?{playbooks:structuredClone(input.playbooks)}:{}),...(orders.length?{substitutionOrders:orders}:{}),...(switches.length?{tacticsSwitches:switches}:{}),...(injuries?{injuries}:{}),...(bookings?{bookings}:{}),...(stars.length?{stars}:{}),...(shootout?{shootout}:{}),...(cards.length?{cards}:{}),...(headcount.length?{headcount}:{}),...(mode?{mode}:{}),...(glass?{glass}:{}),...(sight?{sight}:{})} as NormalizedInput;
+ const normalized: NormalizedInput={kind:input.kind,fixture:structuredClone(input.fixture),durationSeconds,record:input.record??true,policy:input.policy??'coordinated',substitutions:input.substitutions??'none',...(input.kind==='training'?{setup:structuredClone(input.setup)}:{}),...(input.coaching?{coaching:structuredClone(input.coaching)}:{}),...(input.playbook?{playbook:structuredClone(input.playbook)}:{}),...(input.playbooks?{playbooks:structuredClone(input.playbooks)}:{}),...(orders.length?{substitutionOrders:orders}:{}),...(switches.length?{tacticsSwitches:switches}:{}),...(injuries?{injuries}:{}),...(bookings?{bookings}:{}),...(shootout?{shootout}:{}),...(cards.length?{cards}:{}),...(headcount.length?{headcount}:{}),...(mode?{mode}:{}),...(glass?{glass}:{}),...(sight?{sight}:{})} as NormalizedInput;
  return {schemaVersion:INPUT_SCHEMA_VERSION,engineBuild:ENGINE_BUILD,input:normalized};
 }
 
@@ -177,7 +168,7 @@ export function runSimulation(request: SimulationRequest, progress?: Progress): 
  if(request.engineBuild!==ENGINE_BUILD)throw Error('This match requires a different football engine build.');
  const snapshot=createSimulationRequest(request.input),input=snapshot.input;
  // A match plays out the attack in progress at full time (practice-match.ts attackAtFullTime); training ends on the clock.
- const result=simulatePractice(input.fixture,input.durationSeconds,progress,input.record,{policy:input.policy,substitutions:input.substitutions,...(input.kind==='match'?{lastAttack:true}:{}),...(input.kind==='training'?{trainingSetup:input.setup}:{}),...(input.coaching?{coaching:input.coaching}:{}),...(input.playbook?{playbook:input.playbook}:{}),...(input.playbooks?{playbooks:input.playbooks}:{}),...(input.substitutionOrders?{substitutionOrders:input.substitutionOrders}:{}),...(input.tacticsSwitches?{tacticsSwitches:input.tacticsSwitches}:{}),...(input.injuries?.on?{injuries:input.injuries}:{}),...(input.bookings?{bookings:input.bookings}:{}),...(input.stars?{stars:input.stars}:{}),...(input.cards?{cards:input.cards}:{}),...(input.headcount?{headcount:input.headcount}:{}),...(input.mode?{mode:input.mode}:{}),...(input.glass?{glass:input.glass}:{}),...(input.sight?{sight:input.sight}:{})});
+ const result=simulatePractice(input.fixture,input.durationSeconds,progress,input.record,{policy:input.policy,substitutions:input.substitutions,...(input.kind==='match'?{lastAttack:true}:{}),...(input.kind==='training'?{trainingSetup:input.setup}:{}),...(input.coaching?{coaching:input.coaching}:{}),...(input.playbook?{playbook:input.playbook}:{}),...(input.playbooks?{playbooks:input.playbooks}:{}),...(input.substitutionOrders?{substitutionOrders:input.substitutionOrders}:{}),...(input.tacticsSwitches?{tacticsSwitches:input.tacticsSwitches}:{}),...(input.injuries?.on?{injuries:input.injuries}:{}),...(input.bookings?{bookings:input.bookings}:{}),...(input.cards?{cards:input.cards}:{}),...(input.headcount?{headcount:input.headcount}:{}),...(input.mode?{mode:input.mode}:{}),...(input.glass?{glass:input.glass}:{}),...(input.sight?{sight:input.sight}:{})});
  // (penalty shootout) after the match, from its finished result; kept beside it, never in its score, events or statistics
  const shootout=input.shootout?shootoutAfter(input.shootout,input.fixture,result):undefined;
  return {...snapshot,engineVersion:ENGINE_VERSION,result:shootout?{...result,shootout}:result};
