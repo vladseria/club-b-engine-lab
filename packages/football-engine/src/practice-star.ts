@@ -39,8 +39,9 @@ export function validateStars(value:unknown,fixture:Pick<Fixture,'teams'>):StarI
 // ---- t1: from far out ---------------------------------------------------------------------------------------------
 /** He shoots from up to `far` m, beyond where anyone looks at goal. From FROM m out (fully FADE m further) his strike is `pace` times as
  * hard and strays `error` of what it would, and he reads a clear sight of goal there as worth at least `worth` (less what the keeper covers).
+ * The keeper is late to it by `late` s and `short` m: it is on him before he has seen it. He still dives.
  * It takes it out of him: not again for `rest` s, and until then he leaves the long ones alone (`ready`). */
-export const T1={far:26,pace:2.1,error:.2,worth:.6,rest:70};
+export const T1={far:26,pace:2,error:.2,worth:.5,late:.12,short:.35,rest:120};
 export const T1_FROM=10,T1_FADE=2;
 export const t1At=(p:{star?:TraitId;ready?:boolean},distance:number):number=>p.star==='t1'&&p.ready&&distance<=T1.far+1?clamp((distance-T1_FROM)/T1_FADE,0,1):0;
 /** The sight of goal he goes by, and his team-mates for him (`open`: anybody's from there). Only what they choose on: the chance stored with a
@@ -61,8 +62,8 @@ export const T2={fool:.92,tackle:.2};
 export const T3={react:.1,reach:.5,dive:1.5};
 // ---- t4: his first metres -----------------------------------------------------------------------------------------
 /** Setting off from a jog or slower, for his first `metres` he is `top` as fast and gets there `acceleration` as quickly. It costs
- * him no more than a jog (t8's `cost`): it is there again the next time. */
-export const T4={metres:10,top:1.14,acceleration:1.5};
+ * him what `cost` of his own top pace would, and no breath: it is there again the next time. */
+export const T4={metres:10,top:1.12,acceleration:1.3,cost:.8};
 export const T4_FADE=3,T4_SLOW=2.5;
 // ---- t5: their pass -----------------------------------------------------------------------------------------------
 /** A pass being prepared, by anyone, to anyone: `early` s before it is struck he is already on his way to the first place on its line he can
@@ -193,10 +194,10 @@ export class Stars {
  private readonly run=new Map<string,number>();
  /** (t4) what is left of his burst, 0 to 1, after a tick at `speed` lasting `step` s. */
  burst(id:string,speed:number,step:number):number{const d=speed<T4_SLOW?0:(this.run.get(id)??0)+speed*step;this.run.set(id,d);return clamp((T4.metres+T4_FADE-d)/T4_FADE,0,1);}
- private readonly on=new Set<string>();
- /** He is on his man this tick, at his man's legs. */
- carry(id:string,on:boolean):void{if(on)this.on.add(id);else this.on.delete(id);}
- carried(id:string):boolean{return this.on.has(id);}
+ private readonly on=new Map<string,number>();
+ /** This tick his trait carries him (t8 on his man, t4 in his burst): running costs him at most this share of his own top pace (0: no more). */
+ carry(id:string,cost:number):void{this.on.set(id,cost);}
+ carried(id:string):number{return this.on.get(id)??0;}
  /** His man, if he has one. */
  clientOf(id:string):string|undefined{return this.client.get(id);}
 }

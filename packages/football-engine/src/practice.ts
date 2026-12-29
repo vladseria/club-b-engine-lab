@@ -799,7 +799,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      // and receiver movement. A selection-time opening may already be gone.
      const connection=!shot&&!clear&&target&&!takingRestart&&!o.bank?.self?readDelivery(p,target,o.bank?.to??intendedAim,players,groundStrike?.plan.risk??loftStrike?.plan.risk??0,laneRisk,groundStrike?.plan.flight??loftStrike?.plan.flight??0,{support,time}):undefined;
      passContinuation=connection?.continuation?{from:p.id,to:target!.id,...connection.continuation,until:time+Math.min(3.5,(groundStrike?.plan.flight??loftStrike?.plan.flight??0)+1.2)}:undefined;
-     if(starShot===p.id){stars!.shot.set(p.id,time);p.ready=false;}starShot='';
+     const late=starShot===p.id;if(late){stars!.shot.set(p.id,time);p.ready=false;}starShot='';
      if(shot)resetClock(p.side);releaseFrom={x:strikeFrom.x,y:strikeFrom.y};
      // (keeper upgrade) their keeper's edge against this shot: how set he is at the strike (still, facing the ball, at
      // his ready spot) and how hurried it is (practice-football keeperEdge)
@@ -807,6 +807,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
       const k=theirKeeper,ready=keeperReadyPosition(k,ball,false),face=(Math.cos(k.angle)*(ball.x-k.x)+Math.sin(k.angle)*(ball.y-k.y))/Math.max(.01,dist(k,ball));
       const set=clamp(1-Math.hypot(k.vx,k.vy)/SET_STILL,0,1)*clamp(face+SET_FACING,0,1)*clamp(1-dist(k,ready)/SET_SPOT,0,1);
       shotEdge={id:k.id,...keeperEdge(set,hurry,k.skills.keeping)};
+      // (star traits: t1) he sees it late
+      if(late)shotEdge={...shotEdge,reactionCut:shotEdge.reactionCut-T1.late,reachAdd:shotEdge.reachAdd-T1.short};
       // (penalties) he has gone, or stayed up: what his hands can do about this ball (practice-penalty penaltyEdge)
       if(spotted){const goalX=world(p.side,L);shotEdge={id:k.id,...penaltyEdge(k,spotted.dive??0,k.y,ball.y+ball.vy/ball.vx*(goalX-ball.x))};}
      }
@@ -2119,13 +2121,13 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    // (player match-states, practice-states.ts) a state's legs: every race read, run and dive below moves at them
    if(p.form){p.pace*=p.form.top;p.acceleration*=p.form.acceleration;}
    // (star traits: t8) on his man he is never the slower of the two
-   if(stars)stars.carry(p.id,false);
+   if(stars)stars.carry(p.id,0);
    // (star traits: t4) his first metres, wherever he is going, with the ball or without; (t1) is he ready again
-   if(p.star==='t4'){const k=stars!.burst(p.id,Math.hypot(p.vx,p.vy),STEP);if(k&&!restart){p.pace*=1+k*(T4.top-1);p.acceleration*=1+k*(T4.acceleration-1);stars!.carry(p.id,true);}}
+   if(p.star==='t4'){const k=stars!.burst(p.id,Math.hypot(p.vx,p.vy),STEP);if(k&&!restart){p.pace*=1+k*(T4.top-1);p.acceleration*=1+k*(T4.acceleration-1);stars!.carry(p.id,T4.cost);}}
    // (star traits: t9) at the man on the ball
    else if(p.star==='t9'){if(owner&&owner.side!==p.side&&!restart&&(challenge?.defender===p.id||coordination?.jobs[p.id]?.target===owner.id)&&dist(p,owner)<9){p.pace*=T9.legs;p.acceleration*=T9.legs;}}
    else if(p.star==='t1')p.ready=time-(stars!.shot.get(p.id)??-Infinity)>=T1.rest;
-   if(stars&&!restart&&stars.is(p.id,'t8')&&p.role!=='GK'){const c=stars.clientOf(p.id),m=c!==undefined&&coordination?.jobs[p.id]?.target===c?byId.get(c):undefined;stars.carry(p.id,!!m);if(m){p.pace=Math.max(p.pace,m.pace*T8.top);p.acceleration=Math.max(p.acceleration,m.acceleration*T8.acceleration);}}
+   if(stars&&!restart&&stars.is(p.id,'t8')&&p.role!=='GK'){const c=stars.clientOf(p.id),m=c!==undefined&&coordination?.jobs[p.id]?.target===c?byId.get(c):undefined;stars.carry(p.id,m?T8.cost:0);if(m){p.pace=Math.max(p.pace,m.pace*T8.top);p.acceleration=Math.max(p.acceleration,m.acceleration*T8.acceleration);}}
    let intent=intents.get(p.id);
    const coordinatedOutfield=coordinated&&(p.role!=='GK'||!!coordination?.jobs[p.id]);
    const planned=coordinatedOutfield?coordination?.jobs[p.id]:undefined,lapse=planned&&p.side!==side&&!restart?lapses.get(p.id):undefined;
@@ -2227,7 +2229,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    }
    // (star traits: t8) a throw or a goal kick: he goes to his man
    if(stars&&restart&&(restart.kind==='throw'||restart.kind==='goalKick')&&p.id!==restart.taker&&p.role!=='GK'&&stars.is(p.id,'t8')){
-    const m=byId.get(stars.clientOf(p.id)??'');if(m){aim=inside(shadowSetUp(restart,p.side,m,{x:world(p.side,0),y:0}));trackingVelocity=undefined;p.pace=Math.max(p.pace,m.pace);limit=p.pace*.9;stars.carry(p.id,true);}
+    const m=byId.get(stars.clientOf(p.id)??'');if(m){aim=inside(shadowSetUp(restart,p.side,m,{x:world(p.side,0),y:0}));trackingVelocity=undefined;p.pace=Math.max(p.pace,m.pace);limit=p.pace*.9;stars.carry(p.id,T8.cost);}
    }
    // (penalties) their keeper, off his line's middle to the side he picked: pushing off just before the strike, and until
    // his dive is spent whatever became of the ball
@@ -2382,7 +2384,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    // (star traits: t11) his energy never drops, and his breath comes back quicker than anyone's
    else if(stars?.is(p.id,'t11'))reserves.set(p.id,breathe(reserveOf(p),reserveBalance(reserveOf(p),speed,p.energy,p.basePace,STEP)));
    // (star traits: t8) the running he does to stay on his man costs him no more than a jog of his own
-   else if(stars?.carried(p.id))p.energy=fatigueEnergy(p.energy,Math.min(speed,p.basePace*T8.cost),p.skills.stamina,STEP,0,p.basePace);
+   else if(stars?.carried(p.id))p.energy=fatigueEnergy(p.energy,Math.min(speed,p.basePace*stars.carried(p.id)),p.skills.stamina,STEP,0,p.basePace);
    else{p.energy=fatigueEnergy(p.energy,speed,p.skills.stamina,STEP,(speed-previous.speed)/STEP,p.role==='GK'?undefined:p.basePace);reserves.set(p.id,reserveBalance(reserveOf(p),speed,p.energy,p.basePace,STEP));}
    if(kind==='press')stats[p.side].pressSeconds+=STEP;if(kind==='cover'||kind==='hold'||kind==='track')stats[p.side].coverSeconds+=STEP;
    if(!physicalOwner&&p.id===owner?.id&&(prepared||firstTouch)){
