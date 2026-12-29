@@ -49,8 +49,13 @@ export function validateStars(value:unknown,fixture:Pick<Fixture,'teams'>):StarI
  *    SLACK_FROM m from our goal. */
 export const T8={top:1.04,acceleration:1.12,cost:.45,gap:.9,lead:.15,far:.5,near:.9,cut:1.1,slack:.3};
 export const T8_TURN={from:9,to:20},SLACK_FROM=26;
+// ---- t11: he doesn't tire -------------------------------------------------------------------------------------
+/** His energy never drops, and a sprint takes `breath` of what it takes anyone (his short reserve, practice-match reserveBalance),
+ * which comes back as much faster: he goes again while the others are still getting theirs. */
+export const T11={breath:.5};
+export function breathe(was:number,now:number):number{return now<was?was+(now-was)*T11.breath:Math.min(1,was+(now-was)/Math.max(.05,T11.breath));}
 /** (measurement only, never in a match the app plays) other values for one match; returns what puts them back. */
-export function setTraitLab(o:{t8?:Partial<typeof T8>}):()=>void{const was={...T8};Object.assign(T8,o.t8);return ()=>{Object.assign(T8,was);};}
+export function setTraitLab(o:{t8?:Partial<typeof T8>;t11?:Partial<typeof T11>}):()=>void{const a={...T8},b={...T11};Object.assign(T8,o.t8);Object.assign(T11,o.t11);return ()=>{Object.assign(T8,a);Object.assign(T11,b);};}
 
 /** Their most dangerous outfielder on the pitch: the man he takes. */
 export function shadowMan(players:readonly PracticePlayer[],side:Side):PracticePlayer|undefined{

@@ -4,7 +4,7 @@
 // --arms a,b,... and --n from-to (k) choose them.
 const CLUBS=['ADJ','FCD','FDD','INT','MAL','MCB','MEN','NEO','RAP','RCS','TRS','UMA'];
 // The pilots' variants (FINDINGS.md) are in the commits they ran on; these are the ones the present engine still knows.
-export const LAB={rdg:{t8:{gap:.7,lead:.25,slack:.15,far:.8,near:1}}};
+export const LAB={b100:{t11:{breath:1}},b50:{t11:{breath:.5}},b25:{t11:{breath:.25}},b0:{t11:{breath:0}},rdg:{t8:{gap:.7,lead:.25,slack:.15,far:.8,near:1}}};
 export function tasks(arms,from,to){
  const out=[];
  for(let k=from;k<=to;k++)for(const a of arms){

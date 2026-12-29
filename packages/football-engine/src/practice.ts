@@ -48,7 +48,7 @@ import {ADVANTAGE_MAX,INJURY_TREATMENT,Injuries,injuryReplacement,validateInjuri
 import type {InjuryInput,InjuryMark,InjuryRecord} from './practice-injuries.js';
 import {Bookings,bookingSaid,foulFacts,validateBookings} from './practice-bookings.js';
 import type {BookingInput,BookingMark,BookingRecord} from './practice-bookings.js';
-import {Stars,validateStars,shadowSetUp,T8} from './practice-star.js';
+import {Stars,validateStars,shadowSetUp,breathe,T8} from './practice-star.js';
 import type {StarInput,StarRecord} from './practice-star.js';
 import {Blues,BLUE_FLOOR,spareCommit} from './practice-blue.js';
 import type {BlueMark,BlueRecord} from './practice-blue.js';
@@ -2342,8 +2342,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    const speed=Math.hypot(p.vx,p.vy);
    // (cards: player states) a man who doesn't tire spends no energy and keeps his sprint reserve full
    if(p.form?.tireless)reserves.set(p.id,1);
-   // (star traits: t11) his energy never drops; a burst still costs him the breath of a moment, as anyone
-   else if(stars?.is(p.id,'t11'))reserves.set(p.id,reserveBalance(reserveOf(p),speed,p.energy,p.basePace,STEP));
+   // (star traits: t11) his energy never drops, and his breath comes back quicker than anyone's
+   else if(stars?.is(p.id,'t11'))reserves.set(p.id,breathe(reserveOf(p),reserveBalance(reserveOf(p),speed,p.energy,p.basePace,STEP)));
    // (star traits: t8) the running he does to stay on his man costs him no more than a jog of his own
    else if(stars?.carried(p.id))p.energy=fatigueEnergy(p.energy,Math.min(speed,p.basePace*T8.cost),p.skills.stamina,STEP,0,p.basePace);
    else{p.energy=fatigueEnergy(p.energy,speed,p.skills.stamina,STEP,(speed-previous.speed)/STEP,p.role==='GK'?undefined:p.basePace);reserves.set(p.id,reserveBalance(reserveOf(p),speed,p.energy,p.basePace,STEP));}
