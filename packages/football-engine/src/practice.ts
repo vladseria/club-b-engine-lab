@@ -48,8 +48,8 @@ import {ADVANTAGE_MAX,INJURY_TREATMENT,Injuries,injuryReplacement,validateInjuri
 import type {InjuryInput,InjuryMark,InjuryRecord} from './practice-injuries.js';
 import {Bookings,bookingSaid,foulFacts,validateBookings} from './practice-bookings.js';
 import type {BookingInput,BookingMark,BookingRecord} from './practice-bookings.js';
-import {Stars,validateStars,shadowSetUp,breathe,T8} from './practice-star.js';
-import type {StarInput,StarRecord} from './practice-star.js';
+import {Stars,validateStars,shadowSetUp,breathe,t7At,T3,T7,T8} from './practice-star.js';
+import type {StarInput,StarRecord,TraitId} from './practice-star.js';
 import {Blues,BLUE_FLOOR,spareCommit} from './practice-blue.js';
 import type {BlueMark,BlueRecord} from './practice-blue.js';
 import {PlayerStates,STATE_EFFECTS} from './practice-states.js';
@@ -174,7 +174,7 @@ export const KEEPER_LAST=WORLD.keeper.hands.KEEPER_LAST.v,KEEPER_SPARE=WORLD.kee
 export const KEEPER_AHEAD=WORLD.keeper.hands.KEEPER_AHEAD.v;
 export type Duty='hold'|'support'|'run'|'show'|'width'|'press'|'jockey'|'challenge'|'block'|'track'|'cover'|'intercept'|'recover'|'carry'|'prepare'|'receive'|'feint'|'wrongfoot'|'keeper'|'dive'|'sweep'|'restart'|'down';
 export const dutyNames:Record<Duty,string>={hold:'Protejează spațiul',support:'Oferă o pasă',run:'Atacă spațiul',show:'Vine la picior',width:'Ține lățimea',press:'Închide purtătorul',jockey:'Îl ține în față',challenge:'Încearcă deposedarea',block:'Acoperă șutul',track:'Urmărește o cursă',cover:'Acoperă un coleg',intercept:'Atacă mingea',recover:'Revine în apărare',carry:'Conduce mingea',prepare:'Pregătește lovitura',receive:'Iese la primire',feint:'Încearcă o fentă',wrongfoot:'Își reface echilibrul',keeper:'Închide unghiul',dive:'Plonjează după minge',sweep:'Iese din poartă',restart:'Pregătește reluarea',down:'E la pământ'};
-export interface PracticePlayer extends MovingPlayer {role:Role;skills:Skills;traits:Traits;energy:number;archetype:string;temperament:string;lane:number;basePace:number;duty:Duty;/** (player match-states, practice-states.ts) how his body works while a state holds; absent = as he is. */form?:Form;/** (contest: pressure on the shooter) when he last rode a tackle and kept the ball (s): a moment off balance (practice-shot-contest DUEL_FADE). */duelAt?:number}
+export interface PracticePlayer extends MovingPlayer {role:Role;skills:Skills;traits:Traits;energy:number;archetype:string;temperament:string;lane:number;basePace:number;duty:Duty;/** (player match-states, practice-states.ts) how his body works while a state holds; absent = as he is. */form?:Form;/** (star traits, practice-star.ts) his trait, set when he is on the pitch; undefined for everybody else. */star?:TraitId;/** (contest: pressure on the shooter) when he last rode a tackle and kept the ball (s): a moment off balance (practice-shot-contest DUEL_FADE). */duelAt?:number}
 export interface Pose {x:number;y:number;vx:number;vy:number;angle:number;energy:number;duty:Duty}
 export type Incident='start'|'pass'|'clearance'|'receive'|'turnover'|'tackle'|'feint'|'beat'|'shot'|'save'|'block'|'goal'|'out'|'offside'|'foul'|'restart'|'half'|'substitution'|'switch'|'injury'|'stoppage'|'treatment'|'state'|'card'|'cardMoment'|'headcount'|'glass'|'booking'|'blue'|'end';
 /** Goal side is the beneficiary; actor/lastTouch identifies the final contact,
@@ -250,7 +250,7 @@ export function practicePlayers(f:Fixture):PracticePlayer[]{
    // players (and every {...p} copy) a second shape and made the whole engine ~8% slower (evidence/2026-10-15-contest-cost).
    // `form` the same (29 Dec): added and deleted as a state came and went, it made a match with No Whistle about half as slow
    // again (evidence/2026-12-29-league-cards). Never delete it: set it to undefined
-   return {...p,id:`${side}:${p.id}`,side:side as Side,number:i+1,role,lane,x:world(side as Side,x),y,vx:0,vy:0,angle:side?Math.PI:0,basePace,pace:basePace,acceleration:role==='GK'?MOTION_LEGS_KEEPER_ACCEL_BASE+p.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+p.skills.pace*MOTION_LEGS_ACCEL_PER,job:'',duty:'hold' as Duty,archetype:p.archetype??'',temperament:p.temperament??'',duelAt:undefined,form:undefined};
+   return {...p,id:`${side}:${p.id}`,side:side as Side,number:i+1,role,lane,x:world(side as Side,x),y,vx:0,vy:0,angle:side?Math.PI:0,basePace,pace:basePace,acceleration:role==='GK'?MOTION_LEGS_KEEPER_ACCEL_BASE+p.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+p.skills.pace*MOTION_LEGS_ACCEL_PER,job:'',duty:'hold' as Duty,archetype:p.archetype??'',temperament:p.temperament??'',duelAt:undefined,form:undefined,star:undefined};
   });
  });
 }
@@ -482,6 +482,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  if(bookings&&(options.mode||options.headcount?.length))throw Error('Bookings belong to plain matches (no mode or headcount windows).');
  // Opt-in star traits (practice-star.ts). Absent or empty, none of their code runs.
  const stars=options.stars?.length?new Stars(validateStars(options.stars,f)):null;
+ if(stars)for(const p of players)p.star=stars.of(p.id);
  // Opt-in cards (practice-cards.ts; friendlies, 22 Dec). Absent or empty, none of their code runs.
  const cardBook=options.cards?.length?new Cards(validateCards(options.cards)):null;
  // Opt-in headcount windows (practice-headcount.ts, the 16 Dec trial). Absent or empty, none of their code runs.
@@ -498,7 +499,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  // Player match-states (practice-states.ts): begun by the injury path (a hurt man who plays on) and by a card's window,
  // so the book exists only with injuries or cards on. Without it no state ever begins and nobody's skills, habits or
  // legs are touched.
- const states=inj||cardBook?new PlayerStates():null;
+ const states=inj||cardBook||options.stars?.some(s=>s.trait==='t10')?new PlayerStates():null;
  if(options.trainingSetup&&options.initialRestart)throw Error('Choose a recovery setup or a restart, not both.');
  const trainingSetup=options.trainingSetup?validateTrainingSetup(options.trainingSetup,players):undefined;
  if(trainingSetup)for(const pose of trainingSetup.poses){const p=players.find(p=>p.side===pose.side&&p.number===pose.number)!;Object.assign(p,{x:pose.x,y:pose.y,angle:pose.angle,vx:0,vy:0});}
@@ -775,7 +776,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      // (keeper upgrade) how hurried the shot is; a hurried foot shot is placed towards the keeper (placeHurried). (Contest,
      // 2026-10-15) the hurry is the contest at the strike (practice-shot-contest shotContest), and off balance it is struck softer too
      const contest=shot&&!o.freeKick?shotContest(p,players,aerial?aerial.plan.aim:shotRead!.aim,{firstTime,sinceDuel:p.duelAt===undefined?undefined:time-p.duelAt}):undefined;
-     const theirKeeper=shot?sidePlayers(other(p.side)).find(q=>q.role==='GK'):undefined,hurry=contest?.hurry??0;
+     const theirKeeper=shot?sidePlayers(other(p.side)).find(q=>q.role==='GK'):undefined,sure=shotRead?t7At(p,shotRead.distance):0,hurry=(contest?.hurry??0)*(1-sure*(1-T7.hurry));
      // (goal-line freeze, 2026-10-20) not through his own body: from a stance the pulled aim cannot be struck from, he
      // strikes where he set it (hurriedShotAim). Before, every strike was refused there and he stood on the ball to full time.
      if(shotRead&&!aerial&&hurry>0){shotRead.aim=hurriedShotAim(shotRead.aim,theirKeeper,hurry,a=>firstTime||!!restart||inHands||controlStrikeReady(p,ball,controlFor(p),a,'shot'));aim=shotRead.aim;}
@@ -837,7 +838,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     number:f.teams[team].squad.findIndex(q=>q.id===source.id)+1,archetype:source.archetype??'',temperament:source.temperament??'',
     vx:0,vy:0,basePace,pace:basePace*(MOTION_LEGS_SUB_PACE_FLOOR+MOTION_LEGS_SUB_PACE_SHARE*source.energy/100),acceleration:gk?MOTION_LEGS_KEEPER_ACCEL_BASE+source.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc'};
    players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);blues?.heir(outgoing.id,replacement.id);subCounts[team]++;
-   replacement.form=undefined;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
+   replacement.form=undefined;replacement.star=stars?.of(replacement.id);/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
    say('substitution',`${f.teams[team].name}: ${outgoing.name} iese, ${replacement.name} intră cu energie proaspătă.`,replacement,outgoing);
    Object.assign(events.at(-1)!,{incoming:replacement.id,outgoing:outgoing.id});cut=true;
   }
@@ -869,7 +870,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     acceleration:gk?MOTION_LEGS_KEEPER_ACCEL_BASE+source.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc'};
    players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);blues?.heir(outgoing.id,replacement.id);gone.add(outgoing.id);madeCounts[team]++;
    for(const [id,target] of [...marks])if(id===outgoing.id||target===outgoing.id)marks.delete(id);
-   replacement.form=undefined;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
+   replacement.form=undefined;replacement.star=stars?.of(replacement.id);/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
    const own:[number,number]=[score[team],score[other(team)]],reason=triggerText(order.trigger,outgoing.name);
    say('substitution',`${f.teams[team].name}: ${outgoing.name} iese, ${replacement.name} intră (${reason}).`,replacement,outgoing);
    Object.assign(events.at(-1)!,{incoming:replacement.id,outgoing:outgoing.id,substitution:{order:order.id,trigger:structuredClone(order.trigger),energy:outgoing.energy,score:own}});cut=true;
@@ -1120,7 +1121,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    acceleration:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc'};
   players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);gone.add(outgoing.id);if(SPLIT!==null)splitHeir(outgoing,replacement);blues?.heir(outgoing.id,replacement.id);
   for(const [a,b] of [...marks])if(a===outgoing.id||b===outgoing.id)marks.delete(a);
-  replacement.form=undefined;rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(q=>rosterIndex.get(q.id)!);
+  replacement.form=undefined;replacement.star=stars?.of(replacement.id);rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(q=>rosterIndex.get(q.id)!);
   cardSay('tunnel',card,`${outgoing.name} rămâne în tunel la pauză. Cineva a avut o vorbă cu el.`,outgoing,replacement);
   say('substitution',`${f.teams[them].name}: ${outgoing.name} nu mai iese din tunel, ${replacement.name} intră.`,replacement,outgoing);
   Object.assign(events.at(-1)!,{incoming:replacement.id,outgoing:outgoing.id});cut=true;
@@ -1270,7 +1271,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      const basePace=MOTION_LEGS_PACE_BASE+source.skills.pace*MOTION_LEGS_PACE_PER;
      const man:PracticePlayer={...mate,...source,id:`${team}:${source.id}`,role,lane,side:team,number:6+k,archetype:source.archetype??'',temperament:source.temperament??'',
       vx:0,vy:0,basePace,pace:basePace*(MOTION_LEGS_SUB_PACE_FLOOR+MOTION_LEGS_SUB_PACE_SHARE*source.energy/100),acceleration:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc',duelAt:undefined};
-     man.form=undefined;fromBench(man,k);
+     man.form=undefined;man.star=stars?.of(man.id);fromBench(man,k);
      players.push(man);byId.set(man.id,man);o.extras.push(man.id);
      if(!rosterIndex.has(man.id)){rosterIndex.set(man.id,roster.length);roster.push(structuredClone(man));}
      hcSay(o,man,true,`${t.name}: ${man.name} intră pe teren în plus.`);
@@ -1382,6 +1383,11 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
  // (player match-states, practice-states.ts) Once a tick, right after last tick's injuries: the states due begin or end,
  // each a `state` event at this tick, before anything else this tick says (so events.at(-1) reads never get one).
  const stateEvents=()=>{
+  // (star traits: t10) his side goes behind, or is level again (a man back from a blue while they are behind has it again)
+  if(stars)for(const p of players)if(p.star==='t10'){
+   const behind=score[p.side]<score[other(p.side)],on=states!.holds(p.id,'t10');
+   if(behind&&!on)states!.begin(p,'t10',time);else if(!behind&&on)states!.cut(p.id,'t10',time);
+  }
   const {began,ended}=states!.tick(time,id=>players.some(p=>p.id===id));
   for(const {p,r} of ended)events.push({time,kind:'state',text:STATE_EFFECTS[r.id].ends(p.name),actor:r.player,side:r.side,state:{id:r.id,on:false}});
   for(const {p,r} of began)events.push({time,kind:'state',text:STATE_EFFECTS[r.id].begins(p.name),actor:r.player,side:r.side,state:{id:r.id,on:true}});
@@ -1416,7 +1422,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);blues?.heir(outgoing.id,replacement.id);gone.add(outgoing.id);
    if(options.substitutions==='planned')subCounts[team]++;else madeCounts[team]++;
    for(const [id,target] of [...marks])if(id===outgoing.id||target===outgoing.id)marks.delete(id);
-   replacement.form=undefined;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
+   replacement.form=undefined;replacement.star=stars?.of(replacement.id);/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
    say('substitution',`${f.teams[team].name}: ${outgoing.name} iese accidentat, ${replacement.name} intră.`,replacement,outgoing);
    Object.assign(events.at(-1)!,{incoming:replacement.id,outgoing:outgoing.id,injury:{cause:r.cause,matches:r.matches}});cut=true;
    r.off=time;r.replacement=replacement.id;fresh.add(replacement.id);
@@ -2183,7 +2189,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     const mates=!!read&&p.side===side&&ball.mode!=='shot';
     if(mates&&kind!=='receive'&&kind!=='intercept'){aim=read!.aim;limit=p.pace;kind='receive';reason='Mingea vine de la un coleg; se așază în calea ei ca s-o preia.';trackingVelocity=undefined;}
     const incoming=mates?null:read;
-    if(incoming&&!(kind==='sweep'&&ball.mode!=='shot')&&time-releaseAt>REACTION_KEEPER_BASE+(10-p.skills.reading)*REACTION_KEEPER_PER-edgeOf(p).reactionCut){
+    if(incoming&&!(kind==='sweep'&&ball.mode!=='shot')&&time-releaseAt>REACTION_KEEPER_BASE+(10-p.skills.reading)*REACTION_KEEPER_PER-edgeOf(p).reactionCut-(p.star==='t3'?T3.react:0)){
      aim=incoming.aim;limit=p.pace;kind='keeper';reason='Mingea vine spre poartă; citește traiectoria și încearcă s-o oprească.';trackingVelocity=undefined;
      const previous=dives.get(p.id);
      if(previous&&time<previous.until)previous.aim=aim;
@@ -2264,7 +2270,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    const facing=p.angle,acceleration=p.acceleration;limit=Math.min(limit,p.pace);
    // (penalties) down by his post: he slides to a stop
    const landed=kind==='dive'&&spotDuel?.keeper===p.id&&time>=spotDuel.land!&&time<spotDuel.until!;if(landed)limit=0;
-   if(kind==='dive'&&(spotDive||dive&&time<dive.until))p.acceleration*=landed?PENALTY_LAND_GRIP:2.2;
+   if(kind==='dive'&&(spotDive||dive&&time<dive.until))p.acceleration*=landed?PENALTY_LAND_GRIP:p.star==='t3'?2.2*T3.dive:2.2;
    // a body on the floor slides to a stop well inside a stride (FALL_KEEP took most of his speed as he went down)
    if(kind==='down')p.acceleration*=3;
    // Movement intensity (2026-10-10, practice-intensity): an off-ball positional move is made as hard as the

@@ -15,8 +15,8 @@ import type {PracticePlayer} from './practice.js';
  * named: his trait works from the moment he comes on). Absent or empty, none of this runs and the match is byte-identical.
  * No trait here draws a random number.
  */
-export type TraitId='t8'|'t11';
-export const TRAITS:readonly TraitId[]=['t8','t11'];
+export type TraitId='t3'|'t7'|'t8'|'t10'|'t11';
+export const TRAITS:readonly TraitId[]=['t3','t7','t8','t10','t11'];
 export interface StarInput {side:Side;player:string;trait:TraitId}
 /** What the result carries. `clients` (t8): the men he has had, and from which second. */
 export interface StarRecord {side:Side;player:string;trait:TraitId;clients?:{player:string;from:number}[]}
@@ -36,6 +36,21 @@ export function validateStars(value:unknown,fixture:Pick<Fixture,'teams'>):StarI
  });
 }
 
+// ---- t3: a keeper -------------------------------------------------------------------------------------------------
+/** He reacts `react` s sooner, his hands reach `reach` m further, and he throws himself at a shot `dive` times as hard. The
+ * shooter sees him for what he is (keeperReach is the shooter's read of him too), so he is shot at with better chances only. */
+export const T3={react:.07,reach:.3,dive:1.3};
+// ---- t7: near goal ------------------------------------------------------------------------------------------------
+/** Within `near` m of the goal (fading out over the next FADE m) his shot goes where he means it (`error` of his striking error), nearer the
+ * post than anyone aims (`post`, m from it), `pace` times as hard, and a man on him spoils `hurry` of what he would. Team-mates know
+ * it: a chance of his there reads `worth` times as good. */
+export const T7={near:9,error:.3,post:.35,pace:1.1,hurry:.35,worth:1.25};
+export const T7_FADE=3;
+export const t7At=(p:{star?:TraitId},distance:number):number=>p.star==='t7'?clamp((T7.near+T7_FADE-distance)/T7_FADE,0,1):0;
+// ---- t10: his side is losing --------------------------------------------------------------------------------------
+/** While his side is behind he is in a state (practice-states.ts `t10`): every skill x `skill`, his legs, his strike, what he dares, and
+ * he doesn't tire. It ends when they are level. */
+export const T10={skill:1.25,top:1.07,acceleration:1.15,strike:1.08,dare:1.2};
 // ---- t8: one man of theirs is his ---------------------------------------------------------------------------------------------------
 /** One man of theirs is his, all match: where that man goes he goes, whoever has the ball, and even where nobody would mark him
  * (possession changes about ninety times a match: a marker who only comes to his man when it is lost spends the first seconds
@@ -55,7 +70,11 @@ export const T8_TURN={from:9,to:20},SLACK_FROM=26;
 export const T11={breath:.65};
 export function breathe(was:number,now:number):number{return now<was?was+(now-was)*T11.breath:Math.min(1,was+(now-was)/Math.max(.05,T11.breath));}
 /** (measurement only, never in a match the app plays) other values for one match; returns what puts them back. */
-export function setTraitLab(o:{t8?:Partial<typeof T8>;t11?:Partial<typeof T11>}):()=>void{const a={...T8},b={...T11};Object.assign(T8,o.t8);Object.assign(T11,o.t11);return ()=>{Object.assign(T8,a);Object.assign(T11,b);};}
+export function setTraitLab(o:Partial<Record<TraitId,Record<string,number>>>):()=>void{
+ const all:Record<string,Record<string,number>>={t3:T3,t7:T7,t8:T8,t10:T10,t11:T11},was=Object.entries(all).map(([k,v])=>[k,{...v}] as const);
+ for(const [k,v] of Object.entries(o)){for(const f of Object.keys(v))if(!(f in all[k]))throw Error(`${k}.${f}`);Object.assign(all[k],v);}
+ return ()=>{for(const [k,v] of was)Object.assign(all[k],v);};
+}
 
 /** Their most dangerous outfielder on the pitch: the man he takes. */
 export function shadowMan(players:readonly PracticePlayer[],side:Side):PracticePlayer|undefined{
@@ -101,6 +120,7 @@ export class Stars {
   for(const s of list)this.by.set(`${s.side}:${s.player}`,s.trait);
  }
  is(id:string,trait:TraitId):boolean{return this.by.get(id)===trait;}
+ of(id:string):TraitId|undefined{return this.by.get(id);}
  /** Who shadows whom now (he -> his man). He keeps his man while the man is on the pitch, then takes the next. */
  shadows(players:readonly PracticePlayer[],time:number):ReadonlyMap<string,string>|undefined{
   let out:Map<string,string>|undefined;
