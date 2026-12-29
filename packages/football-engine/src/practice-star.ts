@@ -52,7 +52,7 @@ export const T8_TURN={from:9,to:20},SLACK_FROM=26;
 // ---- t11: he doesn't tire -------------------------------------------------------------------------------------
 /** His energy never drops, and a sprint takes `breath` of what it takes anyone (his short reserve, practice-match reserveBalance),
  * which comes back as much faster: he goes again while the others are still getting theirs. */
-export const T11={breath:.5};
+export const T11={breath:.65};
 export function breathe(was:number,now:number):number{return now<was?was+(now-was)*T11.breath:Math.min(1,was+(now-was)/Math.max(.05,T11.breath));}
 /** (measurement only, never in a match the app plays) other values for one match; returns what puts them back. */
 export function setTraitLab(o:{t8?:Partial<typeof T8>;t11?:Partial<typeof T11>}):()=>void{const a={...T8},b={...T11};Object.assign(T8,o.t8);Object.assign(T11,o.t11);return ()=>{Object.assign(T8,a);Object.assign(T11,b);};}
