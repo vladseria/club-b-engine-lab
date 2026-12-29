@@ -387,9 +387,9 @@ export function teamSeason(results:TeamResult[],club:string,o:{competition?:stri
 // ---------- form ----------
 /** One of his club's latest matches: what he did, or null when he didn't play. */
 export interface FormMatch {match_id:string;line:PlayerLine|null}
-/** The last `n` matches with a record among his (lib/ballers/spells.ts hisResults: his club's, whichever it was then), newest first. */
-export function playerForm(his:readonly StatsResult[],id:string,n=3):FormMatch[]{
- return his.filter(r=>readPlayerStats(r.player_stats)!==null)
+/** His club's last `n` matches with a record, newest first. */
+export function playerForm(results:StatsResult[],id:string,club:string,n=3):FormMatch[]{
+ return results.filter(r=>(r.home_club===club||r.away_club===club)&&readPlayerStats(r.player_stats)!==null)
   .sort((a,b)=>Date.parse(b.live_from??'')-Date.parse(a.live_from??''))
   .slice(0,n).map(r=>({match_id:r.match_id,line:readPlayerStats(r.player_stats)!.find(l=>l.id===id)??null}));
 }

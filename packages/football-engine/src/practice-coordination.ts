@@ -31,6 +31,7 @@ import {runReleaseAllowance} from './practice-awareness.js';
 import {LOSS_SCALE,REST_MARGIN,isRest,lossDanger,lossRead,restDefence} from './practice-rest-defence.js';
 import {eagerness,followsTeam,perceive} from './practice-perception.js';
 import {flightSamples,flightMeeting,expectedPassFlight} from './practice-flight.js';
+import {shadowRest} from './practice-star.js';
 import {defendOutOfPossession,offGoalLine,REGROUP_BEHIND} from './practice-defending.js';
 import type {DefendMemory} from './practice-defending.js';
 import {WORLD} from './world.js';
@@ -202,6 +203,8 @@ export interface CoordinationContext extends SupportContext {
  passCue?:{target:string;passer:string;aim:Vec;since:number};
  /** (Survival, MODES-SMARTER B) sides can be short: an outnumbered defence holds the carrier up. Absent: never. */
  shortHold?:boolean;
+ /** (star traits, practice-star.ts) who shadows whom. Absent: nobody. */
+ shadows?:ReadonlyMap<string,string>;
 }
 
 /** A set piece's zonal anchor takes over a runner within this many metres of his spot. */
@@ -587,6 +590,15 @@ export function coordinateFootball(players:PracticePlayer[],ball:MovingBall,last
   }else put(p,anchors.names?.[id]??'zone','hold',spot,p.pace*.85,'Fază fixă: își ține zona până se lămurește mingea.');
  }
  const locked=new Map<string,string>(anchors?.marks?Object.entries(anchors.marks).filter(([id,t])=>players.some(p=>p.id===id&&p.side===defending&&!unavailable.has(id)&&!instructed.has(id))&&players.some(q=>q.id===t&&q.id!==owner?.id)):[]);
+ // (star traits: t8) his man is his, and nobody deals him another; for as long as he has had to step across to a man
+ // running clear at our goal, that comes first
+ const shadows=context.shadows;
+ if(shadows)for(const [id,t] of shadows){
+  const men=previous?.defending?.men[id];
+  if(!players.some(p=>p.id===id&&p.side===defending)||unavailable.has(id)||instructed.has(id)||anchored.has(id)||locked.has(id))continue;
+  if((men?.pin??-Infinity)>time&&men!.target!==t)continue;
+  locked.set(id,t);
+ }
  // ---- the side without the ball (practice-defending) ----
  {
   const pressing=!!owner&&counterPress?.mode==='engage'&&owner.role!=='GK',delaying=!!owner&&counterPress?.mode==='delay'&&owner.role!=='GK';
@@ -598,14 +610,14 @@ export function coordinateFootball(players:PracticePlayer[],ball:MovingBall,last
   // goer at the ball, and the next closing the carrier's escape pass.
   let pressers=owner?fixedPressers:[],screener:PracticePlayer|undefined;
   if(owner&&trapping&&!pressing){
-   const [first,second]=trap!.engagers.map(id=>players.find(p=>p.id===id)).filter((p):p is PracticePlayer=>!!p&&!ordinaryUnavailable.has(p.id));
+   const [first,second]=trap!.engagers.map(id=>players.find(p=>p.id===id)).filter((p):p is PracticePlayer=>!!p&&!ordinaryUnavailable.has(p.id)&&(!shadows?.has(p.id)||shadows.get(p.id)===owner.id));
    if(!pressers.length&&first)pressers=[first.id];
    screener=second&&!pressers.includes(second.id)?second:undefined;
   }
   if(owner&&pressing){
    const bd=depth(defending,ball.x),outfield=players.filter(p=>p.side===defending&&p.role!=='GK');
    const deepest=outfield.slice().sort((a,b)=>depth(defending,a.x)-depth(defending,b.x)||a.id.localeCompare(b.id))[0];
-   const eligible=outfield.filter(p=>!ordinaryUnavailable.has(p.id)&&p.id!==deepest?.id&&depth(defending,p.x)>=bd-REST_MARGIN&&distance(p,ball)<COUNTER_PRESS_NEAR+S.ON_LOSS_COMMON.goerReach.v)
+   const eligible=outfield.filter(p=>!ordinaryUnavailable.has(p.id)&&(!shadows?.has(p.id)||shadows.get(p.id)===owner.id)&&p.id!==deepest?.id&&depth(defending,p.x)>=bd-REST_MARGIN&&distance(p,ball)<COUNTER_PRESS_NEAR+S.ON_LOSS_COMMON.goerReach.v)
     .sort((a,b)=>arrivalTime(a,owner)-arrivalTime(b,owner)||a.id.localeCompare(b.id));
    if(!pressers.length&&eligible[0])pressers=[eligible[0].id];
    screener=eligible.find(p=>!pressers.includes(p.id));
@@ -636,7 +648,7 @@ export function coordinateFootball(players:PracticePlayer[],ball:MovingBall,last
   const receiverId=!owner&&ball.mode==='pass'?flight.observedReceiver:undefined,meet=receiverId?flight.observedMeeting:undefined;
   const loose=!owner&&!(ball.mode==='pass'&&meet)?(flight.defenders?.[0]?.point??{x:ball.x,y:ball.y}):undefined;
   const plan=defendOutOfPossession({players,defending,attacking,tactics:tactics[defending],time,ball,carrier:owner,receiver:receiverId&&meet?{id:receiverId,meet}:undefined,loose,
-   available:deciding,busy:unavailable,fixed:fixedOwn,locked,view:seen,memory:previous?.defending,intent:engaging?undefined:delaying||holding?'delay':undefined,...(context.shortHold&&players.filter(p=>p.side===defending&&p.role!=='GK').length===1?{lone:true}:{}),regroup:!!counterPress?.drop,
+   available:deciding,busy:unavailable,fixed:fixedOwn,locked,view:seen,...(shadows?{shadows}:{}),memory:previous?.defending,intent:engaging?undefined:delaying||holding?'delay':undefined,...(context.shortHold&&players.filter(p=>p.side===defending&&p.role!=='GK').length===1?{lone:true}:{}),regroup:!!counterPress?.drop,
    // (press-cover round) the counter-press's or the trap's goer: the plan covers behind him and steps out if he is beaten
    pressing:engaging&&jobs[fixedPresser!.id]?{id:fixedPresser!.id,aim:jobs[fixedPresser!.id].aim}:undefined,
    restart:context.restart,since:possession?.since,reach:owner?undefined:flight.defenders,theirs:flight.theirs,keeperCall:owner?undefined:context.keeperCall,cue:owner?context.passCue:undefined});
@@ -1072,6 +1084,11 @@ export function coordinateFootball(players:PracticePlayer[],ball:MovingBall,last
   }
   const moves:SupportMove[]=Object.values(jobs).filter(j=>selecting.some(p=>p.id===j.player)&&!['shape','collect','receive','mark','press','cover'].includes(j.purpose)).map(j=>({player:j.player,purpose:j.purpose==='depth'||j.purpose==='break'?'channel':j.purpose==='outlet'||j.purpose==='second-ball'||j.purpose==='width'?'recycle':j.purpose==='pivot'?'link':j.purpose==='shoulder'?'channel':j.purpose==='third-man'?'join':j.purpose as SupportMove['purpose'],kind:j.kind==='keeper'?'support':j.kind as SupportMove['kind'],aim:j.aim,speed:j.speed,since:j.since,until:j.until,reason:j.reason}));
   support={owner:receiver.id,side,moves};
+ }
+ // (star traits: t8) his side has the ball and it isn't his to play or to win: he stays by his man all the same
+ if(shadows)for(const [id,t] of shadows){
+  const p=players.find(p=>p.id===id),m=players.find(q=>q.id===t);if(!p||!m||p.side!==attacking||p.id===owner?.id||unavailable.has(id)||instructed.has(id)||flight.hunters.includes(id)||id===flight.receiver)continue;
+  jobs[id]={player:id,purpose:'counter-cover',kind:'cover',aim:inside(shadowRest(m,{x:world(p.side,0),y:0})),speed:p.pace,reason:'Rămâne lângă omul lui și când mingea e la ai lui.',target:t,velocity:{x:m.vx,y:m.vy},since:jobs[id]?.target===t?jobs[id].since:time,until:time+2};
  }
  // Resolve baseline spacing against the allocated jobs before publishing the
  // plan. Reuse the existing route/space evaluator here, so an unassigned
