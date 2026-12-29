@@ -1,0 +1,3896 @@
+[
+ {
+  "fitness": false,
+  "input": {
+   "v": 1,
+   "seed": 2018368186,
+   "match": "eba1948e-5adf-4f5f-850b-f5c4b4bc7e3a",
+   "sides": [
+    {
+     "club": {
+      "id": "f0e3f4e9-a05f-47c0-bd59-f2ad85db56a5",
+      "code": "CL1",
+      "name": "Club 1",
+      "color": "#336699"
+     },
+     "bench": [
+      "9efd25dd-41e9-48e4-a78e-f7007fde745f",
+      "75e9793b-5dac-43f6-91dc-a3d9b36b13fa",
+      "dbbd6115-6c2c-48e2-ab28-5da296b63cf0",
+      "32811d9b-e63d-4b7e-b509-233d374f02ee"
+     ],
+     "plans": [],
+     "style": "balanced",
+     "lineup": [
+      "ae987f71-cb26-4f04-95f5-1785a7b9c6fb",
+      "7ec9c07a-7cbf-4fb4-9e97-5d586b1c7302",
+      "bdacf33d-6b1e-4f78-b7dd-9944f0c02bf4",
+      "729e0648-f16b-436f-a237-3c014a7b6e92",
+      "d4c89882-bcaf-41ab-9938-809bae85b5ae"
+     ],
+     "captain": "d4c89882-bcaf-41ab-9938-809bae85b5ae",
+     "players": [
+      {
+       "id": "ae987f71-cb26-4f04-95f5-1785a7b9c6fb",
+       "name": "Player 1-0",
+       "roles": [
+        "GK"
+       ],
+       "short": "P1-0",
+       "energy": 100,
+       "number": 1,
+       "skills": {
+        "pace": 6,
+        "aerial": 6,
+        "control": 6,
+        "keeping": 6,
+        "passing": 9,
+        "reading": 7,
+        "stamina": 7,
+        "strength": 6,
+        "defending": 4,
+        "finishing": 3,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.6,
+        "runs": 0.39,
+        "dribble": 0.02,
+        "comesShort": 0.34,
+        "discipline": 0.82,
+        "engagement": 0.59,
+        "keeperSweep": 0.93
+       },
+       "portrait": "p0179",
+       "archetype": "libero",
+       "temperament": "heart"
+      },
+      {
+       "id": "7ec9c07a-7cbf-4fb4-9e97-5d586b1c7302",
+       "name": "Player 1-1",
+       "roles": [
+        "CB"
+       ],
+       "short": "P1-1",
+       "energy": 100,
+       "number": 3,
+       "skills": {
+        "pace": 4,
+        "aerial": 4,
+        "control": 6,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 6,
+        "stamina": 7,
+        "strength": 5,
+        "defending": 4,
+        "finishing": 5,
+        "setPieces": 7
+       },
+       "traits": {
+        "risk": 0.79,
+        "runs": 0.33,
+        "dribble": 0.32,
+        "comesShort": 0.72,
+        "discipline": 0.58,
+        "engagement": 0.45,
+        "frustration": 1
+       },
+       "portrait": "p0057",
+       "archetype": "architect",
+       "temperament": "fuse"
+      },
+      {
+       "id": "bdacf33d-6b1e-4f78-b7dd-9944f0c02bf4",
+       "name": "Player 1-2",
+       "roles": [
+        "CM",
+        "DM"
+       ],
+       "short": "P1-2",
+       "energy": 100,
+       "number": 23,
+       "skills": {
+        "pace": 5,
+        "aerial": 5,
+        "control": 4,
+        "keeping": 1,
+        "passing": 3,
+        "reading": 7,
+        "stamina": 7,
+        "strength": 7,
+        "defending": 10,
+        "finishing": 5,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.35,
+        "runs": 0.32,
+        "dribble": 0.28,
+        "comesShort": 0.42,
+        "discipline": 0.53,
+        "engagement": 0.85
+       },
+       "portrait": "p0139",
+       "archetype": "ballwinner",
+       "temperament": "heart"
+      },
+      {
+       "id": "729e0648-f16b-436f-a237-3c014a7b6e92",
+       "name": "Player 1-3",
+       "roles": [
+        "W",
+        "AM"
+       ],
+       "short": "P1-3",
+       "energy": 100,
+       "number": 9,
+       "skills": {
+        "pace": 7,
+        "aerial": 3,
+        "control": 6,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 7,
+        "stamina": 10,
+        "strength": 6,
+        "defending": 3,
+        "finishing": 4,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.41,
+        "runs": 0.57,
+        "dribble": 0.35,
+        "comesShort": 0.62,
+        "discipline": 0.82,
+        "engagement": 0.68
+       },
+       "portrait": "p0188",
+       "archetype": "motor",
+       "temperament": "diva"
+      },
+      {
+       "id": "d4c89882-bcaf-41ab-9938-809bae85b5ae",
+       "name": "Player 1-4",
+       "roles": [
+        "ST",
+        "W",
+        "AM"
+       ],
+       "short": "P1-4",
+       "energy": 100,
+       "number": 4,
+       "skills": {
+        "pace": 6,
+        "aerial": 8,
+        "control": 4,
+        "keeping": 1,
+        "passing": 5,
+        "reading": 8,
+        "stamina": 5,
+        "strength": 7,
+        "defending": 3,
+        "finishing": 10,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.85,
+        "runs": 0.87,
+        "dribble": 0.38,
+        "audacity": 0.6,
+        "comesShort": 0.09,
+        "discipline": 0.75,
+        "engagement": 0.54
+       },
+       "portrait": "p0200",
+       "archetype": "predator",
+       "temperament": "diva"
+      },
+      {
+       "id": "9efd25dd-41e9-48e4-a78e-f7007fde745f",
+       "name": "Player 1-5",
+       "roles": [
+        "ST",
+        "W"
+       ],
+       "short": "P1-5",
+       "energy": 100,
+       "number": 10,
+       "skills": {
+        "pace": 10,
+        "aerial": 4,
+        "control": 6,
+        "keeping": 1,
+        "passing": 5,
+        "reading": 5,
+        "stamina": 5,
+        "strength": 4,
+        "defending": 2,
+        "finishing": 6,
+        "setPieces": 9
+       },
+       "traits": {
+        "risk": 0.45,
+        "runs": 0.98,
+        "dribble": 0.27,
+        "comesShort": 0.08,
+        "discipline": 0.81,
+        "engagement": 0.56
+       },
+       "portrait": "p0010",
+       "archetype": "runner",
+       "temperament": "ambitious"
+      },
+      {
+       "id": "75e9793b-5dac-43f6-91dc-a3d9b36b13fa",
+       "name": "Player 1-6",
+       "roles": [
+        "FB",
+        "CB"
+       ],
+       "short": "P1-6",
+       "energy": 100,
+       "number": 14,
+       "skills": {
+        "pace": 10,
+        "aerial": 6,
+        "control": 6,
+        "keeping": 1,
+        "passing": 4,
+        "reading": 5,
+        "stamina": 6,
+        "strength": 5,
+        "defending": 3,
+        "finishing": 5,
+        "setPieces": 9
+       },
+       "traits": {
+        "risk": 0.51,
+        "runs": 0.95,
+        "dribble": 0.38,
+        "comesShort": 0.08,
+        "discipline": 0.77,
+        "engagement": 0.46
+       },
+       "portrait": "p0016",
+       "archetype": "runner",
+       "temperament": "diva"
+      },
+      {
+       "id": "dbbd6115-6c2c-48e2-ab28-5da296b63cf0",
+       "name": "Player 1-7",
+       "roles": [
+        "DM",
+        "CM"
+       ],
+       "short": "P1-7",
+       "energy": 100,
+       "number": 17,
+       "skills": {
+        "pace": 4,
+        "aerial": 6,
+        "control": 5,
+        "keeping": 1,
+        "passing": 7,
+        "reading": 7,
+        "stamina": 6,
+        "strength": 9,
+        "defending": 9,
+        "finishing": 4,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.1,
+        "runs": 0.4,
+        "dribble": 0.3,
+        "comesShort": 0.41,
+        "discipline": 0.94,
+        "engagement": 0.44
+       },
+       "portrait": "p0178",
+       "archetype": "anchor",
+       "temperament": "heart"
+      },
+      {
+       "id": "32811d9b-e63d-4b7e-b509-233d374f02ee",
+       "name": "Player 1-8",
+       "roles": [
+        "AM",
+        "W"
+       ],
+       "short": "P1-8",
+       "energy": 100,
+       "number": 19,
+       "skills": {
+        "pace": 5,
+        "aerial": 4,
+        "control": 5,
+        "keeping": 1,
+        "passing": 9,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 3,
+        "defending": 5,
+        "finishing": 5,
+        "setPieces": 7
+       },
+       "traits": {
+        "risk": 0.79,
+        "runs": 0.31,
+        "dribble": 0.31,
+        "comesShort": 0.74,
+        "discipline": 0.78,
+        "engagement": 0.57
+       },
+       "portrait": "p0049",
+       "archetype": "architect",
+       "temperament": "heart"
+      }
+     ],
+     "approach": {
+      "line": "standard",
+      "press": "balanced",
+      "width": "standard",
+      "commit": 3,
+      "onLoss": "balanced",
+      "striker": "mixed",
+      "transition": "balanced",
+      "progression": "mixed"
+     },
+     "formation": "1-2-1",
+     "substitutions": []
+    },
+    {
+     "club": {
+      "id": "0fcaa29d-4ff0-404f-8bfd-f862c9a8a782",
+      "code": "CL2",
+      "name": "Club 2",
+      "color": "#4FD1FF"
+     },
+     "bench": [
+      "c26301aa-3f7d-43fe-b6a2-39ed3cc50e9f",
+      "7befc464-9d59-42fd-b43a-ebb4903056f6",
+      "59dc2163-d717-4d13-8a2f-412080f71059",
+      "54130d83-a213-46dd-914b-819f5c705860",
+      "2d21d033-43ff-4560-9431-97cf4246c0f5",
+      "4d1e49c5-d7d7-4225-8f85-a7f14ed9fcbd",
+      "8d32f248-718f-4477-80e0-fa8a4de4e87f"
+     ],
+     "plans": [],
+     "style": "combinations",
+     "lineup": [
+      "d7390d0a-b9a3-4b6a-9863-c845de550d55",
+      "b6b54af3-6e0a-43d5-8604-794ad6f3804d",
+      "90875c71-35e2-4b26-8a77-1305104d1327",
+      "df7e29b6-c663-4b70-beee-dd3d0a13a3ed",
+      "aef93110-864d-417b-b63a-eade8e85c2a5"
+     ],
+     "captain": "b6b54af3-6e0a-43d5-8604-794ad6f3804d",
+     "players": [
+      {
+       "id": "d7390d0a-b9a3-4b6a-9863-c845de550d55",
+       "name": "Player 2-0",
+       "roles": [
+        "GK"
+       ],
+       "short": "P2-0",
+       "energy": 100,
+       "number": 1,
+       "skills": {
+        "pace": 6,
+        "aerial": 7,
+        "control": 8,
+        "keeping": 10,
+        "passing": 4,
+        "reading": 10,
+        "stamina": 6,
+        "strength": 6,
+        "defending": 2,
+        "finishing": 2,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.16,
+        "runs": 0.35,
+        "dribble": 0.07,
+        "comesShort": 0.42,
+        "discipline": 0.89,
+        "engagement": 0.52,
+        "keeperSweep": 0.12
+       },
+       "portrait": "p0104",
+       "archetype": "wall",
+       "temperament": "heart"
+      },
+      {
+       "id": "b6b54af3-6e0a-43d5-8604-794ad6f3804d",
+       "name": "Player 2-1",
+       "roles": [
+        "CB"
+       ],
+       "short": "P2-1",
+       "energy": 100,
+       "number": 11,
+       "skills": {
+        "pace": 5,
+        "aerial": 8,
+        "control": 7,
+        "keeping": 1,
+        "passing": 7,
+        "reading": 7,
+        "stamina": 7,
+        "strength": 7,
+        "defending": 9,
+        "finishing": 1,
+        "setPieces": 2
+       },
+       "traits": {
+        "risk": 0.11,
+        "runs": 0.3,
+        "dribble": 0.25,
+        "comesShort": 0.3,
+        "discipline": 0.98,
+        "engagement": 0.45
+       },
+       "portrait": "p0065",
+       "archetype": "anchor",
+       "temperament": "cold"
+      },
+      {
+       "id": "90875c71-35e2-4b26-8a77-1305104d1327",
+       "name": "Player 2-2",
+       "roles": [
+        "AM",
+        "CM"
+       ],
+       "short": "P2-2",
+       "energy": 100,
+       "number": 6,
+       "skills": {
+        "pace": 6,
+        "aerial": 5,
+        "control": 9,
+        "keeping": 1,
+        "passing": 10,
+        "reading": 9,
+        "stamina": 7,
+        "strength": 5,
+        "defending": 5,
+        "finishing": 3,
+        "setPieces": 5
+       },
+       "traits": {
+        "risk": 0.74,
+        "runs": 0.33,
+        "dribble": 0.32,
+        "comesShort": 0.73,
+        "discipline": 0.92,
+        "engagement": 0.39
+       },
+       "portrait": "p0013",
+       "archetype": "architect",
+       "temperament": "cold"
+      },
+      {
+       "id": "df7e29b6-c663-4b70-beee-dd3d0a13a3ed",
+       "name": "Player 2-3",
+       "roles": [
+        "W",
+        "FB"
+       ],
+       "short": "P2-3",
+       "energy": 100,
+       "number": 3,
+       "skills": {
+        "pace": 8,
+        "aerial": 5,
+        "control": 8,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 5,
+        "defending": 6,
+        "finishing": 8,
+        "setPieces": 8
+       },
+       "traits": {
+        "risk": 0.32,
+        "runs": 0.95,
+        "dribble": 0.3,
+        "comesShort": 0.1,
+        "discipline": 0.98,
+        "engagement": 0.47
+       },
+       "portrait": "p0142",
+       "archetype": "runner",
+       "temperament": "cold"
+      },
+      {
+       "id": "aef93110-864d-417b-b63a-eade8e85c2a5",
+       "name": "Player 2-4",
+       "roles": [
+        "ST"
+       ],
+       "short": "P2-4",
+       "energy": 100,
+       "number": 4,
+       "skills": {
+        "pace": 4,
+        "aerial": 7,
+        "control": 8,
+        "keeping": 1,
+        "passing": 7,
+        "reading": 6,
+        "stamina": 7,
+        "strength": 9,
+        "defending": 3,
+        "finishing": 7,
+        "setPieces": 3
+       },
+       "traits": {
+        "risk": 0.25,
+        "runs": 0.24,
+        "dribble": 0.21,
+        "comesShort": 0.84,
+        "discipline": 0.96,
+        "engagement": 0.49
+       },
+       "portrait": "p0190",
+       "archetype": "pivot",
+       "temperament": "cold"
+      },
+      {
+       "id": "c26301aa-3f7d-43fe-b6a2-39ed3cc50e9f",
+       "name": "Player 2-5",
+       "roles": [
+        "ST"
+       ],
+       "short": "P2-5",
+       "energy": 100,
+       "number": 2,
+       "skills": {
+        "pace": 6,
+        "aerial": 6,
+        "control": 4,
+        "keeping": 1,
+        "passing": 4,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 6,
+        "defending": 3,
+        "finishing": 9,
+        "setPieces": 7
+       },
+       "traits": {
+        "risk": 0.59,
+        "runs": 0.69,
+        "dribble": 0.35,
+        "comesShort": 0.15,
+        "discipline": 0.9,
+        "engagement": 0.46
+       },
+       "portrait": "p0169",
+       "archetype": "predator",
+       "temperament": "heart"
+      },
+      {
+       "id": "7befc464-9d59-42fd-b43a-ebb4903056f6",
+       "name": "Player 2-6",
+       "roles": [
+        "FB",
+        "CB"
+       ],
+       "short": "P2-6",
+       "energy": 100,
+       "number": 5,
+       "skills": {
+        "pace": 6,
+        "aerial": 6,
+        "control": 6,
+        "keeping": 1,
+        "passing": 7,
+        "reading": 8,
+        "stamina": 7,
+        "strength": 8,
+        "defending": 8,
+        "finishing": 5,
+        "setPieces": 3
+       },
+       "traits": {
+        "risk": 0.13,
+        "runs": 0.37,
+        "dribble": 0.32,
+        "comesShort": 0.29,
+        "discipline": 0.98,
+        "engagement": 0.36
+       },
+       "portrait": "p0073",
+       "archetype": "anchor",
+       "temperament": "cold"
+      },
+      {
+       "id": "59dc2163-d717-4d13-8a2f-412080f71059",
+       "name": "Player 2-7",
+       "roles": [
+        "CM",
+        "FB"
+       ],
+       "short": "P2-7",
+       "energy": 100,
+       "number": 7,
+       "skills": {
+        "pace": 8,
+        "aerial": 5,
+        "control": 4,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 7,
+        "stamina": 7,
+        "strength": 5,
+        "defending": 5,
+        "finishing": 8,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.28,
+        "runs": 0.57,
+        "dribble": 0.25,
+        "comesShort": 0.59,
+        "discipline": 0.98,
+        "engagement": 0.57
+       },
+       "portrait": "p0154",
+       "archetype": "motor",
+       "temperament": "cold"
+      },
+      {
+       "id": "54130d83-a213-46dd-914b-819f5c705860",
+       "name": "Player 2-8",
+       "roles": [
+        "ST",
+        "W"
+       ],
+       "short": "P2-8",
+       "energy": 100,
+       "number": 9,
+       "skills": {
+        "pace": 8,
+        "aerial": 6,
+        "control": 4,
+        "keeping": 1,
+        "passing": 4,
+        "reading": 6,
+        "stamina": 6,
+        "strength": 5,
+        "defending": 2,
+        "finishing": 8,
+        "setPieces": 7
+       },
+       "traits": {
+        "risk": 0.5,
+        "runs": 0.8,
+        "dribble": 0.27,
+        "comesShort": 0.09,
+        "discipline": 0.97,
+        "engagement": 0.42
+       },
+       "portrait": "p0018",
+       "archetype": "predator",
+       "temperament": "cold"
+      },
+      {
+       "id": "2d21d033-43ff-4560-9431-97cf4246c0f5",
+       "name": "Player 2-9",
+       "roles": [
+        "GK"
+       ],
+       "short": "P2-9",
+       "energy": 100,
+       "number": 12,
+       "skills": {
+        "pace": 8,
+        "aerial": 5,
+        "control": 5,
+        "keeping": 7,
+        "passing": 8,
+        "reading": 7,
+        "stamina": 5,
+        "strength": 6,
+        "defending": 3,
+        "finishing": 2,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.55,
+        "runs": 0.39,
+        "dribble": 0.02,
+        "comesShort": 0.31,
+        "discipline": 0.94,
+        "engagement": 0.49,
+        "keeperSweep": 0.94
+       },
+       "portrait": "p0021",
+       "archetype": "libero",
+       "temperament": "cold"
+      },
+      {
+       "id": "4d1e49c5-d7d7-4225-8f85-a7f14ed9fcbd",
+       "name": "Player 2-10",
+       "roles": [
+        "CM"
+       ],
+       "short": "P2-10",
+       "energy": 100,
+       "number": 21,
+       "skills": {
+        "pace": 6,
+        "aerial": 4,
+        "control": 4,
+        "keeping": 1,
+        "passing": 7,
+        "reading": 8,
+        "stamina": 10,
+        "strength": 6,
+        "defending": 7,
+        "finishing": 4,
+        "setPieces": 3
+       },
+       "traits": {
+        "risk": 0.36,
+        "runs": 0.56,
+        "dribble": 0.26,
+        "comesShort": 0.55,
+        "discipline": 0.92,
+        "engagement": 0.55
+       },
+       "portrait": "p0074",
+       "archetype": "motor",
+       "temperament": "cold"
+      },
+      {
+       "id": "8d32f248-718f-4477-80e0-fa8a4de4e87f",
+       "name": "Player 2-11",
+       "roles": [
+        "DM",
+        "CB"
+       ],
+       "short": "P2-11",
+       "energy": 100,
+       "number": 77,
+       "skills": {
+        "pace": 5,
+        "aerial": 7,
+        "control": 4,
+        "keeping": 1,
+        "passing": 5,
+        "reading": 8,
+        "stamina": 7,
+        "strength": 8,
+        "defending": 10,
+        "finishing": 3,
+        "setPieces": 2
+       },
+       "traits": {
+        "risk": 0.06,
+        "runs": 0.41,
+        "dribble": 0.34,
+        "comesShort": 0.29,
+        "discipline": 0.98,
+        "engagement": 0.36
+       },
+       "portrait": "p0129",
+       "archetype": "anchor",
+       "temperament": "cold"
+      }
+     ],
+     "approach": {
+      "line": "standard",
+      "press": "balanced",
+      "width": "narrow",
+      "commit": 3,
+      "striker": "link",
+      "transition": "secure",
+      "progression": "patient"
+     },
+     "formation": "1-2-1",
+     "substitutions": []
+    }
+   ],
+   "kickoff": 0,
+   "bookings": {
+    "v": 1
+   },
+   "duration": 900
+  }
+ },
+ {
+  "fitness": false,
+  "input": {
+   "v": 1,
+   "seed": 1553662626,
+   "match": "1ea93cfe-f049-4012-96eb-262a5461f727",
+   "sides": [
+    {
+     "club": {
+      "id": "071246f7-9d21-4546-9ecb-0bfd9d495e1a",
+      "code": "CL1",
+      "name": "Club 1",
+      "color": "#336699"
+     },
+     "bench": [
+      "429b7dff-2d4d-4f78-b08b-d5d558d11866",
+      "3ed74369-24b2-4746-bcac-27671cea9c10",
+      "e3bbeb73-5613-a9aa-bb24-431bd9811831",
+      "9b131341-6e3f-6a73-f001-6850a88dc174",
+      "2f2578e5-d23d-41ac-a39e-07acb24ef505",
+      "cbbed04f-c3e9-4d87-a842-4d593717a91d",
+      "cc7f4667-47cd-c6c0-ff12-eaeba450ff06",
+      "c6543711-ddcc-2692-9d28-414bbc252db1",
+      "23845337-3b45-4bb5-8c24-4a24a08fec13"
+     ],
+     "plans": [],
+     "style": "balanced",
+     "lineup": [
+      "79db37ff-4afd-4125-b6c3-d07fc72bdc78",
+      "a0979823-c474-4878-9e5e-7ebac62bc97f",
+      "7f187bbe-6539-4862-94da-df5bab13bf37",
+      "55fb4814-8a8a-46a4-ae4c-2dbae1fba14d",
+      "93172400-353a-4ecc-850a-4989888090c1"
+     ],
+     "captain": "93172400-353a-4ecc-850a-4989888090c1",
+     "players": [
+      {
+       "id": "79db37ff-4afd-4125-b6c3-d07fc72bdc78",
+       "name": "Player 1-0",
+       "roles": [
+        "GK"
+       ],
+       "short": "P1-0",
+       "energy": 100,
+       "number": 1,
+       "skills": {
+        "pace": 7,
+        "aerial": 5,
+        "control": 6,
+        "keeping": 8,
+        "passing": 7,
+        "reading": 6,
+        "stamina": 9,
+        "strength": 5,
+        "defending": 3,
+        "finishing": 1,
+        "setPieces": 5
+       },
+       "traits": {
+        "risk": 0.61,
+        "runs": 0.3,
+        "dribble": 0.09,
+        "comesShort": 0.33,
+        "discipline": 0.91,
+        "engagement": 0.46,
+        "keeperSweep": 0.96
+       },
+       "portrait": "p0109",
+       "archetype": "libero",
+       "temperament": "cold"
+      },
+      {
+       "id": "a0979823-c474-4878-9e5e-7ebac62bc97f",
+       "name": "Player 1-1",
+       "roles": [
+        "CB"
+       ],
+       "short": "P1-1",
+       "energy": 100,
+       "number": 3,
+       "skills": {
+        "pace": 3,
+        "aerial": 6,
+        "control": 7,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 7,
+        "stamina": 8,
+        "strength": 5,
+        "defending": 5,
+        "finishing": 3,
+        "setPieces": 7
+       },
+       "traits": {
+        "risk": 0.81,
+        "runs": 0.31,
+        "dribble": 0.3,
+        "comesShort": 0.64,
+        "discipline": 0.58,
+        "engagement": 0.46,
+        "frustration": 1
+       },
+       "portrait": "p0033",
+       "archetype": "architect",
+       "temperament": "fuse"
+      },
+      {
+       "id": "7f187bbe-6539-4862-94da-df5bab13bf37",
+       "name": "Player 1-2",
+       "roles": [
+        "CM",
+        "DM"
+       ],
+       "short": "P1-2",
+       "energy": 100,
+       "number": 11,
+       "skills": {
+        "pace": 4,
+        "aerial": 6,
+        "control": 5,
+        "keeping": 1,
+        "passing": 9,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 3,
+        "defending": 5,
+        "finishing": 4,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.8,
+        "runs": 0.35,
+        "dribble": 0.29,
+        "comesShort": 0.75,
+        "discipline": 0.89,
+        "engagement": 0.46
+       },
+       "portrait": "p0116",
+       "archetype": "architect",
+       "temperament": "cold"
+      },
+      {
+       "id": "55fb4814-8a8a-46a4-ae4c-2dbae1fba14d",
+       "name": "Player 1-3",
+       "roles": [
+        "W",
+        "AM"
+       ],
+       "short": "P1-3",
+       "energy": 100,
+       "number": 98,
+       "skills": {
+        "pace": 6,
+        "aerial": 9,
+        "control": 5,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 6,
+        "stamina": 10,
+        "strength": 5,
+        "defending": 6,
+        "finishing": 5,
+        "setPieces": 3
+       },
+       "traits": {
+        "risk": 0.5,
+        "runs": 0.65,
+        "dribble": 0.37,
+        "comesShort": 0.56,
+        "discipline": 0.75,
+        "engagement": 0.69
+       },
+       "portrait": "p0144",
+       "archetype": "motor",
+       "temperament": "diva"
+      },
+      {
+       "id": "93172400-353a-4ecc-850a-4989888090c1",
+       "name": "Player 1-4",
+       "roles": [
+        "ST",
+        "W",
+        "AM"
+       ],
+       "short": "P1-4",
+       "energy": 100,
+       "number": 8,
+       "skills": {
+        "pace": 8,
+        "aerial": 6,
+        "control": 3,
+        "keeping": 1,
+        "passing": 3,
+        "reading": 8,
+        "stamina": 6,
+        "strength": 8,
+        "defending": 4,
+        "finishing": 10,
+        "setPieces": 8
+       },
+       "traits": {
+        "risk": 0.66,
+        "runs": 0.9,
+        "dribble": 0.31,
+        "audacity": 0.6,
+        "comesShort": 0.05,
+        "discipline": 0.92,
+        "engagement": 0.52
+       },
+       "portrait": "p0211",
+       "archetype": "predator",
+       "temperament": "cold"
+      },
+      {
+       "id": "429b7dff-2d4d-4f78-b08b-d5d558d11866",
+       "name": "Player 1-5",
+       "roles": [
+        "CM",
+        "DM"
+       ],
+       "short": "P1-5",
+       "energy": 100,
+       "number": 2,
+       "skills": {
+        "pace": 4,
+        "aerial": 5,
+        "control": 8,
+        "keeping": 1,
+        "passing": 10,
+        "reading": 7,
+        "stamina": 9,
+        "strength": 4,
+        "defending": 3,
+        "finishing": 3,
+        "setPieces": 5
+       },
+       "traits": {
+        "risk": 0.81,
+        "runs": 0.38,
+        "dribble": 0.25,
+        "comesShort": 0.75,
+        "discipline": 0.97,
+        "engagement": 0.45
+       },
+       "portrait": "p0180",
+       "archetype": "architect",
+       "temperament": "cold"
+      },
+      {
+       "id": "3ed74369-24b2-4746-bcac-27671cea9c10",
+       "name": "Player 1-6",
+       "roles": [
+        "FB",
+        "CB"
+       ],
+       "short": "P1-6",
+       "energy": 100,
+       "number": 4,
+       "skills": {
+        "pace": 9,
+        "aerial": 7,
+        "control": 7,
+        "keeping": 1,
+        "passing": 4,
+        "reading": 4,
+        "stamina": 6,
+        "strength": 5,
+        "defending": 3,
+        "finishing": 5,
+        "setPieces": 9
+       },
+       "traits": {
+        "risk": 0.47,
+        "runs": 0.98,
+        "dribble": 0.35,
+        "comesShort": 0.1,
+        "discipline": 0.76,
+        "engagement": 0.49
+       },
+       "portrait": "p0117",
+       "archetype": "runner",
+       "temperament": "diva"
+      },
+      {
+       "id": "e3bbeb73-5613-a9aa-bb24-431bd9811831",
+       "name": "Player 1-7",
+       "roles": [
+        "DM",
+        "CM"
+       ],
+       "short": "P1-7",
+       "energy": 100,
+       "number": 5,
+       "skills": {
+        "pace": 4,
+        "aerial": 8,
+        "control": 4,
+        "keeping": 1,
+        "passing": 5,
+        "reading": 6,
+        "stamina": 6,
+        "strength": 8,
+        "defending": 8,
+        "finishing": 3,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.2,
+        "runs": 0.3,
+        "dribble": 0.39,
+        "comesShort": 0.33,
+        "discipline": 0.93,
+        "engagement": 0.4
+       },
+       "portrait": "p5000",
+       "archetype": "anchor",
+       "temperament": "diva"
+      },
+      {
+       "id": "9b131341-6e3f-6a73-f001-6850a88dc174",
+       "name": "Player 1-8",
+       "roles": [
+        "W",
+        "AM"
+       ],
+       "short": "P1-8",
+       "energy": 100,
+       "number": 6,
+       "skills": {
+        "pace": 6,
+        "aerial": 9,
+        "control": 5,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 6,
+        "stamina": 10,
+        "strength": 5,
+        "defending": 6,
+        "finishing": 5,
+        "setPieces": 3
+       },
+       "traits": {
+        "risk": 0.5,
+        "runs": 0.65,
+        "dribble": 0.37,
+        "comesShort": 0.56,
+        "discipline": 0.75,
+        "engagement": 0.69
+       },
+       "portrait": "p5001",
+       "archetype": "motor",
+       "temperament": "diva"
+      },
+      {
+       "id": "2f2578e5-d23d-41ac-a39e-07acb24ef505",
+       "name": "Player 1-9",
+       "roles": [
+        "DM",
+        "CM"
+       ],
+       "short": "P1-9",
+       "energy": 100,
+       "number": 7,
+       "skills": {
+        "pace": 4,
+        "aerial": 8,
+        "control": 4,
+        "keeping": 1,
+        "passing": 5,
+        "reading": 6,
+        "stamina": 6,
+        "strength": 8,
+        "defending": 8,
+        "finishing": 3,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.2,
+        "runs": 0.3,
+        "dribble": 0.39,
+        "comesShort": 0.33,
+        "discipline": 0.93,
+        "engagement": 0.4
+       },
+       "portrait": "p0115",
+       "archetype": "anchor",
+       "temperament": "diva"
+      },
+      {
+       "id": "cbbed04f-c3e9-4d87-a842-4d593717a91d",
+       "name": "Player 1-10",
+       "roles": [
+        "AM",
+        "W"
+       ],
+       "short": "P1-10",
+       "energy": 100,
+       "number": 9,
+       "skills": {
+        "pace": 8,
+        "aerial": 5,
+        "control": 10,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 3,
+        "stamina": 7,
+        "strength": 3,
+        "defending": 4,
+        "finishing": 5,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.85,
+        "runs": 0.4,
+        "dribble": 0.95,
+        "comesShort": 0.34,
+        "discipline": 0.83,
+        "engagement": 0.51
+       },
+       "portrait": "p0055",
+       "archetype": "artist",
+       "temperament": "ambitious"
+      },
+      {
+       "id": "cc7f4667-47cd-c6c0-ff12-eaeba450ff06",
+       "name": "Player 1-11",
+       "roles": [
+        "CM",
+        "DM"
+       ],
+       "short": "P1-11",
+       "energy": 100,
+       "number": 10,
+       "skills": {
+        "pace": 4,
+        "aerial": 6,
+        "control": 5,
+        "keeping": 1,
+        "passing": 9,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 3,
+        "defending": 5,
+        "finishing": 4,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.8,
+        "runs": 0.35,
+        "dribble": 0.29,
+        "comesShort": 0.75,
+        "discipline": 0.89,
+        "engagement": 0.46
+       },
+       "portrait": "p5002",
+       "archetype": "architect",
+       "temperament": "cold"
+      },
+      {
+       "id": "c6543711-ddcc-2692-9d28-414bbc252db1",
+       "name": "Player 1-12",
+       "roles": [
+        "DM",
+        "CM"
+       ],
+       "short": "P1-12",
+       "energy": 100,
+       "number": 14,
+       "skills": {
+        "pace": 4,
+        "aerial": 8,
+        "control": 4,
+        "keeping": 1,
+        "passing": 5,
+        "reading": 6,
+        "stamina": 6,
+        "strength": 8,
+        "defending": 8,
+        "finishing": 3,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.2,
+        "runs": 0.3,
+        "dribble": 0.39,
+        "comesShort": 0.33,
+        "discipline": 0.93,
+        "engagement": 0.4
+       },
+       "portrait": "p5003",
+       "archetype": "anchor",
+       "temperament": "diva"
+      },
+      {
+       "id": "23845337-3b45-4bb5-8c24-4a24a08fec13",
+       "name": "Player 1-13",
+       "roles": [
+        "ST",
+        "W"
+       ],
+       "short": "P1-13",
+       "energy": 100,
+       "number": 23,
+       "skills": {
+        "pace": 9,
+        "aerial": 5,
+        "control": 6,
+        "keeping": 1,
+        "passing": 5,
+        "reading": 6,
+        "stamina": 7,
+        "strength": 3,
+        "defending": 3,
+        "finishing": 6,
+        "setPieces": 8
+       },
+       "traits": {
+        "risk": 0.34,
+        "runs": 0.92,
+        "dribble": 0.27,
+        "comesShort": 0.04,
+        "discipline": 0.95,
+        "engagement": 0.51
+       },
+       "portrait": "p0191",
+       "archetype": "runner",
+       "temperament": "cold"
+      }
+     ],
+     "approach": {
+      "line": "standard",
+      "press": "balanced",
+      "width": "standard",
+      "commit": 3,
+      "onLoss": "balanced",
+      "striker": "mixed",
+      "transition": "balanced",
+      "progression": "mixed"
+     },
+     "formation": "1-2-1",
+     "substitutions": []
+    },
+    {
+     "club": {
+      "id": "0a18f462-c57c-42a7-b7fa-daaad4cc9147",
+      "code": "CL2",
+      "name": "Club 2",
+      "color": "#3D7BFF"
+     },
+     "bench": [
+      "48327701-4746-4572-9d90-b383b9688386",
+      "b0f3ecf9-204c-4f81-ad7f-c6f703b85f97",
+      "ee370cc7-51fa-4f26-b7b5-4c3e8cd47221",
+      "80b8e7d4-4628-4431-bf3a-fe18a95dcdfc",
+      "d5c391d2-9b47-48dd-bfb5-0b2396c7e9fa",
+      "52524bab-ef34-49a3-a046-8db7a45be077",
+      "0ebfdeb7-9527-4531-b932-7b3dab552050",
+      "29908e04-9153-4aa8-99a0-1e91fb125bf5"
+     ],
+     "plans": [],
+     "style": "direct",
+     "lineup": [
+      "226c356a-f857-4322-b108-cac0ba152687",
+      "7cf163db-fce8-4a48-9411-81d2b3a63a80",
+      "d01b6f0f-1dd1-4d48-a84f-2d0dee13f66c",
+      "c598d9c5-aee2-47ea-b17f-27060107360a",
+      "c1504149-c9a0-4d17-8a11-b0d5910ccc56"
+     ],
+     "captain": "c1504149-c9a0-4d17-8a11-b0d5910ccc56",
+     "players": [
+      {
+       "id": "226c356a-f857-4322-b108-cac0ba152687",
+       "name": "Player 2-0",
+       "roles": [
+        "GK"
+       ],
+       "short": "P2-0",
+       "energy": 100,
+       "number": 1,
+       "skills": {
+        "pace": 6,
+        "aerial": 6,
+        "control": 6,
+        "keeping": 8,
+        "passing": 7,
+        "reading": 9,
+        "stamina": 6,
+        "strength": 5,
+        "defending": 3,
+        "finishing": 2,
+        "setPieces": 3
+       },
+       "traits": {
+        "risk": 0.35,
+        "runs": 0.35,
+        "dribble": 0.05,
+        "comesShort": 0.35,
+        "discipline": 0.85,
+        "engagement": 0.55,
+        "keeperSweep": 0.6
+       },
+       "portrait": "p0217",
+       "archetype": "libero",
+       "temperament": "cold"
+      },
+      {
+       "id": "7cf163db-fce8-4a48-9411-81d2b3a63a80",
+       "name": "Player 2-1",
+       "roles": [
+        "CB",
+        "FB"
+       ],
+       "short": "P2-1",
+       "energy": 100,
+       "number": 95,
+       "skills": {
+        "pace": 5,
+        "aerial": 6,
+        "control": 7,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 8,
+        "stamina": 7,
+        "strength": 7,
+        "defending": 8,
+        "finishing": 3,
+        "setPieces": 5
+       },
+       "traits": {
+        "risk": 0.55,
+        "runs": 0.4,
+        "dribble": 0.35,
+        "comesShort": 0.5,
+        "discipline": 0.9,
+        "engagement": 0.55
+       },
+       "portrait": "p0225",
+       "archetype": "architect",
+       "temperament": "cold"
+      },
+      {
+       "id": "d01b6f0f-1dd1-4d48-a84f-2d0dee13f66c",
+       "name": "Player 2-2",
+       "roles": [
+        "FB",
+        "W"
+       ],
+       "short": "P2-2",
+       "energy": 100,
+       "number": 17,
+       "skills": {
+        "pace": 7,
+        "aerial": 5,
+        "control": 8,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 6,
+        "defending": 5,
+        "finishing": 5,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.6,
+        "runs": 0.85,
+        "dribble": 0.8,
+        "comesShort": 0.2,
+        "discipline": 0.75,
+        "engagement": 0.55
+       },
+       "portrait": "p0218",
+       "archetype": "artist",
+       "temperament": "ambitious"
+      },
+      {
+       "id": "c598d9c5-aee2-47ea-b17f-27060107360a",
+       "name": "Player 2-3",
+       "roles": [
+        "ST",
+        "W"
+       ],
+       "short": "P2-3",
+       "energy": 100,
+       "number": 9,
+       "skills": {
+        "pace": 7,
+        "aerial": 8,
+        "control": 8,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 7,
+        "stamina": 8,
+        "strength": 8,
+        "defending": 4,
+        "finishing": 7,
+        "setPieces": 5
+       },
+       "traits": {
+        "risk": 0.55,
+        "runs": 0.85,
+        "dribble": 0.6,
+        "comesShort": 0.4,
+        "discipline": 0.8,
+        "engagement": 0.6
+       },
+       "portrait": "p0219",
+       "archetype": "runner",
+       "temperament": "ambitious"
+      },
+      {
+       "id": "c1504149-c9a0-4d17-8a11-b0d5910ccc56",
+       "name": "Player 2-4",
+       "roles": [
+        "ST"
+       ],
+       "short": "P2-4",
+       "energy": 100,
+       "number": 10,
+       "skills": {
+        "pace": 6,
+        "aerial": 7,
+        "control": 7,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 8,
+        "stamina": 8,
+        "strength": 7,
+        "defending": 4,
+        "finishing": 9,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.6,
+        "runs": 0.75,
+        "dribble": 0.45,
+        "comesShort": 0.35,
+        "discipline": 0.75,
+        "engagement": 0.7
+       },
+       "portrait": "p0220",
+       "archetype": "predator",
+       "temperament": "ambitious"
+      },
+      {
+       "id": "48327701-4746-4572-9d90-b383b9688386",
+       "name": "Player 2-5",
+       "roles": [
+        "AM",
+        "W"
+       ],
+       "short": "P2-5",
+       "energy": 100,
+       "number": 11,
+       "skills": {
+        "pace": 8,
+        "aerial": 5,
+        "control": 8,
+        "keeping": 1,
+        "passing": 4,
+        "reading": 4,
+        "stamina": 6,
+        "strength": 4,
+        "defending": 2,
+        "finishing": 4,
+        "setPieces": 8
+       },
+       "traits": {
+        "risk": 0.8,
+        "runs": 0.31,
+        "dribble": 0.92,
+        "comesShort": 0.24,
+        "discipline": 0.51,
+        "engagement": 0.47,
+        "frustration": 1
+       },
+       "portrait": "p0001",
+       "archetype": "artist",
+       "temperament": "fuse"
+      },
+      {
+       "id": "b0f3ecf9-204c-4f81-ad7f-c6f703b85f97",
+       "name": "Player 2-6",
+       "roles": [
+        "DM",
+        "CM"
+       ],
+       "short": "P2-6",
+       "energy": 100,
+       "number": 20,
+       "skills": {
+        "pace": 4,
+        "aerial": 5,
+        "control": 8,
+        "keeping": 1,
+        "passing": 9,
+        "reading": 9,
+        "stamina": 7,
+        "strength": 5,
+        "defending": 6,
+        "finishing": 7,
+        "setPieces": 9
+       },
+       "traits": {
+        "risk": 0.75,
+        "runs": 0.3,
+        "dribble": 0.3,
+        "audacity": 0.5,
+        "comesShort": 0.75,
+        "discipline": 0.85,
+        "engagement": 0.5
+       },
+       "portrait": "p0221",
+       "archetype": "architect",
+       "temperament": "cold"
+      },
+      {
+       "id": "ee370cc7-51fa-4f26-b7b5-4c3e8cd47221",
+       "name": "Player 2-7",
+       "roles": [
+        "CM",
+        "AM"
+       ],
+       "short": "P2-7",
+       "energy": 100,
+       "number": 22,
+       "skills": {
+        "pace": 5,
+        "aerial": 5,
+        "control": 8,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 8,
+        "stamina": 7,
+        "strength": 5,
+        "defending": 5,
+        "finishing": 7,
+        "setPieces": 7
+       },
+       "traits": {
+        "risk": 0.6,
+        "runs": 0.55,
+        "dribble": 0.45,
+        "comesShort": 0.65,
+        "discipline": 0.9,
+        "engagement": 0.55
+       },
+       "portrait": "p0222",
+       "archetype": "architect",
+       "temperament": "heart"
+      },
+      {
+       "id": "80b8e7d4-4628-4431-bf3a-fe18a95dcdfc",
+       "name": "Player 2-8",
+       "roles": [
+        "CM",
+        "DM",
+        "AM"
+       ],
+       "short": "P2-8",
+       "energy": 100,
+       "number": 23,
+       "skills": {
+        "pace": 6,
+        "aerial": 5,
+        "control": 8,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 8,
+        "stamina": 9,
+        "strength": 5,
+        "defending": 7,
+        "finishing": 6,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.55,
+        "runs": 0.65,
+        "dribble": 0.45,
+        "comesShort": 0.6,
+        "discipline": 0.6,
+        "engagement": 0.8,
+        "frustration": 1
+       },
+       "portrait": "p0223",
+       "archetype": "motor",
+       "temperament": "fuse"
+      },
+      {
+       "id": "d5c391d2-9b47-48dd-bfb5-0b2396c7e9fa",
+       "name": "Player 2-9",
+       "roles": [
+        "CB",
+        "CM"
+       ],
+       "short": "P2-9",
+       "energy": 100,
+       "number": 25,
+       "skills": {
+        "pace": 4,
+        "aerial": 5,
+        "control": 7,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 8,
+        "stamina": 7,
+        "strength": 3,
+        "defending": 4,
+        "finishing": 4,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.76,
+        "runs": 0.36,
+        "dribble": 0.28,
+        "comesShort": 0.71,
+        "discipline": 0.89,
+        "engagement": 0.47
+       },
+       "portrait": "p0082",
+       "archetype": "architect",
+       "temperament": "cold"
+      },
+      {
+       "id": "52524bab-ef34-49a3-a046-8db7a45be077",
+       "name": "Player 2-10",
+       "roles": [
+        "FB",
+        "W"
+       ],
+       "short": "P2-10",
+       "energy": 100,
+       "number": 32,
+       "skills": {
+        "pace": 6,
+        "aerial": 5,
+        "control": 7,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 5,
+        "defending": 5,
+        "finishing": 6,
+        "setPieces": 9
+       },
+       "traits": {
+        "risk": 0.6,
+        "runs": 0.8,
+        "dribble": 0.35,
+        "comesShort": 0.25,
+        "discipline": 0.8,
+        "engagement": 0.55
+       },
+       "portrait": "p0224",
+       "archetype": "runner",
+       "temperament": "heart"
+      },
+      {
+       "id": "0ebfdeb7-9527-4531-b932-7b3dab552050",
+       "name": "Player 2-11",
+       "roles": [
+        "GK"
+       ],
+       "short": "P2-11",
+       "energy": 100,
+       "number": 49,
+       "skills": {
+        "pace": 4,
+        "aerial": 8,
+        "control": 5,
+        "keeping": 8,
+        "passing": 4,
+        "reading": 7,
+        "stamina": 6,
+        "strength": 6,
+        "defending": 2,
+        "finishing": 2,
+        "setPieces": 2
+       },
+       "traits": {
+        "risk": 0.16,
+        "runs": 0.36,
+        "dribble": 0.02,
+        "comesShort": 0.36,
+        "discipline": 0.85,
+        "engagement": 0.59,
+        "keeperSweep": 0.06
+       },
+       "portrait": "p0096",
+       "archetype": "wall",
+       "temperament": "heart"
+      },
+      {
+       "id": "29908e04-9153-4aa8-99a0-1e91fb125bf5",
+       "name": "Player 2-12",
+       "roles": [
+        "ST",
+        "AM"
+       ],
+       "short": "P2-12",
+       "energy": 100,
+       "number": 94,
+       "skills": {
+        "pace": 4,
+        "aerial": 8,
+        "control": 8,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 8,
+        "defending": 4,
+        "finishing": 8,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.41,
+        "runs": 0.35,
+        "dribble": 0.3,
+        "comesShort": 0.85,
+        "discipline": 0.83,
+        "engagement": 0.48
+       },
+       "portrait": "p0068",
+       "archetype": "pivot",
+       "temperament": "ambitious"
+      }
+     ],
+     "approach": {
+      "line": "standard",
+      "press": "aggressive",
+      "width": "wide",
+      "commit": 4,
+      "striker": "run",
+      "transition": "balanced",
+      "progression": "direct"
+     },
+     "formation": "1-2-1",
+     "substitutions": []
+    }
+   ],
+   "kickoff": 0,
+   "bookings": {
+    "v": 1
+   },
+   "duration": 900
+  }
+ },
+ {
+  "fitness": true,
+  "input": {
+   "v": 1,
+   "seed": 2161787993,
+   "match": "eba1948e-5adf-4f5f-850b-f5c4b4bc7e3a",
+   "sides": [
+    {
+     "club": {
+      "id": "f0e3f4e9-a05f-47c0-bd59-f2ad85db56a5",
+      "code": "CL1",
+      "name": "Club 1",
+      "color": "#336699"
+     },
+     "bench": [
+      "9efd25dd-41e9-48e4-a78e-f7007fde745f",
+      "75e9793b-5dac-43f6-91dc-a3d9b36b13fa",
+      "dbbd6115-6c2c-48e2-ab28-5da296b63cf0",
+      "32811d9b-e63d-4b7e-b509-233d374f02ee"
+     ],
+     "plans": [],
+     "style": "balanced",
+     "lineup": [
+      "ae987f71-cb26-4f04-95f5-1785a7b9c6fb",
+      "7ec9c07a-7cbf-4fb4-9e97-5d586b1c7302",
+      "bdacf33d-6b1e-4f78-b7dd-9944f0c02bf4",
+      "729e0648-f16b-436f-a237-3c014a7b6e92",
+      "d4c89882-bcaf-41ab-9938-809bae85b5ae"
+     ],
+     "captain": "d4c89882-bcaf-41ab-9938-809bae85b5ae",
+     "players": [
+      {
+       "id": "ae987f71-cb26-4f04-95f5-1785a7b9c6fb",
+       "name": "Player 1-0",
+       "roles": [
+        "GK"
+       ],
+       "short": "P1-0",
+       "energy": 96.1,
+       "number": 1,
+       "skills": {
+        "pace": 6,
+        "aerial": 6,
+        "control": 6,
+        "keeping": 6,
+        "passing": 9,
+        "reading": 7,
+        "stamina": 7,
+        "strength": 6,
+        "defending": 4,
+        "finishing": 3,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.6,
+        "runs": 0.39,
+        "dribble": 0.02,
+        "comesShort": 0.34,
+        "discipline": 0.82,
+        "engagement": 0.59,
+        "keeperSweep": 0.93
+       },
+       "portrait": "p0179",
+       "archetype": "libero",
+       "temperament": "heart"
+      },
+      {
+       "id": "7ec9c07a-7cbf-4fb4-9e97-5d586b1c7302",
+       "name": "Player 1-1",
+       "roles": [
+        "CB"
+       ],
+       "short": "P1-1",
+       "energy": 96.1,
+       "number": 3,
+       "skills": {
+        "pace": 4,
+        "aerial": 4,
+        "control": 6,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 6,
+        "stamina": 7,
+        "strength": 5,
+        "defending": 4,
+        "finishing": 5,
+        "setPieces": 7
+       },
+       "traits": {
+        "risk": 0.79,
+        "runs": 0.33,
+        "dribble": 0.32,
+        "comesShort": 0.72,
+        "discipline": 0.58,
+        "engagement": 0.45,
+        "frustration": 1
+       },
+       "portrait": "p0057",
+       "archetype": "architect",
+       "temperament": "fuse"
+      },
+      {
+       "id": "bdacf33d-6b1e-4f78-b7dd-9944f0c02bf4",
+       "name": "Player 1-2",
+       "roles": [
+        "CM",
+        "DM"
+       ],
+       "short": "P1-2",
+       "energy": 96.1,
+       "number": 23,
+       "skills": {
+        "pace": 5,
+        "aerial": 5,
+        "control": 4,
+        "keeping": 1,
+        "passing": 3,
+        "reading": 7,
+        "stamina": 7,
+        "strength": 7,
+        "defending": 10,
+        "finishing": 5,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.35,
+        "runs": 0.32,
+        "dribble": 0.28,
+        "comesShort": 0.42,
+        "discipline": 0.53,
+        "engagement": 0.85
+       },
+       "portrait": "p0139",
+       "archetype": "ballwinner",
+       "temperament": "heart"
+      },
+      {
+       "id": "729e0648-f16b-436f-a237-3c014a7b6e92",
+       "name": "Player 1-3",
+       "roles": [
+        "W",
+        "AM"
+       ],
+       "short": "P1-3",
+       "energy": 96.1,
+       "number": 9,
+       "skills": {
+        "pace": 7,
+        "aerial": 3,
+        "control": 6,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 7,
+        "stamina": 10,
+        "strength": 6,
+        "defending": 3,
+        "finishing": 4,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.41,
+        "runs": 0.57,
+        "dribble": 0.35,
+        "comesShort": 0.62,
+        "discipline": 0.82,
+        "engagement": 0.68
+       },
+       "portrait": "p0188",
+       "archetype": "motor",
+       "temperament": "diva"
+      },
+      {
+       "id": "d4c89882-bcaf-41ab-9938-809bae85b5ae",
+       "name": "Player 1-4",
+       "roles": [
+        "ST",
+        "W",
+        "AM"
+       ],
+       "short": "P1-4",
+       "energy": 96.1,
+       "number": 4,
+       "skills": {
+        "pace": 6,
+        "aerial": 8,
+        "control": 4,
+        "keeping": 1,
+        "passing": 5,
+        "reading": 8,
+        "stamina": 5,
+        "strength": 7,
+        "defending": 3,
+        "finishing": 10,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.85,
+        "runs": 0.87,
+        "dribble": 0.38,
+        "audacity": 0.6,
+        "comesShort": 0.09,
+        "discipline": 0.75,
+        "engagement": 0.54
+       },
+       "portrait": "p0200",
+       "archetype": "predator",
+       "temperament": "diva"
+      },
+      {
+       "id": "9efd25dd-41e9-48e4-a78e-f7007fde745f",
+       "name": "Player 1-5",
+       "roles": [
+        "ST",
+        "W"
+       ],
+       "short": "P1-5",
+       "energy": 100,
+       "number": 10,
+       "skills": {
+        "pace": 10,
+        "aerial": 4,
+        "control": 6,
+        "keeping": 1,
+        "passing": 5,
+        "reading": 5,
+        "stamina": 5,
+        "strength": 4,
+        "defending": 2,
+        "finishing": 6,
+        "setPieces": 9
+       },
+       "traits": {
+        "risk": 0.45,
+        "runs": 0.98,
+        "dribble": 0.27,
+        "comesShort": 0.08,
+        "discipline": 0.81,
+        "engagement": 0.56
+       },
+       "portrait": "p0010",
+       "archetype": "runner",
+       "temperament": "ambitious"
+      },
+      {
+       "id": "75e9793b-5dac-43f6-91dc-a3d9b36b13fa",
+       "name": "Player 1-6",
+       "roles": [
+        "FB",
+        "CB"
+       ],
+       "short": "P1-6",
+       "energy": 100,
+       "number": 14,
+       "skills": {
+        "pace": 10,
+        "aerial": 6,
+        "control": 6,
+        "keeping": 1,
+        "passing": 4,
+        "reading": 5,
+        "stamina": 6,
+        "strength": 5,
+        "defending": 3,
+        "finishing": 5,
+        "setPieces": 9
+       },
+       "traits": {
+        "risk": 0.51,
+        "runs": 0.95,
+        "dribble": 0.38,
+        "comesShort": 0.08,
+        "discipline": 0.77,
+        "engagement": 0.46
+       },
+       "portrait": "p0016",
+       "archetype": "runner",
+       "temperament": "diva"
+      },
+      {
+       "id": "dbbd6115-6c2c-48e2-ab28-5da296b63cf0",
+       "name": "Player 1-7",
+       "roles": [
+        "DM",
+        "CM"
+       ],
+       "short": "P1-7",
+       "energy": 100,
+       "number": 17,
+       "skills": {
+        "pace": 4,
+        "aerial": 6,
+        "control": 5,
+        "keeping": 1,
+        "passing": 7,
+        "reading": 7,
+        "stamina": 6,
+        "strength": 9,
+        "defending": 9,
+        "finishing": 4,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.1,
+        "runs": 0.4,
+        "dribble": 0.3,
+        "comesShort": 0.41,
+        "discipline": 0.94,
+        "engagement": 0.44
+       },
+       "portrait": "p0178",
+       "archetype": "anchor",
+       "temperament": "heart"
+      },
+      {
+       "id": "32811d9b-e63d-4b7e-b509-233d374f02ee",
+       "name": "Player 1-8",
+       "roles": [
+        "AM",
+        "W"
+       ],
+       "short": "P1-8",
+       "energy": 100,
+       "number": 19,
+       "skills": {
+        "pace": 5,
+        "aerial": 4,
+        "control": 5,
+        "keeping": 1,
+        "passing": 9,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 3,
+        "defending": 5,
+        "finishing": 5,
+        "setPieces": 7
+       },
+       "traits": {
+        "risk": 0.79,
+        "runs": 0.31,
+        "dribble": 0.31,
+        "comesShort": 0.74,
+        "discipline": 0.78,
+        "engagement": 0.57
+       },
+       "portrait": "p0049",
+       "archetype": "architect",
+       "temperament": "heart"
+      }
+     ],
+     "approach": {
+      "line": "standard",
+      "press": "balanced",
+      "width": "standard",
+      "commit": 3,
+      "onLoss": "balanced",
+      "striker": "mixed",
+      "transition": "balanced",
+      "progression": "mixed"
+     },
+     "formation": "1-2-1",
+     "substitutions": []
+    },
+    {
+     "club": {
+      "id": "0fcaa29d-4ff0-404f-8bfd-f862c9a8a782",
+      "code": "CL2",
+      "name": "Club 2",
+      "color": "#4FD1FF"
+     },
+     "bench": [
+      "c26301aa-3f7d-43fe-b6a2-39ed3cc50e9f",
+      "7befc464-9d59-42fd-b43a-ebb4903056f6",
+      "59dc2163-d717-4d13-8a2f-412080f71059",
+      "54130d83-a213-46dd-914b-819f5c705860",
+      "2d21d033-43ff-4560-9431-97cf4246c0f5",
+      "4d1e49c5-d7d7-4225-8f85-a7f14ed9fcbd",
+      "8d32f248-718f-4477-80e0-fa8a4de4e87f"
+     ],
+     "plans": [],
+     "style": "combinations",
+     "lineup": [
+      "d7390d0a-b9a3-4b6a-9863-c845de550d55",
+      "b6b54af3-6e0a-43d5-8604-794ad6f3804d",
+      "90875c71-35e2-4b26-8a77-1305104d1327",
+      "df7e29b6-c663-4b70-beee-dd3d0a13a3ed",
+      "aef93110-864d-417b-b63a-eade8e85c2a5"
+     ],
+     "captain": "b6b54af3-6e0a-43d5-8604-794ad6f3804d",
+     "players": [
+      {
+       "id": "d7390d0a-b9a3-4b6a-9863-c845de550d55",
+       "name": "Player 2-0",
+       "roles": [
+        "GK"
+       ],
+       "short": "P2-0",
+       "energy": 96.1,
+       "number": 1,
+       "skills": {
+        "pace": 6,
+        "aerial": 7,
+        "control": 8,
+        "keeping": 10,
+        "passing": 4,
+        "reading": 10,
+        "stamina": 6,
+        "strength": 6,
+        "defending": 2,
+        "finishing": 2,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.16,
+        "runs": 0.35,
+        "dribble": 0.07,
+        "comesShort": 0.42,
+        "discipline": 0.89,
+        "engagement": 0.52,
+        "keeperSweep": 0.12
+       },
+       "portrait": "p0104",
+       "archetype": "wall",
+       "temperament": "heart"
+      },
+      {
+       "id": "b6b54af3-6e0a-43d5-8604-794ad6f3804d",
+       "name": "Player 2-1",
+       "roles": [
+        "CB"
+       ],
+       "short": "P2-1",
+       "energy": 96.1,
+       "number": 11,
+       "skills": {
+        "pace": 5,
+        "aerial": 8,
+        "control": 7,
+        "keeping": 1,
+        "passing": 7,
+        "reading": 7,
+        "stamina": 7,
+        "strength": 7,
+        "defending": 9,
+        "finishing": 1,
+        "setPieces": 2
+       },
+       "traits": {
+        "risk": 0.11,
+        "runs": 0.3,
+        "dribble": 0.25,
+        "comesShort": 0.3,
+        "discipline": 0.98,
+        "engagement": 0.45
+       },
+       "portrait": "p0065",
+       "archetype": "anchor",
+       "temperament": "cold"
+      },
+      {
+       "id": "90875c71-35e2-4b26-8a77-1305104d1327",
+       "name": "Player 2-2",
+       "roles": [
+        "AM",
+        "CM"
+       ],
+       "short": "P2-2",
+       "energy": 96.1,
+       "number": 6,
+       "skills": {
+        "pace": 6,
+        "aerial": 5,
+        "control": 9,
+        "keeping": 1,
+        "passing": 10,
+        "reading": 9,
+        "stamina": 7,
+        "strength": 5,
+        "defending": 5,
+        "finishing": 3,
+        "setPieces": 5
+       },
+       "traits": {
+        "risk": 0.74,
+        "runs": 0.33,
+        "dribble": 0.32,
+        "comesShort": 0.73,
+        "discipline": 0.92,
+        "engagement": 0.39
+       },
+       "portrait": "p0013",
+       "archetype": "architect",
+       "temperament": "cold"
+      },
+      {
+       "id": "df7e29b6-c663-4b70-beee-dd3d0a13a3ed",
+       "name": "Player 2-3",
+       "roles": [
+        "W",
+        "FB"
+       ],
+       "short": "P2-3",
+       "energy": 100,
+       "number": 3,
+       "skills": {
+        "pace": 8,
+        "aerial": 5,
+        "control": 8,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 5,
+        "defending": 6,
+        "finishing": 8,
+        "setPieces": 8
+       },
+       "traits": {
+        "risk": 0.32,
+        "runs": 0.95,
+        "dribble": 0.3,
+        "comesShort": 0.1,
+        "discipline": 0.98,
+        "engagement": 0.47
+       },
+       "portrait": "p0142",
+       "archetype": "runner",
+       "temperament": "cold"
+      },
+      {
+       "id": "aef93110-864d-417b-b63a-eade8e85c2a5",
+       "name": "Player 2-4",
+       "roles": [
+        "ST"
+       ],
+       "short": "P2-4",
+       "energy": 96.1,
+       "number": 4,
+       "skills": {
+        "pace": 4,
+        "aerial": 7,
+        "control": 8,
+        "keeping": 1,
+        "passing": 7,
+        "reading": 6,
+        "stamina": 7,
+        "strength": 9,
+        "defending": 3,
+        "finishing": 7,
+        "setPieces": 3
+       },
+       "traits": {
+        "risk": 0.25,
+        "runs": 0.24,
+        "dribble": 0.21,
+        "comesShort": 0.84,
+        "discipline": 0.96,
+        "engagement": 0.49
+       },
+       "portrait": "p0190",
+       "archetype": "pivot",
+       "temperament": "cold"
+      },
+      {
+       "id": "c26301aa-3f7d-43fe-b6a2-39ed3cc50e9f",
+       "name": "Player 2-5",
+       "roles": [
+        "ST"
+       ],
+       "short": "P2-5",
+       "energy": 100,
+       "number": 2,
+       "skills": {
+        "pace": 6,
+        "aerial": 6,
+        "control": 4,
+        "keeping": 1,
+        "passing": 4,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 6,
+        "defending": 3,
+        "finishing": 9,
+        "setPieces": 7
+       },
+       "traits": {
+        "risk": 0.59,
+        "runs": 0.69,
+        "dribble": 0.35,
+        "comesShort": 0.15,
+        "discipline": 0.9,
+        "engagement": 0.46
+       },
+       "portrait": "p0169",
+       "archetype": "predator",
+       "temperament": "heart"
+      },
+      {
+       "id": "7befc464-9d59-42fd-b43a-ebb4903056f6",
+       "name": "Player 2-6",
+       "roles": [
+        "FB",
+        "CB"
+       ],
+       "short": "P2-6",
+       "energy": 100,
+       "number": 5,
+       "skills": {
+        "pace": 6,
+        "aerial": 6,
+        "control": 6,
+        "keeping": 1,
+        "passing": 7,
+        "reading": 8,
+        "stamina": 7,
+        "strength": 8,
+        "defending": 8,
+        "finishing": 5,
+        "setPieces": 3
+       },
+       "traits": {
+        "risk": 0.13,
+        "runs": 0.37,
+        "dribble": 0.32,
+        "comesShort": 0.29,
+        "discipline": 0.98,
+        "engagement": 0.36
+       },
+       "portrait": "p0073",
+       "archetype": "anchor",
+       "temperament": "cold"
+      },
+      {
+       "id": "59dc2163-d717-4d13-8a2f-412080f71059",
+       "name": "Player 2-7",
+       "roles": [
+        "CM",
+        "FB"
+       ],
+       "short": "P2-7",
+       "energy": 100,
+       "number": 7,
+       "skills": {
+        "pace": 8,
+        "aerial": 5,
+        "control": 4,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 7,
+        "stamina": 7,
+        "strength": 5,
+        "defending": 5,
+        "finishing": 8,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.28,
+        "runs": 0.57,
+        "dribble": 0.25,
+        "comesShort": 0.59,
+        "discipline": 0.98,
+        "engagement": 0.57
+       },
+       "portrait": "p0154",
+       "archetype": "motor",
+       "temperament": "cold"
+      },
+      {
+       "id": "54130d83-a213-46dd-914b-819f5c705860",
+       "name": "Player 2-8",
+       "roles": [
+        "ST",
+        "W"
+       ],
+       "short": "P2-8",
+       "energy": 100,
+       "number": 9,
+       "skills": {
+        "pace": 8,
+        "aerial": 6,
+        "control": 4,
+        "keeping": 1,
+        "passing": 4,
+        "reading": 6,
+        "stamina": 6,
+        "strength": 5,
+        "defending": 2,
+        "finishing": 8,
+        "setPieces": 7
+       },
+       "traits": {
+        "risk": 0.5,
+        "runs": 0.8,
+        "dribble": 0.27,
+        "comesShort": 0.09,
+        "discipline": 0.97,
+        "engagement": 0.42
+       },
+       "portrait": "p0018",
+       "archetype": "predator",
+       "temperament": "cold"
+      },
+      {
+       "id": "2d21d033-43ff-4560-9431-97cf4246c0f5",
+       "name": "Player 2-9",
+       "roles": [
+        "GK"
+       ],
+       "short": "P2-9",
+       "energy": 100,
+       "number": 12,
+       "skills": {
+        "pace": 8,
+        "aerial": 5,
+        "control": 5,
+        "keeping": 7,
+        "passing": 8,
+        "reading": 7,
+        "stamina": 5,
+        "strength": 6,
+        "defending": 3,
+        "finishing": 2,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.55,
+        "runs": 0.39,
+        "dribble": 0.02,
+        "comesShort": 0.31,
+        "discipline": 0.94,
+        "engagement": 0.49,
+        "keeperSweep": 0.94
+       },
+       "portrait": "p0021",
+       "archetype": "libero",
+       "temperament": "cold"
+      },
+      {
+       "id": "4d1e49c5-d7d7-4225-8f85-a7f14ed9fcbd",
+       "name": "Player 2-10",
+       "roles": [
+        "CM"
+       ],
+       "short": "P2-10",
+       "energy": 100,
+       "number": 21,
+       "skills": {
+        "pace": 6,
+        "aerial": 4,
+        "control": 4,
+        "keeping": 1,
+        "passing": 7,
+        "reading": 8,
+        "stamina": 10,
+        "strength": 6,
+        "defending": 7,
+        "finishing": 4,
+        "setPieces": 3
+       },
+       "traits": {
+        "risk": 0.36,
+        "runs": 0.56,
+        "dribble": 0.26,
+        "comesShort": 0.55,
+        "discipline": 0.92,
+        "engagement": 0.55
+       },
+       "portrait": "p0074",
+       "archetype": "motor",
+       "temperament": "cold"
+      },
+      {
+       "id": "8d32f248-718f-4477-80e0-fa8a4de4e87f",
+       "name": "Player 2-11",
+       "roles": [
+        "DM",
+        "CB"
+       ],
+       "short": "P2-11",
+       "energy": 100,
+       "number": 77,
+       "skills": {
+        "pace": 5,
+        "aerial": 7,
+        "control": 4,
+        "keeping": 1,
+        "passing": 5,
+        "reading": 8,
+        "stamina": 7,
+        "strength": 8,
+        "defending": 10,
+        "finishing": 3,
+        "setPieces": 2
+       },
+       "traits": {
+        "risk": 0.06,
+        "runs": 0.41,
+        "dribble": 0.34,
+        "comesShort": 0.29,
+        "discipline": 0.98,
+        "engagement": 0.36
+       },
+       "portrait": "p0129",
+       "archetype": "anchor",
+       "temperament": "cold"
+      }
+     ],
+     "approach": {
+      "line": "standard",
+      "press": "balanced",
+      "width": "narrow",
+      "commit": 3,
+      "striker": "link",
+      "transition": "secure",
+      "progression": "patient"
+     },
+     "formation": "1-2-1",
+     "substitutions": [
+      {
+       "id": "ai:0fcaa29d-4ff0-404f-8bfd-f862c9a8a782:1",
+       "in": "c26301aa-3f7d-43fe-b6a2-39ed3cc50e9f",
+       "out": "b6b54af3-6e0a-43d5-8604-794ad6f3804d",
+       "trigger": {
+        "kind": "tired",
+        "player": "b6b54af3-6e0a-43d5-8604-794ad6f3804d",
+        "threshold": 95
+       },
+       "notBefore": 450
+      },
+      {
+       "id": "ai:0fcaa29d-4ff0-404f-8bfd-f862c9a8a782:2",
+       "in": "7befc464-9d59-42fd-b43a-ebb4903056f6",
+       "out": "90875c71-35e2-4b26-8a77-1305104d1327",
+       "trigger": {
+        "kind": "tired",
+        "player": "90875c71-35e2-4b26-8a77-1305104d1327",
+        "threshold": 95
+       },
+       "notBefore": 450
+      },
+      {
+       "id": "ai:0fcaa29d-4ff0-404f-8bfd-f862c9a8a782:3",
+       "in": "59dc2163-d717-4d13-8a2f-412080f71059",
+       "out": "aef93110-864d-417b-b63a-eade8e85c2a5",
+       "trigger": {
+        "kind": "score",
+        "state": "losing"
+       },
+       "notBefore": 720
+      }
+     ]
+    }
+   ],
+   "fitness": {
+    "v": 1
+   },
+   "kickoff": 1,
+   "bookings": {
+    "v": 1
+   },
+   "duration": 900,
+   "injuries": {
+    "on": true,
+    "age": [
+     {
+      "32811d9b-e63d-4b7e-b509-233d374f02ee": 27,
+      "729e0648-f16b-436f-a237-3c014a7b6e92": 21,
+      "75e9793b-5dac-43f6-91dc-a3d9b36b13fa": 22,
+      "7ec9c07a-7cbf-4fb4-9e97-5d586b1c7302": 33,
+      "9efd25dd-41e9-48e4-a78e-f7007fde745f": 21,
+      "ae987f71-cb26-4f04-95f5-1785a7b9c6fb": 33,
+      "bdacf33d-6b1e-4f78-b7dd-9944f0c02bf4": 26,
+      "d4c89882-bcaf-41ab-9938-809bae85b5ae": 27,
+      "dbbd6115-6c2c-48e2-ab28-5da296b63cf0": 29
+     },
+     {
+      "2d21d033-43ff-4560-9431-97cf4246c0f5": 30,
+      "4d1e49c5-d7d7-4225-8f85-a7f14ed9fcbd": 27,
+      "54130d83-a213-46dd-914b-819f5c705860": 19,
+      "59dc2163-d717-4d13-8a2f-412080f71059": 18,
+      "7befc464-9d59-42fd-b43a-ebb4903056f6": 26,
+      "8d32f248-718f-4477-80e0-fa8a4de4e87f": 29,
+      "90875c71-35e2-4b26-8a77-1305104d1327": 33,
+      "aef93110-864d-417b-b63a-eade8e85c2a5": 26,
+      "b6b54af3-6e0a-43d5-8604-794ad6f3804d": 30,
+      "c26301aa-3f7d-43fe-b6a2-39ed3cc50e9f": 21,
+      "d7390d0a-b9a3-4b6a-9863-c845de550d55": 34,
+      "df7e29b6-c663-4b70-beee-dd3d0a13a3ed": 19
+     }
+    ],
+    "salt": 3730199177,
+    "scale": 0.47,
+    "strength": 0.15
+   }
+  }
+ },
+ {
+  "fitness": true,
+  "input": {
+   "v": 1,
+   "seed": 3165209842,
+   "match": "1ea93cfe-f049-4012-96eb-262a5461f727",
+   "sides": [
+    {
+     "club": {
+      "id": "071246f7-9d21-4546-9ecb-0bfd9d495e1a",
+      "code": "CL1",
+      "name": "Club 1",
+      "color": "#336699"
+     },
+     "bench": [
+      "429b7dff-2d4d-4f78-b08b-d5d558d11866",
+      "3ed74369-24b2-4746-bcac-27671cea9c10",
+      "e3bbeb73-5613-a9aa-bb24-431bd9811831",
+      "9b131341-6e3f-6a73-f001-6850a88dc174",
+      "2f2578e5-d23d-41ac-a39e-07acb24ef505",
+      "cbbed04f-c3e9-4d87-a842-4d593717a91d",
+      "cc7f4667-47cd-c6c0-ff12-eaeba450ff06",
+      "c6543711-ddcc-2692-9d28-414bbc252db1",
+      "23845337-3b45-4bb5-8c24-4a24a08fec13"
+     ],
+     "plans": [],
+     "style": "balanced",
+     "lineup": [
+      "79db37ff-4afd-4125-b6c3-d07fc72bdc78",
+      "a0979823-c474-4878-9e5e-7ebac62bc97f",
+      "7f187bbe-6539-4862-94da-df5bab13bf37",
+      "55fb4814-8a8a-46a4-ae4c-2dbae1fba14d",
+      "93172400-353a-4ecc-850a-4989888090c1"
+     ],
+     "captain": "93172400-353a-4ecc-850a-4989888090c1",
+     "players": [
+      {
+       "id": "79db37ff-4afd-4125-b6c3-d07fc72bdc78",
+       "name": "Player 1-0",
+       "roles": [
+        "GK"
+       ],
+       "short": "P1-0",
+       "energy": 96.1,
+       "number": 1,
+       "skills": {
+        "pace": 7,
+        "aerial": 5,
+        "control": 6,
+        "keeping": 8,
+        "passing": 7,
+        "reading": 6,
+        "stamina": 9,
+        "strength": 5,
+        "defending": 3,
+        "finishing": 1,
+        "setPieces": 5
+       },
+       "traits": {
+        "risk": 0.61,
+        "runs": 0.3,
+        "dribble": 0.09,
+        "comesShort": 0.33,
+        "discipline": 0.91,
+        "engagement": 0.46,
+        "keeperSweep": 0.96
+       },
+       "portrait": "p0109",
+       "archetype": "libero",
+       "temperament": "cold"
+      },
+      {
+       "id": "a0979823-c474-4878-9e5e-7ebac62bc97f",
+       "name": "Player 1-1",
+       "roles": [
+        "CB"
+       ],
+       "short": "P1-1",
+       "energy": 96.1,
+       "number": 3,
+       "skills": {
+        "pace": 3,
+        "aerial": 6,
+        "control": 7,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 7,
+        "stamina": 8,
+        "strength": 5,
+        "defending": 5,
+        "finishing": 3,
+        "setPieces": 7
+       },
+       "traits": {
+        "risk": 0.81,
+        "runs": 0.31,
+        "dribble": 0.3,
+        "comesShort": 0.64,
+        "discipline": 0.58,
+        "engagement": 0.46,
+        "frustration": 1
+       },
+       "portrait": "p0033",
+       "archetype": "architect",
+       "temperament": "fuse"
+      },
+      {
+       "id": "7f187bbe-6539-4862-94da-df5bab13bf37",
+       "name": "Player 1-2",
+       "roles": [
+        "CM",
+        "DM"
+       ],
+       "short": "P1-2",
+       "energy": 96.1,
+       "number": 11,
+       "skills": {
+        "pace": 4,
+        "aerial": 6,
+        "control": 5,
+        "keeping": 1,
+        "passing": 9,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 3,
+        "defending": 5,
+        "finishing": 4,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.8,
+        "runs": 0.35,
+        "dribble": 0.29,
+        "comesShort": 0.75,
+        "discipline": 0.89,
+        "engagement": 0.46
+       },
+       "portrait": "p0116",
+       "archetype": "architect",
+       "temperament": "cold"
+      },
+      {
+       "id": "55fb4814-8a8a-46a4-ae4c-2dbae1fba14d",
+       "name": "Player 1-3",
+       "roles": [
+        "W",
+        "AM"
+       ],
+       "short": "P1-3",
+       "energy": 96.1,
+       "number": 98,
+       "skills": {
+        "pace": 6,
+        "aerial": 9,
+        "control": 5,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 6,
+        "stamina": 10,
+        "strength": 5,
+        "defending": 6,
+        "finishing": 5,
+        "setPieces": 3
+       },
+       "traits": {
+        "risk": 0.5,
+        "runs": 0.65,
+        "dribble": 0.37,
+        "comesShort": 0.56,
+        "discipline": 0.75,
+        "engagement": 0.69
+       },
+       "portrait": "p0144",
+       "archetype": "motor",
+       "temperament": "diva"
+      },
+      {
+       "id": "93172400-353a-4ecc-850a-4989888090c1",
+       "name": "Player 1-4",
+       "roles": [
+        "ST",
+        "W",
+        "AM"
+       ],
+       "short": "P1-4",
+       "energy": 96.1,
+       "number": 8,
+       "skills": {
+        "pace": 8,
+        "aerial": 6,
+        "control": 3,
+        "keeping": 1,
+        "passing": 3,
+        "reading": 8,
+        "stamina": 6,
+        "strength": 8,
+        "defending": 4,
+        "finishing": 10,
+        "setPieces": 8
+       },
+       "traits": {
+        "risk": 0.66,
+        "runs": 0.9,
+        "dribble": 0.31,
+        "audacity": 0.6,
+        "comesShort": 0.05,
+        "discipline": 0.92,
+        "engagement": 0.52
+       },
+       "portrait": "p0211",
+       "archetype": "predator",
+       "temperament": "cold"
+      },
+      {
+       "id": "429b7dff-2d4d-4f78-b08b-d5d558d11866",
+       "name": "Player 1-5",
+       "roles": [
+        "CM",
+        "DM"
+       ],
+       "short": "P1-5",
+       "energy": 96.1,
+       "number": 2,
+       "skills": {
+        "pace": 4,
+        "aerial": 5,
+        "control": 8,
+        "keeping": 1,
+        "passing": 10,
+        "reading": 7,
+        "stamina": 9,
+        "strength": 4,
+        "defending": 3,
+        "finishing": 3,
+        "setPieces": 5
+       },
+       "traits": {
+        "risk": 0.81,
+        "runs": 0.38,
+        "dribble": 0.25,
+        "comesShort": 0.75,
+        "discipline": 0.97,
+        "engagement": 0.45
+       },
+       "portrait": "p0180",
+       "archetype": "architect",
+       "temperament": "cold"
+      },
+      {
+       "id": "3ed74369-24b2-4746-bcac-27671cea9c10",
+       "name": "Player 1-6",
+       "roles": [
+        "FB",
+        "CB"
+       ],
+       "short": "P1-6",
+       "energy": 100,
+       "number": 4,
+       "skills": {
+        "pace": 9,
+        "aerial": 7,
+        "control": 7,
+        "keeping": 1,
+        "passing": 4,
+        "reading": 4,
+        "stamina": 6,
+        "strength": 5,
+        "defending": 3,
+        "finishing": 5,
+        "setPieces": 9
+       },
+       "traits": {
+        "risk": 0.47,
+        "runs": 0.98,
+        "dribble": 0.35,
+        "comesShort": 0.1,
+        "discipline": 0.76,
+        "engagement": 0.49
+       },
+       "portrait": "p0117",
+       "archetype": "runner",
+       "temperament": "diva"
+      },
+      {
+       "id": "e3bbeb73-5613-a9aa-bb24-431bd9811831",
+       "name": "Player 1-7",
+       "roles": [
+        "DM",
+        "CM"
+       ],
+       "short": "P1-7",
+       "energy": 100,
+       "number": 5,
+       "skills": {
+        "pace": 4,
+        "aerial": 8,
+        "control": 4,
+        "keeping": 1,
+        "passing": 5,
+        "reading": 6,
+        "stamina": 6,
+        "strength": 8,
+        "defending": 8,
+        "finishing": 3,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.2,
+        "runs": 0.3,
+        "dribble": 0.39,
+        "comesShort": 0.33,
+        "discipline": 0.93,
+        "engagement": 0.4
+       },
+       "portrait": "p5000",
+       "archetype": "anchor",
+       "temperament": "diva"
+      },
+      {
+       "id": "9b131341-6e3f-6a73-f001-6850a88dc174",
+       "name": "Player 1-8",
+       "roles": [
+        "W",
+        "AM"
+       ],
+       "short": "P1-8",
+       "energy": 100,
+       "number": 6,
+       "skills": {
+        "pace": 6,
+        "aerial": 9,
+        "control": 5,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 6,
+        "stamina": 10,
+        "strength": 5,
+        "defending": 6,
+        "finishing": 5,
+        "setPieces": 3
+       },
+       "traits": {
+        "risk": 0.5,
+        "runs": 0.65,
+        "dribble": 0.37,
+        "comesShort": 0.56,
+        "discipline": 0.75,
+        "engagement": 0.69
+       },
+       "portrait": "p5001",
+       "archetype": "motor",
+       "temperament": "diva"
+      },
+      {
+       "id": "2f2578e5-d23d-41ac-a39e-07acb24ef505",
+       "name": "Player 1-9",
+       "roles": [
+        "DM",
+        "CM"
+       ],
+       "short": "P1-9",
+       "energy": 100,
+       "number": 7,
+       "skills": {
+        "pace": 4,
+        "aerial": 8,
+        "control": 4,
+        "keeping": 1,
+        "passing": 5,
+        "reading": 6,
+        "stamina": 6,
+        "strength": 8,
+        "defending": 8,
+        "finishing": 3,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.2,
+        "runs": 0.3,
+        "dribble": 0.39,
+        "comesShort": 0.33,
+        "discipline": 0.93,
+        "engagement": 0.4
+       },
+       "portrait": "p0115",
+       "archetype": "anchor",
+       "temperament": "diva"
+      },
+      {
+       "id": "cbbed04f-c3e9-4d87-a842-4d593717a91d",
+       "name": "Player 1-10",
+       "roles": [
+        "AM",
+        "W"
+       ],
+       "short": "P1-10",
+       "energy": 100,
+       "number": 9,
+       "skills": {
+        "pace": 8,
+        "aerial": 5,
+        "control": 10,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 3,
+        "stamina": 7,
+        "strength": 3,
+        "defending": 4,
+        "finishing": 5,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.85,
+        "runs": 0.4,
+        "dribble": 0.95,
+        "comesShort": 0.34,
+        "discipline": 0.83,
+        "engagement": 0.51
+       },
+       "portrait": "p0055",
+       "archetype": "artist",
+       "temperament": "ambitious"
+      },
+      {
+       "id": "cc7f4667-47cd-c6c0-ff12-eaeba450ff06",
+       "name": "Player 1-11",
+       "roles": [
+        "CM",
+        "DM"
+       ],
+       "short": "P1-11",
+       "energy": 100,
+       "number": 10,
+       "skills": {
+        "pace": 4,
+        "aerial": 6,
+        "control": 5,
+        "keeping": 1,
+        "passing": 9,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 3,
+        "defending": 5,
+        "finishing": 4,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.8,
+        "runs": 0.35,
+        "dribble": 0.29,
+        "comesShort": 0.75,
+        "discipline": 0.89,
+        "engagement": 0.46
+       },
+       "portrait": "p5002",
+       "archetype": "architect",
+       "temperament": "cold"
+      },
+      {
+       "id": "c6543711-ddcc-2692-9d28-414bbc252db1",
+       "name": "Player 1-12",
+       "roles": [
+        "DM",
+        "CM"
+       ],
+       "short": "P1-12",
+       "energy": 100,
+       "number": 14,
+       "skills": {
+        "pace": 4,
+        "aerial": 8,
+        "control": 4,
+        "keeping": 1,
+        "passing": 5,
+        "reading": 6,
+        "stamina": 6,
+        "strength": 8,
+        "defending": 8,
+        "finishing": 3,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.2,
+        "runs": 0.3,
+        "dribble": 0.39,
+        "comesShort": 0.33,
+        "discipline": 0.93,
+        "engagement": 0.4
+       },
+       "portrait": "p5003",
+       "archetype": "anchor",
+       "temperament": "diva"
+      },
+      {
+       "id": "23845337-3b45-4bb5-8c24-4a24a08fec13",
+       "name": "Player 1-13",
+       "roles": [
+        "ST",
+        "W"
+       ],
+       "short": "P1-13",
+       "energy": 100,
+       "number": 23,
+       "skills": {
+        "pace": 9,
+        "aerial": 5,
+        "control": 6,
+        "keeping": 1,
+        "passing": 5,
+        "reading": 6,
+        "stamina": 7,
+        "strength": 3,
+        "defending": 3,
+        "finishing": 6,
+        "setPieces": 8
+       },
+       "traits": {
+        "risk": 0.34,
+        "runs": 0.92,
+        "dribble": 0.27,
+        "comesShort": 0.04,
+        "discipline": 0.95,
+        "engagement": 0.51
+       },
+       "portrait": "p0191",
+       "archetype": "runner",
+       "temperament": "cold"
+      }
+     ],
+     "approach": {
+      "line": "standard",
+      "press": "balanced",
+      "width": "standard",
+      "commit": 3,
+      "onLoss": "balanced",
+      "striker": "mixed",
+      "transition": "balanced",
+      "progression": "mixed"
+     },
+     "formation": "1-2-1",
+     "substitutions": []
+    },
+    {
+     "club": {
+      "id": "0a18f462-c57c-42a7-b7fa-daaad4cc9147",
+      "code": "CL2",
+      "name": "Club 2",
+      "color": "#3D7BFF"
+     },
+     "bench": [
+      "48327701-4746-4572-9d90-b383b9688386",
+      "b0f3ecf9-204c-4f81-ad7f-c6f703b85f97",
+      "ee370cc7-51fa-4f26-b7b5-4c3e8cd47221",
+      "80b8e7d4-4628-4431-bf3a-fe18a95dcdfc",
+      "d5c391d2-9b47-48dd-bfb5-0b2396c7e9fa",
+      "52524bab-ef34-49a3-a046-8db7a45be077",
+      "0ebfdeb7-9527-4531-b932-7b3dab552050",
+      "29908e04-9153-4aa8-99a0-1e91fb125bf5"
+     ],
+     "plans": [],
+     "style": "direct",
+     "lineup": [
+      "226c356a-f857-4322-b108-cac0ba152687",
+      "7cf163db-fce8-4a48-9411-81d2b3a63a80",
+      "d01b6f0f-1dd1-4d48-a84f-2d0dee13f66c",
+      "c598d9c5-aee2-47ea-b17f-27060107360a",
+      "c1504149-c9a0-4d17-8a11-b0d5910ccc56"
+     ],
+     "captain": "c1504149-c9a0-4d17-8a11-b0d5910ccc56",
+     "players": [
+      {
+       "id": "226c356a-f857-4322-b108-cac0ba152687",
+       "name": "Player 2-0",
+       "roles": [
+        "GK"
+       ],
+       "short": "P2-0",
+       "energy": 96.1,
+       "number": 1,
+       "skills": {
+        "pace": 6,
+        "aerial": 6,
+        "control": 6,
+        "keeping": 8,
+        "passing": 7,
+        "reading": 9,
+        "stamina": 6,
+        "strength": 5,
+        "defending": 3,
+        "finishing": 2,
+        "setPieces": 3
+       },
+       "traits": {
+        "risk": 0.35,
+        "runs": 0.35,
+        "dribble": 0.05,
+        "comesShort": 0.35,
+        "discipline": 0.85,
+        "engagement": 0.55,
+        "keeperSweep": 0.6
+       },
+       "portrait": "p0217",
+       "archetype": "libero",
+       "temperament": "cold"
+      },
+      {
+       "id": "7cf163db-fce8-4a48-9411-81d2b3a63a80",
+       "name": "Player 2-1",
+       "roles": [
+        "CB",
+        "FB"
+       ],
+       "short": "P2-1",
+       "energy": 96.1,
+       "number": 95,
+       "skills": {
+        "pace": 5,
+        "aerial": 6,
+        "control": 7,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 8,
+        "stamina": 7,
+        "strength": 7,
+        "defending": 8,
+        "finishing": 3,
+        "setPieces": 5
+       },
+       "traits": {
+        "risk": 0.55,
+        "runs": 0.4,
+        "dribble": 0.35,
+        "comesShort": 0.5,
+        "discipline": 0.9,
+        "engagement": 0.55
+       },
+       "portrait": "p0225",
+       "archetype": "architect",
+       "temperament": "cold"
+      },
+      {
+       "id": "d01b6f0f-1dd1-4d48-a84f-2d0dee13f66c",
+       "name": "Player 2-2",
+       "roles": [
+        "FB",
+        "W"
+       ],
+       "short": "P2-2",
+       "energy": 96.1,
+       "number": 17,
+       "skills": {
+        "pace": 7,
+        "aerial": 5,
+        "control": 8,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 6,
+        "defending": 5,
+        "finishing": 5,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.6,
+        "runs": 0.85,
+        "dribble": 0.8,
+        "comesShort": 0.2,
+        "discipline": 0.75,
+        "engagement": 0.55
+       },
+       "portrait": "p0218",
+       "archetype": "artist",
+       "temperament": "ambitious"
+      },
+      {
+       "id": "c598d9c5-aee2-47ea-b17f-27060107360a",
+       "name": "Player 2-3",
+       "roles": [
+        "ST",
+        "W"
+       ],
+       "short": "P2-3",
+       "energy": 96.1,
+       "number": 9,
+       "skills": {
+        "pace": 7,
+        "aerial": 8,
+        "control": 8,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 7,
+        "stamina": 8,
+        "strength": 8,
+        "defending": 4,
+        "finishing": 7,
+        "setPieces": 5
+       },
+       "traits": {
+        "risk": 0.55,
+        "runs": 0.85,
+        "dribble": 0.6,
+        "comesShort": 0.4,
+        "discipline": 0.8,
+        "engagement": 0.6
+       },
+       "portrait": "p0219",
+       "archetype": "runner",
+       "temperament": "ambitious"
+      },
+      {
+       "id": "c1504149-c9a0-4d17-8a11-b0d5910ccc56",
+       "name": "Player 2-4",
+       "roles": [
+        "ST"
+       ],
+       "short": "P2-4",
+       "energy": 96.1,
+       "number": 10,
+       "skills": {
+        "pace": 6,
+        "aerial": 7,
+        "control": 7,
+        "keeping": 1,
+        "passing": 6,
+        "reading": 8,
+        "stamina": 8,
+        "strength": 7,
+        "defending": 4,
+        "finishing": 9,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.6,
+        "runs": 0.75,
+        "dribble": 0.45,
+        "comesShort": 0.35,
+        "discipline": 0.75,
+        "engagement": 0.7
+       },
+       "portrait": "p0220",
+       "archetype": "predator",
+       "temperament": "ambitious"
+      },
+      {
+       "id": "48327701-4746-4572-9d90-b383b9688386",
+       "name": "Player 2-5",
+       "roles": [
+        "AM",
+        "W"
+       ],
+       "short": "P2-5",
+       "energy": 100,
+       "number": 11,
+       "skills": {
+        "pace": 8,
+        "aerial": 5,
+        "control": 8,
+        "keeping": 1,
+        "passing": 4,
+        "reading": 4,
+        "stamina": 6,
+        "strength": 4,
+        "defending": 2,
+        "finishing": 4,
+        "setPieces": 8
+       },
+       "traits": {
+        "risk": 0.8,
+        "runs": 0.31,
+        "dribble": 0.92,
+        "comesShort": 0.24,
+        "discipline": 0.51,
+        "engagement": 0.47,
+        "frustration": 1
+       },
+       "portrait": "p0001",
+       "archetype": "artist",
+       "temperament": "fuse"
+      },
+      {
+       "id": "b0f3ecf9-204c-4f81-ad7f-c6f703b85f97",
+       "name": "Player 2-6",
+       "roles": [
+        "DM",
+        "CM"
+       ],
+       "short": "P2-6",
+       "energy": 100,
+       "number": 20,
+       "skills": {
+        "pace": 4,
+        "aerial": 5,
+        "control": 8,
+        "keeping": 1,
+        "passing": 9,
+        "reading": 9,
+        "stamina": 7,
+        "strength": 5,
+        "defending": 6,
+        "finishing": 7,
+        "setPieces": 9
+       },
+       "traits": {
+        "risk": 0.75,
+        "runs": 0.3,
+        "dribble": 0.3,
+        "audacity": 0.5,
+        "comesShort": 0.75,
+        "discipline": 0.85,
+        "engagement": 0.5
+       },
+       "portrait": "p0221",
+       "archetype": "architect",
+       "temperament": "cold"
+      },
+      {
+       "id": "ee370cc7-51fa-4f26-b7b5-4c3e8cd47221",
+       "name": "Player 2-7",
+       "roles": [
+        "CM",
+        "AM"
+       ],
+       "short": "P2-7",
+       "energy": 100,
+       "number": 22,
+       "skills": {
+        "pace": 5,
+        "aerial": 5,
+        "control": 8,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 8,
+        "stamina": 7,
+        "strength": 5,
+        "defending": 5,
+        "finishing": 7,
+        "setPieces": 7
+       },
+       "traits": {
+        "risk": 0.6,
+        "runs": 0.55,
+        "dribble": 0.45,
+        "comesShort": 0.65,
+        "discipline": 0.9,
+        "engagement": 0.55
+       },
+       "portrait": "p0222",
+       "archetype": "architect",
+       "temperament": "heart"
+      },
+      {
+       "id": "80b8e7d4-4628-4431-bf3a-fe18a95dcdfc",
+       "name": "Player 2-8",
+       "roles": [
+        "CM",
+        "DM",
+        "AM"
+       ],
+       "short": "P2-8",
+       "energy": 100,
+       "number": 23,
+       "skills": {
+        "pace": 6,
+        "aerial": 5,
+        "control": 8,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 8,
+        "stamina": 9,
+        "strength": 5,
+        "defending": 7,
+        "finishing": 6,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.55,
+        "runs": 0.65,
+        "dribble": 0.45,
+        "comesShort": 0.6,
+        "discipline": 0.6,
+        "engagement": 0.8,
+        "frustration": 1
+       },
+       "portrait": "p0223",
+       "archetype": "motor",
+       "temperament": "fuse"
+      },
+      {
+       "id": "d5c391d2-9b47-48dd-bfb5-0b2396c7e9fa",
+       "name": "Player 2-9",
+       "roles": [
+        "CB",
+        "CM"
+       ],
+       "short": "P2-9",
+       "energy": 100,
+       "number": 25,
+       "skills": {
+        "pace": 4,
+        "aerial": 5,
+        "control": 7,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 8,
+        "stamina": 7,
+        "strength": 3,
+        "defending": 4,
+        "finishing": 4,
+        "setPieces": 6
+       },
+       "traits": {
+        "risk": 0.76,
+        "runs": 0.36,
+        "dribble": 0.28,
+        "comesShort": 0.71,
+        "discipline": 0.89,
+        "engagement": 0.47
+       },
+       "portrait": "p0082",
+       "archetype": "architect",
+       "temperament": "cold"
+      },
+      {
+       "id": "52524bab-ef34-49a3-a046-8db7a45be077",
+       "name": "Player 2-10",
+       "roles": [
+        "FB",
+        "W"
+       ],
+       "short": "P2-10",
+       "energy": 100,
+       "number": 32,
+       "skills": {
+        "pace": 6,
+        "aerial": 5,
+        "control": 7,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 5,
+        "defending": 5,
+        "finishing": 6,
+        "setPieces": 9
+       },
+       "traits": {
+        "risk": 0.6,
+        "runs": 0.8,
+        "dribble": 0.35,
+        "comesShort": 0.25,
+        "discipline": 0.8,
+        "engagement": 0.55
+       },
+       "portrait": "p0224",
+       "archetype": "runner",
+       "temperament": "heart"
+      },
+      {
+       "id": "0ebfdeb7-9527-4531-b932-7b3dab552050",
+       "name": "Player 2-11",
+       "roles": [
+        "GK"
+       ],
+       "short": "P2-11",
+       "energy": 100,
+       "number": 49,
+       "skills": {
+        "pace": 4,
+        "aerial": 8,
+        "control": 5,
+        "keeping": 8,
+        "passing": 4,
+        "reading": 7,
+        "stamina": 6,
+        "strength": 6,
+        "defending": 2,
+        "finishing": 2,
+        "setPieces": 2
+       },
+       "traits": {
+        "risk": 0.16,
+        "runs": 0.36,
+        "dribble": 0.02,
+        "comesShort": 0.36,
+        "discipline": 0.85,
+        "engagement": 0.59,
+        "keeperSweep": 0.06
+       },
+       "portrait": "p0096",
+       "archetype": "wall",
+       "temperament": "heart"
+      },
+      {
+       "id": "29908e04-9153-4aa8-99a0-1e91fb125bf5",
+       "name": "Player 2-12",
+       "roles": [
+        "ST",
+        "AM"
+       ],
+       "short": "P2-12",
+       "energy": 100,
+       "number": 94,
+       "skills": {
+        "pace": 4,
+        "aerial": 8,
+        "control": 8,
+        "keeping": 1,
+        "passing": 8,
+        "reading": 6,
+        "stamina": 8,
+        "strength": 8,
+        "defending": 4,
+        "finishing": 8,
+        "setPieces": 4
+       },
+       "traits": {
+        "risk": 0.41,
+        "runs": 0.35,
+        "dribble": 0.3,
+        "comesShort": 0.85,
+        "discipline": 0.83,
+        "engagement": 0.48
+       },
+       "portrait": "p0068",
+       "archetype": "pivot",
+       "temperament": "ambitious"
+      }
+     ],
+     "approach": {
+      "line": "standard",
+      "press": "aggressive",
+      "width": "wide",
+      "commit": 4,
+      "striker": "run",
+      "transition": "balanced",
+      "progression": "direct"
+     },
+     "formation": "1-2-1",
+     "substitutions": [
+      {
+       "id": "ai:0a18f462-c57c-42a7-b7fa-daaad4cc9147:1",
+       "in": "48327701-4746-4572-9d90-b383b9688386",
+       "out": "7cf163db-fce8-4a48-9411-81d2b3a63a80",
+       "trigger": {
+        "kind": "tired",
+        "player": "7cf163db-fce8-4a48-9411-81d2b3a63a80",
+        "threshold": 95
+       },
+       "notBefore": 450
+      },
+      {
+       "id": "ai:0a18f462-c57c-42a7-b7fa-daaad4cc9147:2",
+       "in": "b0f3ecf9-204c-4f81-ad7f-c6f703b85f97",
+       "out": "d01b6f0f-1dd1-4d48-a84f-2d0dee13f66c",
+       "trigger": {
+        "kind": "tired",
+        "player": "d01b6f0f-1dd1-4d48-a84f-2d0dee13f66c",
+        "threshold": 95
+       },
+       "notBefore": 450
+      },
+      {
+       "id": "ai:0a18f462-c57c-42a7-b7fa-daaad4cc9147:3",
+       "in": "ee370cc7-51fa-4f26-b7b5-4c3e8cd47221",
+       "out": "c598d9c5-aee2-47ea-b17f-27060107360a",
+       "trigger": {
+        "kind": "score",
+        "state": "losing"
+       },
+       "notBefore": 720
+      }
+     ]
+    }
+   ],
+   "fitness": {
+    "v": 1
+   },
+   "kickoff": 0,
+   "bookings": {
+    "v": 1
+   },
+   "duration": 900,
+   "injuries": {
+    "on": true,
+    "age": [
+     {
+      "23845337-3b45-4bb5-8c24-4a24a08fec13": 19,
+      "2f2578e5-d23d-41ac-a39e-07acb24ef505": 32,
+      "3ed74369-24b2-4746-bcac-27671cea9c10": 19,
+      "429b7dff-2d4d-4f78-b08b-d5d558d11866": 32,
+      "55fb4814-8a8a-46a4-ae4c-2dbae1fba14d": 28,
+      "79db37ff-4afd-4125-b6c3-d07fc72bdc78": 27,
+      "7f187bbe-6539-4862-94da-df5bab13bf37": 24,
+      "93172400-353a-4ecc-850a-4989888090c1": 28,
+      "9b131341-6e3f-6a73-f001-6850a88dc174": 18,
+      "a0979823-c474-4878-9e5e-7ebac62bc97f": 34,
+      "c6543711-ddcc-2692-9d28-414bbc252db1": 25,
+      "cbbed04f-c3e9-4d87-a842-4d593717a91d": 21,
+      "cc7f4667-47cd-c6c0-ff12-eaeba450ff06": 33,
+      "e3bbeb73-5613-a9aa-bb24-431bd9811831": 24
+     },
+     {
+      "0ebfdeb7-9527-4531-b932-7b3dab552050": 26,
+      "226c356a-f857-4322-b108-cac0ba152687": 26,
+      "29908e04-9153-4aa8-99a0-1e91fb125bf5": 30,
+      "48327701-4746-4572-9d90-b383b9688386": 21,
+      "52524bab-ef34-49a3-a046-8db7a45be077": 21,
+      "7cf163db-fce8-4a48-9411-81d2b3a63a80": 33,
+      "80b8e7d4-4628-4431-bf3a-fe18a95dcdfc": 27,
+      "b0f3ecf9-204c-4f81-ad7f-c6f703b85f97": 31,
+      "c1504149-c9a0-4d17-8a11-b0d5910ccc56": 27,
+      "c598d9c5-aee2-47ea-b17f-27060107360a": 20,
+      "d01b6f0f-1dd1-4d48-a84f-2d0dee13f66c": 18,
+      "d5c391d2-9b47-48dd-bfb5-0b2396c7e9fa": 32,
+      "ee370cc7-51fa-4f26-b7b5-4c3e8cd47221": 23
+     }
+    ],
+    "salt": 2661092690,
+    "scale": 0.47,
+    "strength": 0.15
+   }
+  }
+ }
+]

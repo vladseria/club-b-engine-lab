@@ -4,7 +4,7 @@
 // --arms a,b,... and --n from-to (k) choose them.
 const CLUBS=['ADJ','FCD','FDD','INT','MAL','MCB','MEN','NEO','RAP','RCS','TRS','UMA'];
 // The pilots' variants (FINDINGS.md) are in the commits they ran on; these are the ones the present engine still knows.
-export const LAB={s1:{t1:{pace:1.55,error:.4,worth:.4}},s2:{t2:{fool:.97,tackle:.08}},s4:{t4:{top:1.3,acceleration:2,metres:12}},s5:{t5:{early:.45,range:9,top:1.7,acceleration:2.5}},s6:{t6:{fool:.3,tackle:.45,burst:1.1,carry:.97}},s9:{t9:{win:.35,down:2.2,hold:.2}},s7:{t7:{near:8.5}},s10:{t10:{skill:1.4,top:1.1,acceleration:1.2,strike:1.12,dare:1.4}},b100:{t11:{breath:1}},b50:{t11:{breath:.5}},b25:{t11:{breath:.25}},b0:{t11:{breath:0}},rdg:{t8:{gap:.7,lead:.25,slack:.15,far:.8,near:1}}};
+export const LAB={b100:{t11:{breath:1}},b50:{t11:{breath:.5}},b25:{t11:{breath:.25}},b0:{t11:{breath:0}},rdg:{t8:{gap:.7,lead:.25,slack:.15,far:.8,near:1}}};
 export function tasks(arms,from,to){
  const out=[];
  for(let k=from;k<=to;k++)for(const a of arms){
