@@ -14,7 +14,7 @@ if(!isMainThread){
  if(!process.env.SHARD_TOTAL)throw Error('The public lab only.');
  const argv=process.argv.slice(2),arg=(k,d)=>{const i=argv.indexOf(`--${k}`);return i>=0?argv[i+1]:d;};
  const T=await import('./tasks.mjs'),[a,b]=arg('n','0-0').split('-').map(Number),label=arg('label','run'),outDir=path.join(here,'results');mkdirSync(outDir,{recursive:true});
- const todo=shardTasks(arg('set')==='cost'?T.cost().filter(t=>!arg('arms')||arg('arms').split(',').includes(t.power)):arg('set')==='stress'?T.stress():arg('set')==='alone'?T.alone():T.strength(a,b,arg('arms')?.split(',')));
+ const todo=shardTasks(arg('set')==='cost'?T.cost().filter(t=>!arg('arms')||arg('arms').split(',').includes(t.power)).map(t=>argv.includes('--friendly')?{...t,friendly:true}:t):arg('set')==='stress'?T.stress():arg('set')==='alone'?T.alone():T.strength(a,b,arg('arms')?.split(',')));
  const bundles=await bundleRevs({entry:path.join(here,'row.ts'),revs:arg('revs')?parseRevs(arg('revs')):{eng:'working'},outDir});
  if(arg('set')==='cost'){
   // each match in a worker of its own, as the server computes one: a match changes how fast the next one in its process runs

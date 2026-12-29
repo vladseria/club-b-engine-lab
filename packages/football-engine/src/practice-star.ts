@@ -15,8 +15,8 @@ import type {PracticePlayer} from './practice.js';
  * named: his trait works from the moment he comes on). Absent or empty, none of this runs and the match is byte-identical.
  * No trait here draws a random number.
  */
-export type TraitId='t3'|'t7'|'t8'|'t10'|'t11';
-export const TRAITS:readonly TraitId[]=['t3','t7','t8','t10','t11'];
+export type TraitId='t1'|'t2'|'t3'|'t4'|'t7'|'t8'|'t9'|'t10'|'t11';
+export const TRAITS:readonly TraitId[]=['t1','t2','t3','t4','t7','t8','t9','t10','t11'];
 export interface StarInput {side:Side;player:string;trait:TraitId}
 /** What the result carries. `clients` (t8): the men he has had, and from which second. */
 export interface StarRecord {side:Side;player:string;trait:TraitId;clients?:{player:string;from:number}[]}
@@ -36,10 +36,26 @@ export function validateStars(value:unknown,fixture:Pick<Fixture,'teams'>):StarI
  });
 }
 
+// ---- t1: from far out ---------------------------------------------------------------------------------------------
+/** He shoots from up to `far` m, beyond where anyone looks at goal. From FROM m out (fully FADE m further) his strike is `pace` times as
+ * hard and strays `error` of what it would, and he reads a clear sight of goal there as worth at least `worth` (less what the keeper covers). */
+export const T1={far:26,pace:1.4,error:.5,worth:.3};
+export const T1_FROM=10,T1_FADE=2;
+export const t1At=(p:{star?:TraitId},distance:number):number=>p.star==='t1'&&distance<=T1.far+1?clamp((distance-T1_FROM)/T1_FADE,0,1):0;
+/** How much harder than his foot he strikes a shot from this far (1 for everybody else). */
+export const shotPower=(p:{star?:TraitId},distance:number):number=>{if(p.star!=='t1'&&p.star!=='t7')return 1;const a=t1At(p,distance),b=t7At(p,distance);return 1+a*(T1.pace-1)+b*(T7.pace-1);};
+// ---- t2: the first man --------------------------------------------------------------------------------------------
+/** Each time he gets the ball he is `ready` for one man: that man buys his fake `fool` of the time, and a tackle by him has `tackle` of its
+ * odds. After that man he is an ordinary good dribbler until he gets the ball again. */
+export const T2={fool:.92,tackle:.2};
 // ---- t3: a keeper -------------------------------------------------------------------------------------------------
 /** He reacts `react` s sooner, his hands reach `reach` m further, and he throws himself at a shot `dive` times as hard. The
  * shooter sees him for what he is (keeperReach is the shooter's read of him too), so he is shot at with better chances only. */
 export const T3={react:.07,reach:.3,dive:1.3};
+// ---- t4: his first metres -----------------------------------------------------------------------------------------
+/** Setting off from a jog or slower, for his first `metres` he is `top` as fast and gets there `acceleration` as quickly. */
+export const T4={metres:10,top:1.2,acceleration:1.6};
+export const T4_FADE=3,T4_SLOW=2.5;
 // ---- t7: near goal ------------------------------------------------------------------------------------------------
 /** Within `near` m of the goal (fading out over the next FADE m) his shot goes where he means it (`error` of his striking error), nearer the
  * post than anyone aims (`post`, m from it), `pace` times as hard, and a man on him spoils `hurry` of what he would. Team-mates know
@@ -47,6 +63,10 @@ export const T3={react:.07,reach:.3,dive:1.3};
 export const T7={near:9,error:.3,post:.35,pace:1.1,hurry:.35,worth:1.25};
 export const T7_FADE=3;
 export const t7At=(p:{star?:TraitId},distance:number):number=>p.star==='t7'?clamp((T7.near+T7_FADE-distance)/T7_FADE,0,1):0;
+// ---- t9: his tackle ------------------------------------------------------------------------------------------------
+/** When he goes in and reaches the ball he wins it `win` more often, the ball stays by him (`hold` of the pace it would run off with) and the
+ * man is on the floor for `down` s. Whether it was a foul is the referee's, as for anyone. */
+export const T9={win:.2,hold:.35,down:1.5};
 // ---- t10: his side is losing --------------------------------------------------------------------------------------
 /** While his side is behind he is in a state (practice-states.ts `t10`): every skill x `skill`, his legs, his strike, what he dares, and
  * he doesn't tire. It ends when they are level. */
@@ -71,7 +91,7 @@ export const T11={breath:.65};
 export function breathe(was:number,now:number):number{return now<was?was+(now-was)*T11.breath:Math.min(1,was+(now-was)/Math.max(.05,T11.breath));}
 /** (measurement only, never in a match the app plays) other values for one match; returns what puts them back. */
 export function setTraitLab(o:Partial<Record<TraitId,Record<string,number>>>):()=>void{
- const all:Record<string,Record<string,number>>={t3:T3,t7:T7,t8:T8,t10:T10,t11:T11},was=Object.entries(all).map(([k,v])=>[k,{...v}] as const);
+ const all:Record<string,Record<string,number>>={t1:T1,t2:T2,t3:T3,t4:T4,t9:T9,t7:T7,t8:T8,t10:T10,t11:T11},was=Object.entries(all).map(([k,v])=>[k,{...v}] as const);
  for(const [k,v] of Object.entries(o)){for(const f of Object.keys(v))if(!(f in all[k]))throw Error(`${k}.${f}`);Object.assign(all[k],v);}
  return ()=>{for(const [k,v] of was)Object.assign(all[k],v);};
 }
@@ -136,6 +156,10 @@ export class Stars {
   }
   return out;
  }
+ /** (t4) how far each has run since he was last at a jog. */
+ private readonly run=new Map<string,number>();
+ /** (t4) what is left of his burst, 0 to 1, after a tick at `speed` lasting `step` s. */
+ burst(id:string,speed:number,step:number):number{const d=speed<T4_SLOW?0:(this.run.get(id)??0)+speed*step;this.run.set(id,d);return clamp((T4.metres+T4_FADE-d)/T4_FADE,0,1);}
  private readonly on=new Set<string>();
  /** He is on his man this tick, at his man's legs. */
  carry(id:string,on:boolean):void{if(on)this.on.add(id);else this.on.delete(id);}

@@ -18,7 +18,7 @@ function input(t:any):FrozenInput{
   return {side:{club:{id:code,name:code,code,color:s?'#d33f6a':'#3fd38a'},formation:x.formation,style:x.style,approach:{...x.approach},captain:five[1].id,lineup:five.map((p:any)=>p.id),bench:bench.map((p:any)=>p.id),players:[...five,...bench],plans:[],...(x.settings?{settings:x.settings}:{})},age};
  };
  const s=[side(t.home,0),side(t.away,1)];
- return {v:1,match:`card-${t.k}`,seed:t.seed,kickoff:t.kickoff,duration:900,sides:s.map(x=>x.side),injuries:{on:true,salt:Math.imul(t.seed,1597334677)>>>0,scale:.47,strength:.15,age:s.map(x=>x.age)},bookings:{v:1},
+ return {v:1,match:`card-${t.k}`,seed:t.seed,kickoff:t.kickoff,duration:900,sides:s.map(x=>x.side),injuries:{on:true,salt:Math.imul(t.seed,1597334677)>>>0,scale:.47,strength:.15,age:s.map(x=>x.age)},...(t.friendly?{}:{bookings:{v:1}}),
   ...(t.power?{cards:[{id:`c${t.side}`,side:t.side,power:t.power,...(t.power==='the-man-he-will-be'?{age:s[t.side].age}:{})}]}:{})} as unknown as FrozenInput;
 }
 /** The whole engine result as a fingerprint: bookings alone, or a played card alone (forced), so two revisions can be compared. */
