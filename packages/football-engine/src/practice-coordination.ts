@@ -593,9 +593,10 @@ export function coordinateFootball(players:PracticePlayer[],ball:MovingBall,last
  // running clear at our goal, that comes first
  const audits=context.audits;
  if(audits)for(const [id,t] of audits){
+  if(t==='*')continue;
   const men=previous?.defending?.men[id];
   if(!players.some(p=>p.id===id&&p.side===defending)||unavailable.has(id)||instructed.has(id)||anchored.has(id)||locked.has(id))continue;
-  if(previous?.defending?.clear?.step===id||(men?.pin??-Infinity)>time&&men!.target!==t)continue;
+  if((men?.pin??-Infinity)>time&&men!.target!==t)continue;
   locked.set(id,t);
  }
  // ---- the side without the ball (practice-defending) ----
@@ -609,7 +610,7 @@ export function coordinateFootball(players:PracticePlayer[],ball:MovingBall,last
   // goer at the ball, and the next closing the carrier's escape pass.
   let pressers=owner?fixedPressers:[],screener:PracticePlayer|undefined;
   if(owner&&trapping&&!pressing){
-   const [first,second]=trap!.engagers.map(id=>players.find(p=>p.id===id)).filter((p):p is PracticePlayer=>!!p&&!ordinaryUnavailable.has(p.id));
+   const [first,second]=trap!.engagers.map(id=>players.find(p=>p.id===id)).filter((p):p is PracticePlayer=>!!p&&!ordinaryUnavailable.has(p.id)&&(!audits?.has(p.id)||audits.get(p.id)===owner.id));
    if(!pressers.length&&first)pressers=[first.id];
    screener=second&&!pressers.includes(second.id)?second:undefined;
   }

@@ -2,6 +2,7 @@ import {clamp} from './model.js';
 import type {Fixture,Side} from './model.js';
 import type {Vec} from './movement.js';
 import type {PracticePlayer} from './practice.js';
+import {forwardRank} from './practice-headcount.js';
 
 /**
  * Star traits (29 Dec 2026; deliverables/ballers-transfers/STARS.md, evidence/2026-12-29-star-traits/FINDINGS.md).
@@ -35,35 +36,42 @@ export function validateStars(value:unknown,fixture:Pick<Fixture,'teams'>):StarI
 }
 
 // ---- Audited ---------------------------------------------------------------------------------------------------
-/** He keeps pace with his man, whatever his own legs: this much quicker than the man, only while he marks him. */
-export const AUDIT_LEGS={top:1.04,acceleration:1.12};
-/** How far off his man he stands (m), and how far ahead he has already read him (s). */
-export const AUDIT_GAP=.9,AUDIT_LEAD=.15;
-/** Which side of his man: the share of the turn from the ball's side (0: in the pass) to the goal's (1), far from our
- * goal and close to it (m). */
-export const AUDIT_TURN={far:.2,near:.5,from:9,to:20};
-/** A pass being prepared for his man: he is this far short of him on its line (m). */
-export const AUDIT_CUT=1.1;
+/** What an auditor does (the lab moves these: setTraitLab). `top`/`acceleration`: how much quicker than his man he is, only
+ * while he is on him; `onBall`: also when his man has the ball. `gap`: how far off him he stands (m); `lead`: how far ahead he
+ * has already read him (s). `far`/`near`: which side of his man, the share of the turn from the ball's side (0: in the pass) to
+ * the goal's (1), far from our goal and close to it. `cut`: a pass being prepared for his man, he is on its line this far short
+ * of him (m; 0: he doesn't). `client`: whom he takes: their most dangerous man, their most forward one, or whoever is his in
+ * the ordinary marking. */
+export const AUDIT={top:1.04,acceleration:1.12,onBall:true,gap:.9,lead:.15,far:.2,near:.5,cut:1.1,client:'danger' as 'danger'|'front'|'own'};
+export const AUDIT_TURN={from:9,to:20};
+/** Second Lungs: his energy never drops. `reserve`: his short sprint reserve doesn't either (the lab). */
+export const LUNGS={reserve:false};
+/** (measurement only, never in a match the app plays) other values for one match; returns what puts them back. */
+export function setTraitLab(o:{audit?:Partial<typeof AUDIT>;lungs?:Partial<typeof LUNGS>}):()=>void{
+ const was=[{...AUDIT},{...LUNGS}] as const;Object.assign(AUDIT,o.audit);Object.assign(LUNGS,o.lungs);
+ return ()=>{Object.assign(AUDIT,was[0]);Object.assign(LUNGS,was[1]);};
+}
 
 /** Their most dangerous outfielder on the pitch: the man he takes. */
 export function auditClient(players:readonly PracticePlayer[],side:Side):PracticePlayer|undefined{
  const worth=(p:PracticePlayer)=>.4*p.skills.pace+.2*p.skills.control+.15*p.skills.finishing+.05*p.skills.strength+1.5*(p.traits.dribble??0);
- return players.filter(p=>p.side!==side&&p.role!=='GK').sort((a,b)=>worth(b)-worth(a)||a.id.localeCompare(b.id))[0];
+ const front=(p:PracticePlayer)=>AUDIT.client==='front'?forwardRank(p.role):0;
+ return players.filter(p=>p.side!==side&&p.role!=='GK').sort((a,b)=>front(b)-front(a)||worth(b)-worth(a)||a.id.localeCompare(b.id))[0];
 }
 /** Where he stands: on his man, between him and the ball first, turning goal-side as the man nears our goal. */
 export function auditSpot(q:Vec,man:Vec&{vx:number;vy:number},ball:Vec,goal:Vec):Vec{
- const m={x:man.x+man.vx*AUDIT_LEAD,y:man.y+man.vy*AUDIT_LEAD};
+ const m={x:man.x+man.vx*AUDIT.lead,y:man.y+man.vy*AUDIT.lead};
  const toBall=Math.atan2(ball.y-m.y,ball.x-m.x),toGoal=Math.atan2(goal.y-m.y,goal.x-m.x);
  let turn=Math.atan2(Math.sin(toGoal-toBall),Math.cos(toGoal-toBall));
  // the ball on one side of his man and the goal on the other: he goes round the side he is already on
  if(Math.abs(turn)>2.6){const now=Math.atan2(q.y-m.y,q.x-m.x),mine=Math.atan2(Math.sin(now-toBall),Math.cos(now-toBall));if(mine*turn<0)turn+=turn<0?2*Math.PI:-2*Math.PI;}
- const d=Math.hypot(goal.x-m.x,goal.y-m.y),k=AUDIT_TURN.near+(AUDIT_TURN.far-AUDIT_TURN.near)*clamp((d-AUDIT_TURN.from)/(AUDIT_TURN.to-AUDIT_TURN.from),0,1);
+ const d=Math.hypot(goal.x-m.x,goal.y-m.y),k=AUDIT.near+(AUDIT.far-AUDIT.near)*clamp((d-AUDIT_TURN.from)/(AUDIT_TURN.to-AUDIT_TURN.from),0,1);
  const a=toBall+turn*k;
- return {x:m.x+Math.cos(a)*AUDIT_GAP,y:m.y+Math.sin(a)*AUDIT_GAP};
+ return {x:m.x+Math.cos(a)*AUDIT.gap,y:m.y+Math.sin(a)*AUDIT.gap};
 }
 /** A pass is being prepared for his man, to be met at `meet`: he is already on its line, just short of it. */
 export function auditCut(meet:Vec,ball:Vec):Vec{
- const d=Math.hypot(ball.x-meet.x,ball.y-meet.y)||1,k=Math.min(AUDIT_CUT,d*.5)/d;
+ const d=Math.hypot(ball.x-meet.x,ball.y-meet.y)||1,k=Math.min(AUDIT.cut,d*.5)/d;
  return {x:meet.x+(ball.x-meet.x)*k,y:meet.y+(ball.y-meet.y)*k};
 }
 
@@ -82,6 +90,7 @@ export class Stars {
   let out:Map<string,string>|undefined;
   for(const p of players){
    if(p.role==='GK'||!this.is(p.id,'audited'))continue;
+   if(AUDIT.client==='own'){(out??=new Map()).set(p.id,'*');continue;}
    const had=this.client.get(p.id);let man=had?players.find(q=>q.id===had):undefined;
    if(!man){
     man=auditClient(players,p.side);if(!man)continue;

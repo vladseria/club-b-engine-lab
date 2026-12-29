@@ -53,7 +53,7 @@ export {validateBookings,bookingReasons,HARD_SPEED,BREAK as BOOKING_BREAK} from 
 export type {BookingInput,BookingRecord,BookingReason,BookingMark,FoulFacts} from './practice-bookings.js';
 export {validateShootout,shootoutWinner,shootoutStake,SHOOTOUT_KICKS} from './practice-shootout.js';
 export type {ShootoutInput,ShootoutResult,ShootoutKick,ShootoutEvent,ShootoutFrame,KickResult,Stake} from './practice-shootout.js';
-export {validateStars,TRAITS as STAR_TRAITS} from './practice-star.js';
+export {validateStars,setTraitLab,TRAITS as STAR_TRAITS} from './practice-star.js';
 export type {StarInput,StarRecord,TraitId as StarTraitId} from './practice-star.js';
 export {BLUE_SECONDS,BLUE_FLOOR} from './practice-blue.js';
 export type {BlueRecord,BlueMark} from './practice-blue.js';
