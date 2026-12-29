@@ -3,13 +3,17 @@ const CLUBS=['ADJ','FCD','FDD','INT','MAL','MCB','MEN','NEO','RAP','RCS','TRS','
 const at=(k,salt,hosts=HOSTS)=>{const club=hosts[k%hosts.length],n=Math.floor(k/hosts.length),opp=CLUBS.filter(c=>c!==club)[n%11];return {k,club,opp,side:(Math.floor(n/11)+k)%2,kickoff:Math.floor(k/3)%2,seed:(Math.imul(k+1,2654435761)^salt)>>>0};};
 const m=(who,slot,o={})=>({who,slot,...o}),star=(n,slot,o={})=>m(n===11?'m11f':`m${n}`,slot,{trait:`t${n}`,...o});
 const PLACE={1:4,2:3,3:0,4:3,5:1,6:3,7:4,8:1,9:1,10:4,11:4};
-const PAIRS=[['p17',[1,4],[7,3]],['p26',[2,2],[6,3]],['p38',[3,0],[8,1]]];
+const PAIRS=[['p17',[1,4],[7,3]],['p26',[2,2],[6,3]],['p38',[3,0],[8,1]],['p27',[2,3],[7,4]],['p610',[6,3],[10,4]]];
+// a star in every line, and a side of five
+const TEAMS=[['three',[[3,0],[2,3],[7,4]]],['five',[[3,0],[8,1],[2,2],[6,3],[1,4]]]];
 const both=([,[a,x],[b,y]],o={})=>[star(a,x,o),star(b,y,o)];
 export function tasks(set){
  const out=[];
  // two stars in one side: neither, one, the other, both
  if(set==='pairs')for(let k=0;k<132;k++)for(const [id,[a,x],[b,y]] of PAIRS)for(const [arm,men] of [['none',[m('avg',x),m('avg',y)]],['first',[star(a,x),m('avg',y)]],['second',[m('avg',x),star(b,y)]],['both',[star(a,x),star(b,y)]]])
   out.push({set,arm:`${id}:${arm}`,...at(k,0x3e37),men});
+ // three stars, and five, against an ordinary side; the same matches with average men in those places
+ if(set==='teams')for(let k=0;k<40;k++)for(const [id,men] of TEAMS)out.push({set,arm:`${id}:stars`,...at(k,0x7ea3),men:men.map(([n,s])=>star(n,s))},{set,arm:`${id}:average`,...at(k,0x7ea3),men:men.map(([,s])=>m('avg',s))});
  // pair against pair, both sides 1-2-1; and the same matches with average men in those places
  if(set==='facing')for(let k=0;k<40;k++)for(const [A,B] of [[PAIRS[0],PAIRS[1]],[PAIRS[0],PAIRS[2]]]){
   const club=HOSTS[k%6],opp=HOSTS[(k+1+Math.floor(k/6)%5)%6],t={...at(k,0xface),club,opp},stars=[...both(A),...both(B,{them:true})];

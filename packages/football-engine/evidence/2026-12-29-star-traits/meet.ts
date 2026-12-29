@@ -47,6 +47,8 @@ export function play(t:any){
  const xg=[0,0];for(const e of ev)if(e.k==='shot')xg[(e.s??men.find(q=>q.i===e.a)?.side)===us?0:1]+=shotChance(e)??0;
  // faults: who is on, where, how fast, whether it ever stands still
  const wrong=new Set<string>();let line=men.filter(m=>m.slot>=0).map(m=>m.i),least=[5,5],noKeeper=0,fastest=[0,-1],since:number|null=null,longest=0,prev:any=null,ballOut=0;
+ // live play: the share of it the ball is in our half, the longest it stays in theirs, the share of outfield man-time spent standing (under .3 m/s)
+ let stood=0,live=0,inOurs=0,spell=0,pinned=0,manTime=0,still=0;const standing=new Map<number,number>();
  for(const f of T.frames){
   if(f.l)line=f.l;
   if(new Set(line).size!==line.length)wrong.add('a man twice');if(f.p.length!==line.length)wrong.add('men and places differ');
@@ -56,6 +58,9 @@ export function play(t:any){
   const on=line.map(i=>men[i]);for(const s of [0,1]){const n=on.filter(p=>p.side===s);least[s]=Math.min(least[s],n.length);if(n.length>5)wrong.add('six men');if(!n.some(p=>p.slot===0||/b\d+$/.test(p.id)))noKeeper++;}
   if(f.r){since??=f.t;longest=Math.max(longest,f.t-since!);}else since=null;
   if(prev&&!f.c&&!f.r&&!prev.r&&f.t>prev.t&&prev.line===line&&prev.p.length===f.p.length)f.p.forEach((p:number[],j:number)=>{const v=Math.hypot(p[0]-prev.p[j][0],p[1]-prev.p[j][1])/100/((f.t-prev.t)/1000);if(v>fastest[0])fastest=[v,line[j]];});
+  if(prev&&!f.c&&!f.r&&!prev.r&&f.t>prev.t&&f.t-prev.t<600){const dt=(f.t-prev.t)/1000,theirs=(us===0)===(f.b[0]>2400);live+=dt;if(!theirs){inOurs+=dt;spell=0;}else{spell+=dt;pinned=Math.max(pinned,spell);}
+   if(prev.line===line&&prev.p.length===f.p.length)f.p.forEach((p:number[],j:number)=>{if(men[line[j]].slot===0)return;manTime+=dt;const v=Math.hypot(p[0]-prev.p[j][0],p[1]-prev.p[j][1])/100/dt;if(v<.3){still+=dt;standing.set(line[j],(standing.get(line[j])??0)+dt);}else standing.set(line[j],0);stood=Math.max(stood,standing.get(line[j])!);});}
+  else if(f.r)spell=0;
   prev={t:f.t,p:f.p,r:f.r,line};
  }
  const end=T.frames.at(-1)!.t/1000;if(end<899)wrong.add(`ended at ${end}`);if(longest>40000)wrong.add(`a restart of ${Math.round(longest/1000)} s`);
@@ -65,6 +70,8 @@ export function play(t:any){
   return {who:m.who,trait:m.trait,min:l.m,g:l.g??0,a:l.a??0,sh:l.sh??0,ps:l.ps??0,dr:l.dr??0,tk:l.tk??0,it:l.it??0,states:ev.filter(e=>e.k==='state'&&e.a===i).map(e=>[e.st.i,Math.round(e.t/1000),e.st.e?0:1])};});
  const card=(c.chunks.at(-1) as any).cards?.[0]??null;
  return {set:t.set,arm:t.arm,k:t.k,club:t.club,opp:t.opp,side:us,seed:t.seed,build:build.slice(0,8),mode:t.mode??null,power:t.power??null,fired:card?card.status:null,gf:c.score[us],ga:c.score[1-us],xf:r3(xg[0]),xa:r3(xg[1]),us:st(us),them:st(1-us),his,
+  /** share of live play in our half; longest spell in theirs (s); share of outfield man-time standing; the longest one man stood in live play (s) */
+  where:[r3(inOurs/Math.max(1,live)),Math.round(pinned),r3(still/Math.max(1,manTime)),r3(stood)],
   fastest:[r3(fastest[0]),fastest[1]<0?null:men[fastest[1]].id],least,longest:Math.round(longest/1000),end,
   blues:blues?.map((b:any)=>[b.player,Math.round(b.left??-1),b.back===undefined?null:Math.round(b.back)])??null,states:ev.filter(e=>e.k==='state'&&!e.st.e).map(e=>[men.find(m=>m.i===e.a)?.id,e.st.i]),wrong:[...wrong]};
 }
