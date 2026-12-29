@@ -2,7 +2,7 @@
 // the compact replay v2. No Node APIs here, so the official compute route
 // (through lib/ballers/simulation.ts) and the browser practice worker
 // (lib/ballers/engine.worker.ts) run exactly the same code path.
-import {runMatch,ENGINE_BUILD,BLUE_SECONDS,validatePlans,playbookProgress,type PlaybookConfig,type PlaybookPlan} from '../../packages/football-engine/src/index';
+import {runMatch,ENGINE_BUILD,BLUE_SECONDS,STAR_TRAITS,type StarInput,validatePlans,playbookProgress,type PlaybookConfig,type PlaybookPlan} from '../../packages/football-engine/src/index';
 import type {Player as EnginePlayer,Team,Tactics} from '../../packages/football-engine/src/model';
 import {engineApproach,engineStyle,playedApproach,type StoredApproach} from './approach';
 import {styleMoments,styleTallies} from './style-moments';
@@ -20,7 +20,9 @@ import {injurySeed,pickMatchTypes,tiredLevelAt,typingMatches,type InjuryMoment} 
 import {stampReadings} from './energy-readings';
 import {frozenCards,type FrozenCard} from './friendlies/cards';
 
-export interface FrozenPlayer {id:string;name:string;short:string;number:number;roles:EnginePlayer['roles'];skills:EnginePlayer['skills'];traits:EnginePlayer['traits'];energy:number;archetype:string;temperament:string;note:string;portrait:string}
+export interface FrozenPlayer {id:string;name:string;short:string;number:number;roles:EnginePlayer['roles'];skills:EnginePlayer['skills'];traits:EnginePlayer['traits'];energy:number;archetype:string;temperament:string;note:string;portrait:string;
+ /** (star traits, 29 Dec; an opaque id, never its name) his trait: the
+  *  engine's trait id. Absent on every ordinary man, whose match therefore computes exactly as before. */ star?:string}
 /** `lineup`: the five the idea was drawn for (slot n = lineup[n-1]); `assign`:
  * slot -> who takes over a part whose player isn't in this five (P5, prep). */
 export interface FrozenPlan {idea:string;key:string;name:string;plan:Record<string,unknown>;lineup:string[];accent:number;assign?:Record<string,string>}
@@ -200,6 +202,18 @@ export interface Computed {compact:CompactMatch;dropped:string[];engineBuild:str
  /** Present when the input carried `injuries` and the engine reported any. */ injuries?:ComputedInjury[];
  /** Ballers fitness: present only when the input carries the `fitness` marker. */ energy?:EnergySpent[]}
 
+/** The men with a star trait, as the engine's `stars` key takes them. A trait this build doesn't know is left out and
+ * reported, never a refused match. */
+export function sideStars(input:FrozenInput):{stars:StarInput[];dropped:string[]}{
+ const stars:StarInput[]=[],dropped:string[]=[];
+ input.sides.forEach((s,side)=>{for(const p of s.players){
+  if(p.star===undefined||p.star===null)continue;
+  const trait=STAR_TRAITS.find(t=>t===p.star);
+  if(trait)stars.push({side:side as 0|1,player:p.id,trait});else dropped.push(`star:${p.star}`);
+ }});
+ return {stars,dropped};
+}
+
 /** Runs the whole match once. Deterministic for (input, ENGINE_BUILD, o.league). */
 export function computeMatch(input:FrozenInput,progress?:(t:number)=>void,o:ComputeOptions={}):Computed{
  const teams=input.sides.map(engineTeam) as [Team,Team];
@@ -212,8 +226,10 @@ export function computeMatch(input:FrozenInput,progress?:(t:number)=>void,o:Comp
  const subs=sideOrders(input,teams);
  // No switch = the key is omitted: the engine input is byte-identical to before the plan switch.
  const sw=sideSwitches(input,teams);
+ // No star = the key is omitted: the engine input is byte-identical.
+ const st=sideStars(input);
  // Showcase only: the opt-in injury key; absent (every league input) = the engine input is byte-identical.
- const run=runMatch({fixture:{teams,seed:input.seed,kickoff:input.kickoff},durationSeconds:input.duration,policy:'coordinated',substitutions:'none',record:true,...(playbooks.length?{playbooks}:{}),...(subs.orders.length?{substitutionOrders:subs.orders}:{}),...(sw.switches.length?{tacticsSwitches:sw.switches}:{}),...(input.injuries?{injuries:input.injuries}:{}),...(input.bookings?{bookings:{v:1}}:{}),...(input.shootout?{shootout:input.shootout}:{}),...(mode?{mode}:{}),...(mode==='jar'&&input.glass?{glass:{keep:input.glass.keep,slide:input.glass.slide}}:{}),...(mode==='jar'&&input.sight?{sight:{from:input.sight.from,to:input.sight.to}}:{}),
+ const run=runMatch({fixture:{teams,seed:input.seed,kickoff:input.kickoff},durationSeconds:input.duration,policy:'coordinated',substitutions:'none',record:true,...(playbooks.length?{playbooks}:{}),...(subs.orders.length?{substitutionOrders:subs.orders}:{}),...(sw.switches.length?{tacticsSwitches:sw.switches}:{}),...(input.injuries?{injuries:input.injuries}:{}),...(input.bookings?{bookings:{v:1}}:{}),...(st.stars.length?{stars:st.stars}:{}),...(input.shootout?{shootout:input.shootout}:{}),...(mode?{mode}:{}),...(mode==='jar'&&input.glass?{glass:{keep:input.glass.keep,slide:input.glass.slide}}:{}),...(mode==='jar'&&input.sight?{sight:{from:input.sight.from,to:input.sight.to}}:{}),
   // (cards in friendlies) the engine's `cards` key as frozen: [{id, side, power, age?}] (`age`: The Man He'll Be's side's squad,
   // squad id -> years); no cards = the key is omitted, the engine input byte-identical. The engine reads each power's printed
   // rule from its POWERS catalogue (football-engine practice-cards.ts)
@@ -225,7 +241,7 @@ export function computeMatch(input:FrozenInput,progress?:(t:number)=>void,o:Comp
  const cm=compact(input,run.result as unknown as EngineResult,o);
  // each injury's type as compact picked it for the replay (the same id in the payload, so the row names what the match did)
  const typed=injuries.length?withTypes(injuries,cm):injuries;
- return {compact:cm,dropped:[...plans.flatMap(p=>p.dropped),...modeDropped,...subs.dropped,...sw.dropped],engineBuild:run.engineBuild,...(typed.length?{injuries:typed}:{}),...(energy?{energy}:{})};
+ return {compact:cm,dropped:[...plans.flatMap(p=>p.dropped),...modeDropped,...subs.dropped,...sw.dropped,...st.dropped],engineBuild:run.engineBuild,...(typed.length?{injuries:typed}:{}),...(energy?{energy}:{})};
 }
 
 /** The computed injuries with the type compact put on each one's replay event (`ij.t`, by his side and squad id: a man

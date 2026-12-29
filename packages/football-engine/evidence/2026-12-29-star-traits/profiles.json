@@ -1,0 +1,4 @@
+{
+ "p11":{"name":"P11","skills":{"passing":4,"control":5,"finishing":5,"defending":4,"pace":9,"strength":9,"stamina":9,"reading":3,"aerial":6,"setPieces":2,"keeping":1},"traits":{"risk":0.6,"dribble":0.55,"runs":0.75,"comesShort":0.3,"engagement":0.6,"discipline":0.5,"frustration":0.2,"audacity":0.4}},
+ "p8":{"name":"P8","skills":{"passing":6,"control":6,"finishing":2,"defending":9,"pace":3,"strength":7,"stamina":5,"reading":10,"aerial":7,"setPieces":3,"keeping":1},"traits":{"risk":0.2,"dribble":0.1,"runs":0.1,"comesShort":0.5,"engagement":0.4,"discipline":0.95,"frustration":0.1,"audacity":0}}
+}

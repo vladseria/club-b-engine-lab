@@ -10,6 +10,7 @@ import {readThreat,carrierThreat,threatSource} from './practice-threat.js';
 import {stepInWillingness,dangerAt} from './practice-duel.js';
 import type {ThreatPicture} from './practice-threat.js';
 import {WORLD} from './world.js';
+import {shadowSpot,shadowCut,T8} from './practice-star.js';
 import {loneLean,LONE_PULL,LONE_BEHIND} from './practice-departures.js';
 
 /** Defending rebuild (2026-10-03, evidence/2026-10-03-defending-rebuild).
@@ -293,6 +294,8 @@ export interface DefendInput {
  pressing?:{id:string;aim:Vec};
  /** Defenders among `available` whose man is decided for them (a set piece's man-marker): positioned here, never re-chosen. */
  locked?:ReadonlyMap<string,string>;
+ /** (star traits: t8, practice-star.ts) he -> his man: where he stands is shadowSpot, read exactly. */
+ shadows?:ReadonlyMap<string,string>;
  view:View;memory?:DefendMemory;
  /** The presser's intent after a loss ("On losing it"): delay (Regroup) or engage (a counter-press). */
  intent?:'delay'|'engage';
@@ -1288,9 +1291,15 @@ export function defendOutOfPossession(given:DefendInput):DefendPlan{
   // (settings-truth round) his man is their spare man on his own read while the team's choice still gave him to him
   // (solveMen looks again at once when it sees it: this is what is left, a read that differs from that look):
   // he gives him up ("I have nobody") and takes a free man's job below rather than standing still
-  if(r.matter==='spare'){
+  if(r.matter==='spare'&&!(T8.deep&&input.shadows?.get(q.id)===m.id&&!restart)){
    const men={...memory.men};delete men[q.id];memory.men=men;
    memory.calls={...memory.calls,[q.id]:[...(memory.calls[q.id]??[]),{target:'',at:time}].slice(-3)};
+   continue;
+  }
+  // (star traits: t8) on his man, between him and the ball; a pass being prepared for him, already on its line
+  if(input.shadows&&(input.shadows.get(q.id)===m.id||input.shadows.get(q.id)==='*')&&m.id!==carrier?.id&&input.receiver?.id!==m.id&&!restart){
+   const cue=T8.cut&&input.cue&&carrier&&carrier.id===input.cue.passer&&input.cue.target===m.id?input.cue.aim:undefined;
+   push({player:q.id,purpose:'mark',kind:'track',aim:inside(cue?shadowCut(cue,ref):shadowSpot(q,m,ref,g)),speed:q.pace,reason:cue?'A citit pasa înainte să plece: e deja pe drumul ei.':'Nu-și slăbește omul: între el și minge, oriunde ar merge.',target:m.id,velocity:cue?undefined:{x:m.vx,y:m.vy},threat:1});
    continue;
   }
   // (marking and shape round) the passer getting ready to play to his man: once his own read of it falls due

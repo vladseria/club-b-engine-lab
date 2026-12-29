@@ -1,6 +1,5 @@
 // Ballers league: row shapes as stored in Supabase (see the ballers_p1_*
 // migrations) plus the pure helpers the screens share. No I/O here.
-import type {Spell} from './spells';
 import {STYLE_BASE,playedApproach,withOnLoss,type Approach,type BaseKey,type StoredApproach} from './approach';
 import type {PrepOrder} from './subs';
 import type {MatchSettings} from './match-settings';
@@ -34,9 +33,7 @@ export interface Player {id:string;club_id:string;space:string;name:string;short
  /** Stage 0 orders (migration ballers_orders): which of the four orders brought him, null for the original nine; and the club's one gem. Absent on rows read before the migration. */
  order_slot?:number|null;gem?:boolean;created_at?:string;
  /** Stage 1 (migration ballers_growth): his age, null until seeded; the age-curve traits (empty = the default curve). Absent on rows read before the migration. */
- age?:number|null;growth_traits?:string[];
- /** Every club he has been at (lib/ballers/spells.ts), null for a man who never changed clubs. Absent on rows read before the migration. */
- spells?:Spell[]|null}
+ age?:number|null;growth_traits?:string[]}
 export interface Round {id:string;competition_id:string;space:string;number:number;kickoff_at:string;locks_at:string;status:'open'|'frozen'|'done'}
 export interface Match {id:string;space:string;competition_id:string|null;round_id:string|null;kind:'league'|'friendly';home_club:string;away_club:string;kickoff_at:string;status:'scheduled'|'frozen'|'computing'|'done'|'failed'|'postponed';
  /** When the broadcast starts (kickoff, a delayed kickoff, or the postponed slot); set once a result exists. */
