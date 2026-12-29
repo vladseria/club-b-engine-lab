@@ -12,7 +12,7 @@ if(!isMainThread){
  parentPort.on('message',t=>{try{parentPort.postMessage({row:m.play(t)});}catch(e){parentPort.postMessage({error:`${t.arm} ${t.k} ${e?.stack??e}`});}});
 }else{
  const argv=process.argv.slice(2),arg=(k,d)=>{const i=argv.indexOf(`--${k}`);return i>=0?argv[i+1]:d;};
- const {tasks}=await import('./tasks.mjs');
+ const {tasks}=await import(arg('set')==='shift'?'./tasks-shift.mjs':'./tasks.mjs');// --set shift: part C
  const label=arg('label','run'),[from,to]=arg('k').split('-').map(Number),outDir=path.join(here,'results');mkdirSync(outDir,{recursive:true});
  const todo=shardTasks(tasks().filter(t=>t.k>=from&&t.k<=(to??from)&&(!arg('only')||arg('only').split(',').includes(t.arm)))),local=!process.env.SHARD_TOTAL;
  if(local&&(todo.length>4||!(Number(process.env.MATCHES)>=todo.length)))throw Error(`${todo.length} matches: at most 4 here, declared in MATCHES; the rest on the public lab`);
