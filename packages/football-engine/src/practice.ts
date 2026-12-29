@@ -247,8 +247,10 @@ export function practicePlayers(f:Fixture):PracticePlayer[]{
    const x=role==='GK'?X(6):role==='CB'?X(24):role==='FB'?X(28):role==='DM'?X(37):role==='CM'?X(43):role==='AM'?X(46):X(48);
    const y=lane*(role==='FB'||role==='W'?Y(27):role==='CB'?Y(10):Y(13)),basePace=role==='GK'?MOTION_LEGS_KEEPER_PACE_BASE+p.skills.pace*MOTION_LEGS_KEEPER_PACE_PER:MOTION_LEGS_PACE_BASE+p.skills.pace*MOTION_LEGS_PACE_PER;
    // duelAt is declared (undefined) from the start, not added at the first duel: a property added mid-match gives
-   // players (and every {...p} copy) a second shape and made the whole engine ~8% slower (evidence/2026-10-15-contest-cost)
-   return {...p,id:`${side}:${p.id}`,side:side as Side,number:i+1,role,lane,x:world(side as Side,x),y,vx:0,vy:0,angle:side?Math.PI:0,basePace,pace:basePace,acceleration:role==='GK'?MOTION_LEGS_KEEPER_ACCEL_BASE+p.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+p.skills.pace*MOTION_LEGS_ACCEL_PER,job:'',duty:'hold' as Duty,archetype:p.archetype??'',temperament:p.temperament??'',duelAt:undefined};
+   // players (and every {...p} copy) a second shape and made the whole engine ~8% slower (evidence/2026-10-15-contest-cost).
+   // `form` the same (29 Dec): added and deleted as a state came and went, it made a match with No Whistle about half as slow
+   // again (evidence/2026-12-29-league-cards). Never delete it: set it to undefined
+   return {...p,id:`${side}:${p.id}`,side:side as Side,number:i+1,role,lane,x:world(side as Side,x),y,vx:0,vy:0,angle:side?Math.PI:0,basePace,pace:basePace,acceleration:role==='GK'?MOTION_LEGS_KEEPER_ACCEL_BASE+p.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+p.skills.pace*MOTION_LEGS_ACCEL_PER,job:'',duty:'hold' as Duty,archetype:p.archetype??'',temperament:p.temperament??'',duelAt:undefined,form:undefined};
   });
  });
 }
@@ -835,7 +837,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     number:f.teams[team].squad.findIndex(q=>q.id===source.id)+1,archetype:source.archetype??'',temperament:source.temperament??'',
     vx:0,vy:0,basePace,pace:basePace*(MOTION_LEGS_SUB_PACE_FLOOR+MOTION_LEGS_SUB_PACE_SHARE*source.energy/100),acceleration:gk?MOTION_LEGS_KEEPER_ACCEL_BASE+source.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc'};
    players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);blues?.heir(outgoing.id,replacement.id);subCounts[team]++;
-   if(replacement.form)delete replacement.form;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
+   replacement.form=undefined;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
    say('substitution',`${f.teams[team].name}: ${outgoing.name} iese, ${replacement.name} intră cu energie proaspătă.`,replacement,outgoing);
    Object.assign(events.at(-1)!,{incoming:replacement.id,outgoing:outgoing.id});cut=true;
   }
@@ -867,7 +869,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
     acceleration:gk?MOTION_LEGS_KEEPER_ACCEL_BASE+source.skills.pace*MOTION_LEGS_KEEPER_ACCEL_PER:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc'};
    players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);blues?.heir(outgoing.id,replacement.id);gone.add(outgoing.id);madeCounts[team]++;
    for(const [id,target] of [...marks])if(id===outgoing.id||target===outgoing.id)marks.delete(id);
-   if(replacement.form)delete replacement.form;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
+   replacement.form=undefined;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
    const own:[number,number]=[score[team],score[other(team)]],reason=triggerText(order.trigger,outgoing.name);
    say('substitution',`${f.teams[team].name}: ${outgoing.name} iese, ${replacement.name} intră (${reason}).`,replacement,outgoing);
    Object.assign(events.at(-1)!,{incoming:replacement.id,outgoing:outgoing.id,substitution:{order:order.id,trigger:structuredClone(order.trigger),energy:outgoing.energy,score:own}});cut=true;
@@ -1118,7 +1120,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    acceleration:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc'};
   players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);gone.add(outgoing.id);if(SPLIT!==null)splitHeir(outgoing,replacement);blues?.heir(outgoing.id,replacement.id);
   for(const [a,b] of [...marks])if(a===outgoing.id||b===outgoing.id)marks.delete(a);
-  if(replacement.form)delete replacement.form;rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(q=>rosterIndex.get(q.id)!);
+  replacement.form=undefined;rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(q=>rosterIndex.get(q.id)!);
   cardSay('tunnel',card,`${outgoing.name} rămâne în tunel la pauză. Cineva a avut o vorbă cu el.`,outgoing,replacement);
   say('substitution',`${f.teams[them].name}: ${outgoing.name} nu mai iese din tunel, ${replacement.name} intră.`,replacement,outgoing);
   Object.assign(events.at(-1)!,{incoming:replacement.id,outgoing:outgoing.id});cut=true;
@@ -1268,7 +1270,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
      const basePace=MOTION_LEGS_PACE_BASE+source.skills.pace*MOTION_LEGS_PACE_PER;
      const man:PracticePlayer={...mate,...source,id:`${team}:${source.id}`,role,lane,side:team,number:6+k,archetype:source.archetype??'',temperament:source.temperament??'',
       vx:0,vy:0,basePace,pace:basePace*(MOTION_LEGS_SUB_PACE_FLOOR+MOTION_LEGS_SUB_PACE_SHARE*source.energy/100),acceleration:MOTION_LEGS_ACCEL_BASE+source.skills.pace*MOTION_LEGS_ACCEL_PER,duty:'restart',job:'Intră în joc',duelAt:undefined};
-     if(man.form)delete man.form;fromBench(man,k);
+     man.form=undefined;fromBench(man,k);
      players.push(man);byId.set(man.id,man);o.extras.push(man.id);
      if(!rosterIndex.has(man.id)){rosterIndex.set(man.id,roster.length);roster.push(structuredClone(man));}
      hcSay(o,man,true,`${t.name}: ${man.name} intră pe teren în plus.`);
@@ -1414,7 +1416,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    players[players.indexOf(outgoing)]=replacement;byId.set(replacement.id,replacement);used.add(replacement.id);if(SPLIT!==null)splitHeir(outgoing,replacement);blues?.heir(outgoing.id,replacement.id);gone.add(outgoing.id);
    if(options.substitutions==='planned')subCounts[team]++;else madeCounts[team]++;
    for(const [id,target] of [...marks])if(id===outgoing.id||target===outgoing.id)marks.delete(id);
-   if(replacement.form)delete replacement.form;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
+   replacement.form=undefined;/* (player states) his legs and body are his own: a state stays with the man going off */rosterIndex.set(replacement.id,roster.length);roster.push(structuredClone(replacement));lineup=players.map(p=>rosterIndex.get(p.id)!);
    say('substitution',`${f.teams[team].name}: ${outgoing.name} iese accidentat, ${replacement.name} intră.`,replacement,outgoing);
    Object.assign(events.at(-1)!,{incoming:replacement.id,outgoing:outgoing.id,injury:{cause:r.cause,matches:r.matches}});cut=true;
    r.off=time;r.replacement=replacement.id;fresh.add(replacement.id);

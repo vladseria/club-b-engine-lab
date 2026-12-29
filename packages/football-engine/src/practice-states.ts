@@ -174,7 +174,7 @@ export class PlayerStates {
  /** His skills, habits and form under every state he is in (they multiply); his own back when none is left. */
  private apply(a:Active){
   const p=a.p;
-  if(!a.states.length){p.skills=a.own.skills;p.traits=a.own.traits;delete p.form;a.shown={skills:p.skills,traits:p.traits};return;}
+  if(!a.states.length){p.skills=a.own.skills;p.traits=a.own.traits;p.form=undefined;a.shown={skills:p.skills,traits:p.traits};return;}
   const skills={...a.own.skills},traits={...a.own.traits},form:Form={top:1,acceleration:1,strike:1,reach:1};
   for(const r of a.states){
    const e=STATE_EFFECTS[r.id];

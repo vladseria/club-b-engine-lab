@@ -28,12 +28,8 @@ function print(t:any){
   ...(t.only==='cards'?{cards:[{id:'c',side:t.side,power:t.power,trigger:{kind:'always'}}]}:{}),...(t.mode?{mode:t.mode}:{})} as any).result;
  return {print:createHash('sha256').update(JSON.stringify(r)).digest('hex').slice(0,24),score:r.score,blues:r.blues?.length??0,bookings:r.bookings?.filter((b:any)=>b.reasons.length).length??0,fired:r.cards?.[0]?.status??null,frames:r.frames.length};
 }
-/** CPU: the same league match without the card and with it, back to back, twice, the order turned round; one worker a shard. [without, with] ms. */
-function cost(t:any){
- const one=(x:any)=>{const a=process.cpuUsage(),r=computeMatch(input(x),undefined,{league:true}),u=process.cpuUsage(a);return {ms:(u.user+u.system)/1000,end:timeline(r.compact.header,r.compact.chunks).header.duration};};
- const plain={...t};delete plain.power;one(plain);const ms=[0,0],end=[0,0];for(const k of t.k%2?[0,1,1,0]:[1,0,0,1]){const r=one(k?t:plain);ms[k]+=r.ms;end[k]=r.end;}
- return {k:t.k,power:t.power,ms:ms.map(Math.round),end};
-}
+/** CPU of one match (run.mjs pairs them). */
+function cost(t:any){const a=process.cpuUsage(),r=computeMatch(input(t),undefined,{league:true}),u=process.cpuUsage(a);return {ms:(u.user+u.system)/1000,end:timeline(r.compact.header,r.compact.chunks).header.duration};}
 export function play(t:any){return t.cost?cost(t):t.only?{...t,...print(t)}:t.blues?stress(t):strength(t);}
 function strength(t:any){
  const r=computeMatch(input(t),undefined,{league:true});if(r.dropped.length)throw Error('dropped '+r.dropped.join(' '));

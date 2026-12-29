@@ -16,8 +16,15 @@ if(!isMainThread){
  const T=await import('./tasks.mjs'),[a,b]=arg('n','0-0').split('-').map(Number),label=arg('label','run'),outDir=path.join(here,'results');mkdirSync(outDir,{recursive:true});
  const todo=shardTasks(arg('set')==='cost'?T.cost():arg('set')==='stress'?T.stress():arg('set')==='alone'?T.alone():T.strength(a,b,arg('arms')?.split(',')));
  const bundles=await bundleRevs({entry:path.join(here,'row.ts'),revs:arg('revs')?parseRevs(arg('revs')):{eng:'working'},outDir});
+ if(arg('set')==='cost'){
+  // each match in a worker of its own, as the server computes one: a match changes how fast the next one in its process runs
+  const one=t=>new Promise((res,rej)=>{const w=new Worker(fileURLToPath(import.meta.url),{workerData:bundles});w.on('message',m=>{w.terminate();m.row.error?rej(Error(m.row.error)):res(m.row);});w.on('error',rej);w.postMessage(t);});
+  for(const t of todo){const plain={...t};delete plain.power;const ms=[0,0],end=[0,0];for(const k of t.k%2?[0,1,1,0]:[1,0,0,1]){const r=await one(k?t:plain);ms[k]+=r.ms;end[k]=r.end;}
+   appendFileSync(path.join(outDir,`${label}.jsonl`),JSON.stringify({k:t.k,power:t.power,ms:ms.map(Math.round),end})+'\n');}
+  process.exit(0);
+ }
  let failed=0,done=0;console.log(`${label}${shardNote()}: ${todo.length} matches`);
- await Promise.all(Array.from({length:Math.min(arg('set')==='cost'?1:simWorkers(4),todo.length)},()=>new Promise(res=>{
+ await Promise.all(Array.from({length:Math.min(simWorkers(4),todo.length)},()=>new Promise(res=>{
   const w=new Worker(fileURLToPath(import.meta.url),{workerData:bundles}),next=()=>{const t=todo.shift();if(!t){w.terminate();res();}else w.postMessage(t);};
   w.on('message',m=>{if(m.row.error){failed++;console.error('FAILED',JSON.stringify(m.row));}done++;appendFileSync(path.join(outDir,`${label}.jsonl`),JSON.stringify(m.row)+'\n');next();});
   w.on('error',e=>{failed++;console.error(e);res();});next();
