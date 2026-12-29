@@ -78,6 +78,8 @@ export const TAKEON_PRICE={on:true};
 /** How long a man who buys the fake is wrong-footed (practice.ts: his wrongfoot and his next duel wait this long),
  * jogging (WRONG_PACE of his pace) to the wrong side: WRONG_BACK m back and as far across as the take-on goes. */
 export const FOOLED_FOR=WORLD.contact.feints.FOOLED_FOR.v,WRONG_PACE=WORLD.contact.feints.WRONG_PACE.v,WRONG_BACK=WORLD.contact.feints.WRONG_BACK.v;
+/** (star traits: t2, t6) a man sold by one of these two is out of it for longer. */
+export const fooledTime=(p:PracticePlayer):number=>p.star==='t2'&&p.ready?T2.out:p.star==='t6'?T6.out:FOOLED_FOR;
 /** A flashy player's liking for taking a man on, beyond what it gets him (his appetite, as shotTemper is the
  * shooter's): TAKEON_FLAIR per unit of dribble tendency away from the squad's typical DRIBBLE_TYPICAL (owner's decision,
  * round 3, option B): a typical dribbler is neutral, a flashy one has a clear push (0.9: +0.21), a poor one leans
@@ -169,9 +171,9 @@ export function afterTakeOn(p:PracticePlayer,aim:Vec,players:PracticePlayer[],ma
  // the beaten man: to the wrong side, then after the aim
  const wrong={x:clamp(marker.x-sign*WRONG_BACK,.5,L-.5),y:clamp(marker.y-(aim.y-p.y),-(W/2-.5),W/2-.5)},jog=marker.pace*WRONG_PACE;
  const toWrong=distance(marker,wrong),wx=(wrong.x-marker.x)/Math.max(.01,toWrong),wy=(wrong.y-marker.y)/Math.max(.01,toWrong);
- const fooledFor=fooled?clamp(getThere-FAKE_TIME,0,FOOLED_FOR):0,went=Math.min(toWrong,jog*fooledFor);
+ const out=fooledTime(p),fooledFor=fooled?clamp(getThere-FAKE_TIME,0,out):0,went=Math.min(toWrong,jog*fooledFor);
  const at={...marker,x:marker.x+wx*went,y:marker.y+wy*went,vx:fooledFor>0?wx*jog:fooled?0:marker.vx,vy:fooledFor>0?wy*jog:fooled?0:marker.vy};
- const chase=Math.max(0,getThere-FAKE_TIME-(fooled?FOOLED_FOR:0));let beaten=at;
+ const chase=Math.max(0,getThere-FAKE_TIME-(fooled?out:0));let beaten=at;
  if(chase>0){
   const back=distance(at,aim),arrive=arrivalTime(at,aim),made=arrive>0?clamp(chase/arrive,0,1)*Math.max(0,back-ON_HIM):0;
   const ux=(aim.x-at.x)/Math.max(.01,back),uy=(aim.y-at.y)/Math.max(.01,back),speed=Math.min(marker.pace*.94,marker.acceleration*chase);
