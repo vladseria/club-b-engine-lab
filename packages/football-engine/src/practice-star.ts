@@ -40,7 +40,7 @@ export function validateStars(value:unknown,fixture:Pick<Fixture,'teams'>):StarI
 /** He shoots from up to `far` m, beyond where anyone looks at goal. From FROM m out (fully FADE m further) his strike is `pace` times as
  * hard and strays `error` of what it would, and he reads a clear sight of goal there as worth at least `worth` (less what the keeper covers).
  * It takes it out of him: not again for `rest` s, and until then he leaves the long ones alone (`ready`). */
-export const T1={far:26,pace:1.8,error:.25,worth:.45,rest:90};
+export const T1={far:26,pace:2.1,error:.2,worth:.6,rest:70};
 export const T1_FROM=10,T1_FADE=2;
 export const t1At=(p:{star?:TraitId;ready?:boolean},distance:number):number=>p.star==='t1'&&p.ready&&distance<=T1.far+1?clamp((distance-T1_FROM)/T1_FADE,0,1):0;
 /** The sight of goal he goes by, and his team-mates for him (`open`: anybody's from there). Only what they choose on: the chance stored with a
@@ -62,7 +62,7 @@ export const T3={react:.1,reach:.5,dive:1.5};
 // ---- t4: his first metres -----------------------------------------------------------------------------------------
 /** Setting off from a jog or slower, for his first `metres` he is `top` as fast and gets there `acceleration` as quickly. It costs
  * him no more than a jog (t8's `cost`): it is there again the next time. */
-export const T4={metres:12,top:1.22,acceleration:1.8};
+export const T4={metres:10,top:1.14,acceleration:1.5};
 export const T4_FADE=3,T4_SLOW=2.5;
 // ---- t5: their pass -----------------------------------------------------------------------------------------------
 /** A pass being prepared, by anyone, to anyone: `early` s before it is struck he is already on his way to the first place on its line he can
@@ -83,7 +83,7 @@ export function stepIn(p:Vec&{vx:number;vy:number;pace:number;acceleration:numbe
 /** Taking a man on he is simply better than anyone: the fake works `fool` more often (never past `most`), a tackle on him has `tackle` of its
  * odds, and he does it at speed: `fake` of his pace through the fake, `burst` through the exit, and with the ball at his feet he runs as
  * in the open whoever is near (`carry`, a share of his pace). How many he beats is up to the match. */
-export const T6={fool:.22,most:.9,tackle:.65,fake:.6,burst:1.02,carry:.9};
+export const T6={fool:.25,most:.9,tackle:.55,fake:.6,burst:1.05,carry:.92};
 // ---- t7: near goal ------------------------------------------------------------------------------------------------
 /** Within `near` m of the goal (fading out over the next FADE m) his shot goes where he means it (`error` of his striking error), nearer the
  * post than anyone aims (`post`, m from it), `pace` times as hard, and a man on him spoils `hurry` of what he would. Team-mates know
@@ -92,9 +92,10 @@ export const T7={near:7,error:.05,post:.22,pace:1.5,hurry:0,worth:1.4};
 export const T7_FADE=2;
 export const t7At=(p:{star?:TraitId},distance:number):number=>p.star==='t7'?clamp((T7.near+T7_FADE-distance)/T7_FADE,0,1):0;
 // ---- t9: his tackle ------------------------------------------------------------------------------------------------
-/** When he goes in and reaches the ball he wins it `win` more often, the ball comes to his feet, he is up and away with it (no lunge to
+/** He goes in from `reach` times as far as anyone, sooner (`nerve`, off what he waits for), and closes the man on the ball `legs` as quickly.
+ * When he goes in and reaches the ball he wins it `win` more often, the ball comes to his feet, he is up and away with it (no lunge to
  * recover from), and the man is on the floor for `down` s. Whether it was a foul is the referee's, as for anyone. */
-export const T9={win:.2,down:1.6};
+export const T9={reach:1.4,nerve:.1,legs:1.12,win:.2,down:2};
 // ---- t10: his side is losing --------------------------------------------------------------------------------------
 /** While his side is behind he is in a state (practice-states.ts `t10`): every skill x `skill`, his legs, his strike, what he dares, and
  * he doesn't tire. It ends when they are level. */
