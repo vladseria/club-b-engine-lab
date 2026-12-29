@@ -54,9 +54,8 @@ export function shotSight(p:{star?:TraitId;ready?:boolean},distance:number,open:
 export const shotPower=(p:{star?:TraitId;ready?:boolean},distance:number):number=>{if(p.star!=='t1'&&p.star!=='t7')return 1;const a=t1At(p,distance),b=t7At(p,distance);return 1+a*(T1.pace-1)+b*(T7.pace-1);};
 // ---- t2: the first man --------------------------------------------------------------------------------------------
 /** Each time he gets the ball he is `ready` for one man: that man buys his fake `fool` of the time, and a tackle by him has `tackle` of its
- * odds. The man is off balance for `out` s and he is gone: for `run` s, while he has the ball, `away` times his own pace and nobody near slows
- * him. After that man he is an ordinary good dribbler until he gets the ball again. */
-export const T2={fool:.92,tackle:.2,out:1.3,run:2.5,away:1.1};
+ * odds. After that man he is an ordinary good dribbler until he gets the ball again. */
+export const T2={fool:.92,tackle:.2};
 // ---- t3: a keeper -------------------------------------------------------------------------------------------------
 /** He reacts `react` s sooner, his hands reach `reach` m further, and he throws himself at a shot `dive` times as hard. The
  * shooter sees him for what he is (keeperReach is the shooter's read of him too), so he is shot at with better chances only. */
@@ -84,8 +83,8 @@ export function stepIn(p:Vec&{vx:number;vy:number;pace:number;acceleration:numbe
 // ---- t6: with the ball ---------------------------------------------------------------------------------------------
 /** Taking a man on he is simply better than anyone: the fake works `fool` more often (never past `most`), a tackle on him has `tackle` of its
  * odds, and he does it at speed: `fake` of his pace through the fake, `burst` through the exit, and with the ball at his feet he runs as
- * in the open whoever is near (`carry`, a share of his pace). A man he sells is off balance for `out` s. How many he beats is up to the match. */
-export const T6={fool:.25,most:.9,tackle:.55,fake:.6,burst:1.08,carry:.97,out:1.1};
+ * in the open whoever is near (`carry`, a share of his pace). How many he beats is up to the match. */
+export const T6={fool:.25,most:.9,tackle:.55,fake:.6,burst:1.05,carry:.92};
 // ---- t7: near goal ------------------------------------------------------------------------------------------------
 /** Within `near` m of the goal (fading out over the next FADE m) his shot goes where he means it (`error` of his striking error), nearer the
  * post than anyone aims (`post`, m from it), `pace` times as hard, and a man on him spoils `hurry` of what he would. Team-mates know
@@ -191,8 +190,6 @@ export class Stars {
  readonly step=new Map<string,{at:Vec;until:number}>();
  /** (t1) when he last let one go. */
  readonly shot=new Map<string,number>();
- /** (t2) until when he is away from the man he beat. */
- readonly free=new Map<string,number>();
  /** (t4) how far each has run since he was last at a jog. */
  private readonly run=new Map<string,number>();
  /** (t4) what is left of his burst, 0 to 1, after a tick at `speed` lasting `step` s. */

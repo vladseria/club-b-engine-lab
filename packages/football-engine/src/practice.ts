@@ -48,7 +48,7 @@ import {ADVANTAGE_MAX,INJURY_TREATMENT,Injuries,injuryReplacement,validateInjuri
 import type {InjuryInput,InjuryMark,InjuryRecord} from './practice-injuries.js';
 import {Bookings,bookingSaid,foulFacts,validateBookings} from './practice-bookings.js';
 import type {BookingInput,BookingMark,BookingRecord} from './practice-bookings.js';
-import {Stars,validateStars,shadowSetUp,breathe,shotPower,t1At,t7At,T1,T2,T3,T4,T5,T6,T7,T8,T9,shotSight,stepIn} from './practice-star.js';
+import {Stars,validateStars,shadowSetUp,breathe,shotPower,t1At,t7At,T1,T3,T4,T5,T6,T7,T8,T9,shotSight,stepIn} from './practice-star.js';
 import type {StarInput,StarRecord,TraitId} from './practice-star.js';
 import {Blues,BLUE_FLOOR,spareCommit} from './practice-blue.js';
 import type {BlueMark,BlueRecord} from './practice-blue.js';
@@ -80,7 +80,7 @@ import {planPenalty,readPenalty,penaltyEdge,PENALTY_LEAD,PENALTY_DIVE_FOR,PENALT
 import type {PenaltyPlan,PenaltyDive} from './practice-penalty.js';
 import {chooseFreeKickTaker,choosePenaltyTaker,freeKickOptions,setPiecePlayer,strikeFreeKick,DirectFreeKickPlan} from './practice-set-pieces.js';
 import {createOffsideAwareness,perceivedOffside,runReleaseAllowance,ReleaseCue} from './practice-awareness.js';
-import {feintOptions,feintDuration,finishFeint,feintReleaseOpening,feintFoolChance,fooledTime,FAKE_TIME,FeintMemory} from './practice-feints.js';
+import {feintOptions,feintDuration,finishFeint,feintReleaseOpening,feintFoolChance,FOOLED_FOR,FAKE_TIME,FeintMemory} from './practice-feints.js';
 import {strikeStance} from './practice-striking.js';
 import {duelGeometry,readDuel,resolveDuel,shieldTouch,turnTouch,dangerAt,TURNED_TIME,DuelResult} from './practice-duel.js';
 import {carryPace,captureControl,faceControl,steerControl,advanceControl,receivingContact,cushionControl,controlReleaseAvailable,controlStrikeReady,strikeControl,rollControlRemainder,deflectBodyBall,TouchControl,ControlContact} from './practice-control.js';
@@ -2126,8 +2126,6 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    if(p.star==='t4'){const k=stars!.burst(p.id,Math.hypot(p.vx,p.vy),STEP);if(k&&!restart){p.pace*=1+k*(T4.top-1);p.acceleration*=1+k*(T4.acceleration-1);stars!.carry(p.id,T4.cost);}}
    // (star traits: t9) at the man on the ball
    else if(p.star==='t9'){if(owner&&owner.side!==p.side&&!restart&&(challenge?.defender===p.id||coordination?.jobs[p.id]?.target===owner.id)&&dist(p,owner)<9){p.pace*=T9.legs;p.acceleration*=T9.legs;}}
-   // (star traits: t2) away from the man he beat
-   else if(p.star==='t2'){if(ball.owner===p.id&&time<(stars!.free.get(p.id)??0)){p.pace*=T2.away;p.acceleration*=1.3;}}
    else if(p.star==='t1')p.ready=time-(stars!.shot.get(p.id)??-Infinity)>=T1.rest;
    if(stars&&!restart&&stars.is(p.id,'t8')&&p.role!=='GK'){const c=stars.clientOf(p.id),m=c!==undefined&&coordination?.jobs[p.id]?.target===c?byId.get(c):undefined;stars.carry(p.id,m?T8.cost:0);if(m){p.pace=Math.max(p.pace,m.pace*T8.top);p.acceleration=Math.max(p.acceleration,m.acceleration*T8.acceleration);}}
    let intent=intents.get(p.id);
@@ -2155,7 +2153,7 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    }
    const supportMove=!coordinatedOutfield&&!restart&&p.side===side&&p.id!==owner?.id?support?.moves.find(m=>m.player===p.id&&m.until>time):undefined;
    if(supportMove){aim=supportMove.aim;limit=supportMove.speed;kind=supportMove.kind;reason=supportMove.reason;}
-   if(p.id===owner?.id){aim=carry;limit=carryPace(p,carry,players.filter(q=>q.side!==p.side));if(p.star==='t6')limit=Math.max(limit,p.pace*T6.carry);else if(p.star==='t2'&&time<(stars!.free.get(p.id)??0))limit=p.pace;kind='carry';reason='Avansează cu mingea și caută următoarea soluție.';
+   if(p.id===owner?.id){aim=carry;limit=carryPace(p,carry,players.filter(q=>q.side!==p.side));if(p.star==='t6')limit=Math.max(limit,p.pace*T6.carry);kind='carry';reason='Avansează cu mingea și caută următoarea soluție.';
     if(prepared||mustRelease||inHands){aim=prepared?.option.aim??{x:p.x,y:p.y};limit=inHands||mustRelease?0:p.pace*.68;kind='prepare';reason='Își pregătește atingerea înainte să dea drumul mingii.';}
     // (keeper with the ball in his hands) he jogs to a better spot while he waits (keeperMove)
     if(inHands&&!prepared&&keeperStep){aim=keeperStep;limit=p.pace*KEEPER_JOG;}
@@ -2443,8 +2441,8 @@ function playPractice(fixture:Fixture=practiceFixture(),duration=300,progress?:(
    if(!resolveExit(before)&&ball.owner===p.id){
    if(feint&&feint.attacker===p.id){
     if(!feint.resolved&&time>=feint.check){
-     const d=get(feint.defender);const fooled=execution()<feintFoolChance(p,d),out=fooledTime(p);if(p.ready){p.ready=false;if(fooled)stars!.free.set(p.id,time+T2.run);}
-     if(fooled){wrongfoot.set(d.id,{until:time+out,aim:inside({x:d.x-sign(p.side)*1.5,y:d.y-(feint.aim.y-p.y)})});duelAfter.set(d.id,Math.max(duelAfter.get(d.id)??0,time+out));}
+     const d=get(feint.defender);const fooled=execution()<feintFoolChance(p,d);if(p.ready)p.ready=false;
+     if(fooled){wrongfoot.set(d.id,{until:time+FOOLED_FOR,aim:inside({x:d.x-sign(p.side)*1.5,y:d.y-(feint.aim.y-p.y)})});duelAfter.set(d.id,Math.max(duelAfter.get(d.id)??0,time+FOOLED_FOR));}
      feint.resolved=true;
     }
     let releaseOpening=false;
