@@ -13,6 +13,7 @@ import {steerMotion} from './movement.js';
 import {projectOpponents,ON_HIM,READ_AHEAD} from './practice-receive.js';
 import {arrivalTime} from './practice-arrival.js';
 import {WORLD} from './world.js';
+import {T2,T6,shotSight} from './practice-star.js';
 
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
 export interface FeintMemory {opponent:string;at:number;attacker:Vec;defender:Vec}
@@ -65,7 +66,9 @@ export function feintReleaseOpening(originalScore:number,defender:string,availab
  * discipline). Moved here from practice.ts unchanged (take-on price, 2026-10-19) so the carrier's read of a take-on
  * can use the same odds, as duelChance is shared with the carry's read. */
 export function feintFoolChance(p:PracticePlayer,d:PracticePlayer):number{
- return clamp(.42+(p.skills.control-d.skills.reading)*.055+(1-d.traits.discipline)*.1,.12,.8);
+ if(p.star==='t2'&&p.ready)return T2.fool;
+ const odds=clamp(.42+(p.skills.control-d.skills.reading)*.055+(1-d.traits.discipline)*.1,.12,.8);
+ return p.star==='t6'?Math.min(T6.most,odds+T6.fool):odds;
 }
 
 /** Take-on price (2026-10-19, owner-approved): "a take-on weighs what beating the man gains here against what losing
@@ -122,8 +125,8 @@ export function takeOnPath(p:PracticePlayer,aim:Vec):Step[]{
  const sign=p.side===0?1:-1,body={...p},end=feintDuration(p,aim),path:Step[]=[];
  const len=Math.max(.01,distance(p,aim)),beyond={x:aim.x+(aim.x-p.x)/len*3,y:aim.y+(aim.y-p.y)/len*3};
  for(let t=.1;t<=end+1e-9;t+=.1){
-  if(t<=FAKE_TIME+1e-9)steerMotion(body,{x:body.x+sign,y:body.y-(aim.y-body.y)*.3},.1,p.pace*Math.max(.25,.4));
-  else steerMotion(body,beyond,.1,p.pace*.88);
+  if(t<=FAKE_TIME+1e-9)steerMotion(body,{x:body.x+sign,y:body.y-(aim.y-body.y)*.3},.1,p.pace*(p.star==='t6'?T6.fake:Math.max(.25,.4)));
+  else steerMotion(body,beyond,.1,p.pace*(p.star==='t6'?T6.burst:.88));
   path.push({t,x:body.x,y:body.y,vx:body.vx,vy:body.vy});
   if(t>FAKE_TIME&&distance(body,aim)<.5)break;
  }
@@ -189,7 +192,7 @@ export function afterTakeOn(p:PracticePlayer,aim:Vec,players:PracticePlayer[],ma
 export function shotOpening(p:PracticePlayer,body:PracticePlayer,after:PracticePlayer[],_risk:Risk,time:number):number{
  if(!shotZone(p,body))return 0;
  const there=assessShot(body,after),contest=shotContest(body,after,there.aim,{lead:preparationTime(p,'shoot')});
- return shotRead(p,there.open,contest.hurry,body,time)*SHOT_WORTH;
+ return shotRead(p,shotSight(p,there.distance,there.open,there.keeperCoverage),contest.hurry,body,time)*SHOT_WORTH;
 }
 
 /** What getting past the man gets him at `aim`, read in the picture he arrives in (afterTakeOn, at the moment the

@@ -5,6 +5,7 @@ import type {PracticePlayer} from './practice.js';
 import {contact,Vec} from './movement.js';
 import {readShotDanger,ShotDanger} from './practice-shot-defense.js';
 import {WORLD} from './world.js';
+import {T2,T6,T9} from './practice-star.js';
 
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
 const unit=(x:number,y:number)=>{const d=Math.hypot(x,y)||1;return {x:x/d,y:y/d};};
@@ -66,7 +67,9 @@ export function followThroughOf(d:PracticePlayer,closingSpeed:number,deficit=0):
  * has (his team-mates, keeper included, within 6 m of the carrier). Moved here from practice.ts
  * unchanged (B2), so the carrier's read of a duel can use the same odds. */
 export function duelChance(attacker:PracticePlayer,defender:PracticePlayer,cover:number):number{
- return clamp(.46+(defender.skills.defending-attacker.skills.control)*.035+(defender.skills.strength-attacker.skills.strength)*.014+(defender.energy-attacker.energy)*.001+cover*.06,.15,.85);
+ const odds=clamp(.46+(defender.skills.defending-attacker.skills.control)*.035+(defender.skills.strength-attacker.skills.strength)*.014+(defender.energy-attacker.energy)*.001+cover*.06,.15,.85);
+ // (star traits: t2) the first man since he got the ball; (t6) any man; (t9) his own tackle
+ const met=attacker.star==='t2'&&attacker.ready?odds*T2.tackle:attacker.star==='t6'?odds*T6.tackle:odds;return defender.star==='t9'?Math.min(.95,met+T9.win):met;
 }
 
 /** Regain fixes (2026-10-11): close quarters. A player who loses the ball with an opponent within BEATEN_NEAR m of him
