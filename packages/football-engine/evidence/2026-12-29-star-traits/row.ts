@@ -8,24 +8,19 @@ import {shadowMan,setTraitLab} from '../../src/practice-star';
 import DATA from '../2026-12-29-man-swaps/sides.json';
 import PROFILES from './profiles.json';
 
-const JOBS:Record<string,string[]>={'1-2-1':['GK','CB','W','W','ST'],'2-2':['GK','CB','CB','W','W']};
 const r3=(v:number)=>Math.round(v*1000)/1000;
 export function input(t:any):FrozenInput{
  const side=(code:string,s:0|1)=>{
   const x=(DATA as any).sides[code],ours=code===t.club;
   const man=(p:any,i:number,bench:boolean)=>{const id=`${code}${bench?'b':''}${i}`;return {id,name:p.name,short:id,number:bench?i+6:i+1,roles:p.roles,skills:{...p.skills},traits:{...p.traits},energy:100,archetype:'x',temperament:'x',note:'x',portrait:'p0001'} as any;};
   const five=x.five.map((p:any,i:number)=>man(p,i,false)),bench=x.bench.map((p:any,i:number)=>man(p,i,true));
-  if(ours){const m=five[t.slot];if(t.who!=='own'){const p=t.who==='avg'?(DATA as any).average[JOBS[x.formation][t.slot]]:(PROFILES as any)[t.who];m.name=t.who;m.skills={...p.skills};m.traits={...p.traits};if(p.roles)m.roles=p.roles;}if(t.trait)m.star=t.trait;}
+  if(ours){const m=five[t.slot];if(t.who!=='own'){const p=(PROFILES as any)[t.who];m.name=p.name;m.skills={...p.skills};m.traits={...p.traits};}if(t.trait)m.star=t.trait;}
   return {club:{id:code,name:x.name,code,color:s?'#d33f6a':'#3fd38a'},formation:x.formation,style:x.style,approach:{...x.approach},captain:five[1].id,lineup:five.map((p:any)=>p.id),bench:bench.map((p:any)=>p.id),players:[...five,...bench],plans:[],...(x.settings?{settings:x.settings}:{})};
  };
  const sides=[side(t.side===0?t.club:t.opp,0),side(t.side===0?t.opp:t.club,1)];
  return {v:1,match:`star-${t.club}-${t.k}`,seed:t.seed,kickoff:t.kickoff,duration:900,sides,injuries:{on:true,salt:Math.imul(t.seed,1597334677)>>>0,scale:.47,strength:.15},bookings:{v:1}} as unknown as FrozenInput;
 }
 export function compute(t:any){const i=input(t),back=setTraitLab(t.lab??{});let r;try{r=computeMatch(i);}finally{back();}if(r.dropped.length)throw Error('dropped '+r.dropped.join(' '));return {i,r};}
-function hisShots(ev:any[],men:any[],mi:number,us:number){return ev.filter(e=>e.k==='shot'&&e.a===men[mi].i&&e.sh?.o&&e.rk!=='penalty').map(e=>{
- const next=ev.find(x=>x.t>=e.t&&x!==e&&['goal','save','block','out','receive','turnover','shot'].includes(x.k)&&x.t<e.t+4000),o=e.sh.o,far=Math.hypot(us===0?48-o[0]/100:o[0]/100,o[1]/100);
- return [Math.round(far*10)/10,next?.k==='goal'||next?.k==='save'?1:0,next?.k==='goal'&&next.s===us?1:0,Math.round(e.t/1000)];});}
-function stateTime(ev:any[],i:number,end:number){let on:number|null=null,sum=0;for(const e of ev)if(e.k==='state'&&e.a===i&&e.st?.i==='t10'){if(!e.st.e)on=e.t;else if(on!==null){sum+=e.t-on;on=null;}}return Math.round((sum+(on!==null?end-on:0))/1000);}
 /** What a trait costs to compute: the same match without it and with it, back to back, twice, the order turned round (only
  * neighbours compare: a worker slows as it goes). One worker a shard. Milliseconds of CPU: [without, with]. */
 export function cost(t:any){
@@ -72,10 +67,6 @@ export function play(t:any){
   /** passes played to the client, passes he took, seconds he had the ball, his chances */
   toClient:ev.filter(e=>e.k==='pass'&&e.g===men[ci].i&&e.a!==men[ci].i).length,took:ev.filter(e=>e.k==='receive'&&e.a===men[ci].i).length,theirPasses:ev.filter(e=>e.k==='pass'&&men.find(q=>q.i===e.a)?.side!==us).length,hold:r3(hold),cx:r3(cx),
   gap:r3(gap/Math.max(1,theirs)),near:near.map(x=>r3(x/Math.max(1,theirs))),his:r3(spd[0]/Math.max(1,theirs)),
-  /** what he did: his shots [metres out, on target, goal, second]; take-ons tried and won; tackles that put a man down; passes he cut out; shots his side faced and conceded; seconds behind */
-  hisShots:hisShots(ev,men,mi,us),feints:ev.filter(e=>e.k==='feint'&&e.a===men[mi].i).length,beat:ev.filter(e=>e.k==='beat'&&e.a===men[mi].i).length,
-  saves:ev.filter(e=>e.k==='save'&&e.a===men[mi].i).length,faced:ev.filter(e=>e.k==='shot'&&(e.s??men.find(q=>q.i===e.a)?.side)!==us).length,state:stateTime(ev,men[mi].i,T.header.duration),
-  yellows:ev.filter(e=>e.k==='booking'&&e.a===men[mi].i).length,
   sprints:sprints[mi],others:[0,1,2].map(j=>r3(rest.reduce((s,x)=>s+sprints[x.k][j],0)/rest.length)),
   /** each of their outfielders: passes to him, passes he took, shots, chances, seconds our man was within 1.5 m of him, goals */ each,front,theirs:r3(theirs),
   /** his top speed (98th percentile) and share of time over 5.5 m/s: minutes 1-5, 6-10, 11-15 */

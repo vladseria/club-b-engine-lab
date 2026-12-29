@@ -13,7 +13,6 @@ import {steerMotion} from './movement.js';
 import {projectOpponents,ON_HIM,READ_AHEAD} from './practice-receive.js';
 import {arrivalTime} from './practice-arrival.js';
 import {WORLD} from './world.js';
-import {T2} from './practice-star.js';
 
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
 export interface FeintMemory {opponent:string;at:number;attacker:Vec;defender:Vec}
@@ -66,7 +65,6 @@ export function feintReleaseOpening(originalScore:number,defender:string,availab
  * discipline). Moved here from practice.ts unchanged (take-on price, 2026-10-19) so the carrier's read of a take-on
  * can use the same odds, as duelChance is shared with the carry's read. */
 export function feintFoolChance(p:PracticePlayer,d:PracticePlayer):number{
- if(p.star==='t2'&&p.ready)return T2.fool;
  return clamp(.42+(p.skills.control-d.skills.reading)*.055+(1-d.traits.discipline)*.1,.12,.8);
 }
 
