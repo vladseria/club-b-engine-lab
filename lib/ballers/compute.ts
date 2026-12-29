@@ -353,7 +353,9 @@ export interface EngineResult {duration:number;played?:number;players:{id:string
  /** (the penalty shootout) present when the input carried the key and the match ended level (practice-shootout.ts ShootoutResult, s). */
  shootout?:EngineShootout;
  /** (the referee's cards) present exactly when the input carried bookings: every blue as it went (practice-blue.ts BlueRecord, s). */
- blues?:{id:string;side:0|1;player:string;given:number;serves?:string;left?:number;up?:number;back?:number;how?:'time'|'goal';in?:string}[]}
+ blues?:{id:string;side:0|1;player:string;given:number;serves?:string;left?:number;up?:number;back?:number;how?:'time'|'goal';in?:string}[];
+ /** (star traits) present exactly when the input carried stars (practice-star.ts StarRecord): who has which, and the men one of them marked. */
+ stars?:readonly {side:0|1;player:string;trait:string;clients?:readonly {player:string;from:number}[]}[]}
 /** The engine's shootout as `compact` reads it (football-engine practice-shootout.ts ShootoutResult). */
 export interface EngineShootout {first:0|1;winner:0|1;score:[number,number];decided:number;to:number;
  kicks:{side:0|1;taker:string;keeper:string;from:number;end:number;result:NonNullable<ReplayEvent['pk']>['r'];stake?:{in?:0|1;out?:0|1}}[];
@@ -378,6 +380,8 @@ export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):Co
   players.push({i:index.get(`${side}:${id}`)!,side:side as 0|1,slot:-1,id,name:p.name,short:p.short,number:p.number,role:p.roles[0],portrait:p.portrait,captain:false,bench:true});
  }));
  players.sort((a,b)=>a.i-b.i);
+ // (star traits) who has one, by its number; no star = no key: the header is byte-identical
+ for(const s of r.stars??[]){const p=players.find(q=>q.i===idx(`${s.side}:${s.player}`));if(p)p.star=s.trait;}
  // Full time can come a few seconds past the match length, when the last attack
  // plays out (engine practice-match.ts attackAtFullTime): the header's duration
  // is when the whistle went (the watch screens' timeline); the chunk count stays
@@ -484,6 +488,10 @@ export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):Co
  const moments=styleMoments(r.events,r.surges,styles);
  for(const m of moments)if(m.event>=0)(events[m.event].mo??=[]).push(m.mark);
  const tallies=moments.length||styles.includes('combinations')?styleTallies(r.events,moments):null;
+ // (star traits) the man of theirs a star takes, from the moment he does (each its own event, in time order); none without one.
+ // Last, once every index into the engine's events has been used.
+ for(const s of r.stars??[])for(const c of s.clients??[]){const t=ms(c.from),a=idx(`${s.side}:${s.player}`),g=idx(c.player);if(a<0||g<0)continue;
+  const n=events.findIndex(e=>e.t>t);events.splice(n<0?events.length:n,0,{t,k:'client',x:'',a,g,s:s.side});}
  // Half-time (deliverables/ballers-half-time/DESIGN.md 2.2): the chunk that holds the whistle ends at it and the
  // next one starts at it, so no chunk mixes the halves and the live clock can release the second half's chunks after
  // the break (simulation.ts sends their t0 on the live clock). The count stays the match length's. The whistle's own

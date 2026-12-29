@@ -34,6 +34,8 @@ export interface LineDetail {
  /** Chances created: the last pass before a team-mate's shot or goal (assists included). */ kp:number;
  /** Shots on target: scored, or saved by the other side. */ so:number;
  /** Tackles won, interceptions, men beaten, fouls committed, clearances. */ tk:number;it:number;dr:number;fc:number;cl:number;
+ /** Tackles lost: he went in and the other man kept the ball (30 Dec 2026; absent on older lines, never read as 0). Tackles he went into are
+  * tk + tl + fc. Stored for the share a defender wins (transfers: private.ballers_tr_games `tw`, `tt`); no mark, board or growth reads it. */ tl?:number;
  /** In goal: seconds, goals conceded, shots on target faced, shots saved, clean sheet (1/0). */ gt?:number;ca?:number;sf?:number;ss?:number;cs?:number;
 }
 /** One player's line in one match (stored shape, short keys: it ships with every result). */
@@ -136,7 +138,8 @@ const emptyDetail=():LineDetail=>({m:0,ps:0,pc:0,kp:0,so:0,tk:0,it:0,dr:0,fc:0,c
 // nor does 'state' (a player match-state beginning or ending: a hurt man playing on, as he gets up); nor (cards in friendlies,
 // 22 Dec) 'card' (a card comes into play or ends) and 'cardMoment' (what a card does), which only a carded friendly has
 // (the referee's cards) 'booking' and 'blue' (a man booked; off for a blue, his time up, back on) are the referee's
-const OFF_BALL=new Set(['substitution','half','start','injury','stoppage','treatment','state','card','cardMoment','booking','blue']);
+// (star traits) nor 'client' (the man of theirs a star takes, from when)
+const OFF_BALL=new Set(['substitution','half','start','injury','stoppage','treatment','state','card','cardMoment','booking','blue','client']);
 /** After one of these a shot's flight is over (a save or a block is not: a parry may still go in). */
 const SHOT_OVER=new Set(['pass','receive','clearance','turnover','tackle','restart','out','shot','foul','offside','feint','beat','end']);
 /** How long a shot owns what happens to the ball (creditGoal's window). */
@@ -198,7 +201,7 @@ export function matchDetail(header:Pick<ReplayHeader,'players'|'duration'|'fullT
   }
   return -1;
  };
- const chances=new Set<number>();
+ const chances=new Set<number>(),lost=new Map<number,number>();
 
  for(let i=0;i<events.length;i++){
   const e=events[i],me=d(e.a);
@@ -214,7 +217,9 @@ export function matchDetail(header:Pick<ReplayHeader,'players'|'duration'|'fullT
    // (contest round) A ball nicked off a receiver as he meets a team-mate's pass (the reception duel; the last
    // touch before it is that pass) is won before he ever has it: the engine's team stats do not count it as a
    // tackle (tackles/tacklesWon count challenges on the man in possession), so it is his interception instead.
-   case 'tackle':{if(!me||e.s===undefined||possessionBefore(e.t)===e.s)break;
+   // (30 Dec) His side had it already: he kept it, and the man named with him went in and lost (`g`, on the other side).
+   case 'tackle':{if(!me||e.s===undefined)break;
+    if(possessionBefore(e.t)===e.s){if(e.g!==undefined&&header.players[e.g]&&side(e.g)!==e.s)lost.set(e.g,(lost.get(e.g)??0)+1);break;}
     const prev=touchBefore(i);if(prev?.k==='pass'&&prev.a!==undefined&&side(prev.a)!==e.s)me.it++;else me.tk++;break;}
    case 'turnover':{if(!me)break;const prev=touchBefore(i);if(prev?.k==='pass'&&prev.a!==undefined&&side(prev.a)!==side(e.a))me.it++;break;}
    case 'shot':{
@@ -242,6 +247,7 @@ export function matchDetail(header:Pick<ReplayHeader,'players'|'duration'|'fullT
   }
  }
  for(const j of chances){const x=d(events[j].a);if(x)x.kp++;}
+ for(const [i,x] of out)x.tl=lost.get(i)??0;
  for(const x of out.values()){
   x.m=Math.round(Math.min(x.m,full)/1000);
   if(x.gt===undefined)continue;
@@ -270,6 +276,7 @@ export function readPlayerStats(v:unknown):PlayerLine[]|null{
   // the stored mark (version 3): a number on the mark's scale, kept to one decimal; anything else is no mark
   if(typeof o.mk==='number'&&Number.isFinite(o.mk)&&o.mk>=3&&o.mk<=10)l.mk=Math.round(o.mk*10)/10;
   if(ROLES.includes(o.rl as RatingRole))l.rl=o.rl as RatingRole;
+  if(typeof o.tl==='number')l.tl=count(o.tl);
   // the Tribuna's keys (2 Nov 2026), only when stored
   if(typeof o.ds==='number'&&Number.isInteger(o.ds)&&o.ds>0&&o.ds<100000)l.ds=o.ds;
   if(typeof o.lg==='number'&&Number.isInteger(o.lg)&&o.lg>0&&o.lg<10000){l.lg=o.lg;if(o.lo===1)l.lo=1;}
@@ -290,7 +297,7 @@ export function withDetail(stored:unknown,derived:PlayerLine[]):unknown[]|null{
   if(!x||typeof x!=='object')return x;const o=x as Record<string,unknown>;
   const d=derived.find(l=>l.id===o.id&&l.side===o.side);if(!d)return x;
   const add:Record<string,unknown>={};
-  for(const k of DETAIL_KEYS)if(!(k in o)&&d[k]!==undefined)add[k]=d[k];
+  for(const k of [...DETAIL_KEYS,'tl'] as const)if(!(k in o)&&d[k]!==undefined)add[k]=d[k];
   if(!Object.keys(add).length)return x;
   changed=true;return {...o,...add};
  });
@@ -387,9 +394,9 @@ export function teamSeason(results:TeamResult[],club:string,o:{competition?:stri
 // ---------- form ----------
 /** One of his club's latest matches: what he did, or null when he didn't play. */
 export interface FormMatch {match_id:string;line:PlayerLine|null}
-/** His club's last `n` matches with a record, newest first. */
-export function playerForm(results:StatsResult[],id:string,club:string,n=3):FormMatch[]{
- return results.filter(r=>(r.home_club===club||r.away_club===club)&&readPlayerStats(r.player_stats)!==null)
+/** The last `n` matches with a record among his (lib/ballers/spells.ts hisResults: his club's, whichever it was then), newest first. */
+export function playerForm(his:readonly StatsResult[],id:string,n=3):FormMatch[]{
+ return his.filter(r=>readPlayerStats(r.player_stats)!==null)
   .sort((a,b)=>Date.parse(b.live_from??'')-Date.parse(a.live_from??''))
   .slice(0,n).map(r=>({match_id:r.match_id,line:readPlayerStats(r.player_stats)!.find(l=>l.id===id)??null}));
 }
