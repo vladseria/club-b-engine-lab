@@ -10,7 +10,15 @@ import type {PracticePlayer} from './practice.js';
  * a yellow and why; the second yellow is a blue, which sends him off (practice-blue.ts). The book only reads and nothing is
  * drawn, so until the first blue (or an order on a booking) the football is the match without the key.
  *
- * Friendlies' cards (practice-cards.ts) are something else: here it is always "booking", never "card".
+ * The played cards (practice-cards.ts) are something else: here it is always "booking", never "card". The two can be in one
+ * match (29 Dec). Where they meet:
+ *  - No Whistle: no fouls, so no bookings, while it lasts. The Phantom Penalty's foul never happened: nobody is booked for it.
+ *  - a man sent off loses what a card gave him while he is off, and has it again if its window is still open when he is back;
+ *  - a keeper up front for a card is still the keeper: another man serves his blue, and he never counts as an outfielder;
+ *  - Earthquake: a side a man short, or whole again, re-forms its halves at that stoppage;
+ *  - The Tunnel: the man who comes on takes over a blue still waiting; with nobody to come on it never leaves a side under a
+ *    keeper and BLUE_FLOOR men;
+ *  - Not Over: a blue's clock runs on through the added minutes.
  */
 export interface BookingInput {v:1;
  /** The lab's only (evidence/2026-12-22-blue-card): `force` sends these men off at the first stoppage from `at` (s) with no
