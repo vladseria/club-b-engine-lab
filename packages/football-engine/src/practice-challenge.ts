@@ -5,6 +5,7 @@ import type {PracticePlayer} from './practice.js';
 import {contact,Vec} from './movement.js';
 import {readShotDanger,ShotDanger} from './practice-shot-defense.js';
 import {WORLD} from './world.js';
+import {T2,T6,T9} from './practice-star.js';
 
 const distance=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.y-b.y);
 const unit=(x:number,y:number)=>{const d=Math.hypot(x,y)||1;return {x:x/d,y:y/d};};
@@ -37,7 +38,7 @@ export function resolveChallengeContact(d:PracticePlayer,a:PracticePlayer,ball:V
  const aim={x:attempt.aim.x+(ball.x-attempt.aim.x)*correction,y:attempt.aim.y+(ball.y-attempt.aim.y)*correction};
  const direction=unit(aim.x-d.x,aim.y-d.y);
  const followThrough=followThroughOf(d,closingSpeed,deficit);
- const reach=Math.min(1.3,distance(d,aim)+followThrough);
+ const reach=Math.min(d.star==='t9'?1.3*T9.reach:1.3,distance(d,aim)+followThrough);
  const foot={x:d.x+direction.x*reach,y:d.y+direction.y*reach};
  const ballAt=contact(d,foot,ball,ball,.24),legAt=contact(d,foot,a,a,.38);
  const collision=distance(d,a)<.6,leg=legAt!==null,body=leg||collision;
@@ -66,7 +67,9 @@ export function followThroughOf(d:PracticePlayer,closingSpeed:number,deficit=0):
  * has (his team-mates, keeper included, within 6 m of the carrier). Moved here from practice.ts
  * unchanged (B2), so the carrier's read of a duel can use the same odds. */
 export function duelChance(attacker:PracticePlayer,defender:PracticePlayer,cover:number):number{
- return clamp(.46+(defender.skills.defending-attacker.skills.control)*.035+(defender.skills.strength-attacker.skills.strength)*.014+(defender.energy-attacker.energy)*.001+cover*.06,.15,.85);
+ const odds=clamp(.46+(defender.skills.defending-attacker.skills.control)*.035+(defender.skills.strength-attacker.skills.strength)*.014+(defender.energy-attacker.energy)*.001+cover*.06,.15,.85);
+ // (star traits: t2) the first man since he got the ball; (t6) any man; (t9) his own tackle
+ const met=attacker.star==='t2'&&attacker.ready?odds*T2.tackle:attacker.star==='t6'?odds*T6.tackle:odds;return defender.star==='t9'?Math.min(.95,met+T9.win):met;
 }
 
 /** Regain fixes (2026-10-11): close quarters. A player who loses the ball with an opponent within BEATEN_NEAR m of him
@@ -92,7 +95,7 @@ export function readChallenge(d:PracticePlayer,a:PracticePlayer,ball:Vec,players
  const shot=readShotDanger(d,a,ball,players),urgency=shot.level;
  const cover=players.some(q=>q.id!==d.id&&q.side===d.side&&q.role!=='GK'&&distance(q,a)<10&&
   (q.x-a.x)*toGoal.x+(q.y-a.y)*toGoal.y>1);
- const reach=clamp((2.4-gap)/1.6,0,1),exposed=clamp((distance(d,a)-gap+.15)/.8,0,1);
+ const reach=clamp((2.4*(d.star==='t9'?T9.reach:1)-gap)/1.6,0,1),exposed=clamp((distance(d,a)-gap+.15)/.8,0,1);
  const balance=1-clamp((Math.abs(closingSpeed)-1.5)/5,0,1);
  const opportunity=reach*.3+exposed*.3+balance*.18+clamp(d.skills.defending/10,0,1)*.1+clamp(d.skills.reading/10,0,1)*.06+urgency*.06;
  const frustration=(d.traits.frustration??0)*Math.min(3,Math.max(0,deficit))/3;
@@ -103,7 +106,7 @@ export function readChallenge(d:PracticePlayer,a:PracticePlayer,ball:Vec,players
  // defender is balanced. Imminent shooting danger can justify accepting it.
  const penaltyRisk=inBox?challengeFoulChance(d,{closingSpeed},deficit)*(1.5+d.traits.discipline*2)*(1-urgency*.75):0;
  const emergencyAllowance=urgency>.32?urgency*(.06+d.traits.engagement*.14+frustration*.06):0;
- const threshold=ordinaryThreshold+penaltyRisk-emergencyAllowance;
+ const threshold=ordinaryThreshold+penaltyRisk-emergencyAllowance-(d.star==='t9'?T9.nerve:0);
  const ordinaryMargin=opportunity-ordinaryThreshold;
  const preferBlock=shot.canBlock&&urgency>.32&&ordinaryMargin<.05+d.traits.discipline*.16-d.traits.engagement*.15;
  let emergency=false;
@@ -113,7 +116,7 @@ export function readChallenge(d:PracticePlayer,a:PracticePlayer,ball:Vec,players
  }else if(screened){
   mode=goalSide<-.3?'recover':'contain';
   reason=mode==='recover'?'Adversarul protejează mingea; revine pe lângă el spre drumul porții.':'Mingea e protejată de corp; rămâne în față fără să intre prin adversar.';
- }else if(gap<=WORLD.contact.challenge.reach.v&&opportunity>=threshold){
+ }else if(gap<=WORLD.contact.challenge.reach.v*(d.star==='t9'?T9.reach:1)&&opportunity>=threshold){
   mode='challenge';emergency=opportunity<ordinaryThreshold+penaltyRisk;
   reason=emergency?'Poate șuta la poartă; riscă intrarea, deși nu are pasul bine așezat.':'Mingea e accesibilă; își așază pasul și încearcă s-o ia.';
  }
