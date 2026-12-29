@@ -14,6 +14,7 @@ export function alone(){
  let k=64;for(const power of ALL)for(const mode of [undefined,'jar','survival'])for(let n=0;n<2;n++)out.push({...match(k++,0xa10e),only:'cards',power,...(mode?{mode}:{})});
  return out;
 }
+export function cost(){return LIVE.flatMap((power,i)=>[0,1,2,3,4,5].map(n=>({...match(200+i*6+n,0xc057),power,cost:true})));}
 export function stress(){
  const out=[];let k=0;
  for(const power of ALL){

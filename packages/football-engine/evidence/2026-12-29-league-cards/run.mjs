@@ -14,10 +14,10 @@ if(!isMainThread){
  if(!process.env.SHARD_TOTAL)throw Error('The public lab only.');
  const argv=process.argv.slice(2),arg=(k,d)=>{const i=argv.indexOf(`--${k}`);return i>=0?argv[i+1]:d;};
  const T=await import('./tasks.mjs'),[a,b]=arg('n','0-0').split('-').map(Number),label=arg('label','run'),outDir=path.join(here,'results');mkdirSync(outDir,{recursive:true});
- const todo=shardTasks(arg('set')==='stress'?T.stress():arg('set')==='alone'?T.alone():T.strength(a,b,arg('arms')?.split(',')));
+ const todo=shardTasks(arg('set')==='cost'?T.cost():arg('set')==='stress'?T.stress():arg('set')==='alone'?T.alone():T.strength(a,b,arg('arms')?.split(',')));
  const bundles=await bundleRevs({entry:path.join(here,'row.ts'),revs:arg('revs')?parseRevs(arg('revs')):{eng:'working'},outDir});
  let failed=0,done=0;console.log(`${label}${shardNote()}: ${todo.length} matches`);
- await Promise.all(Array.from({length:Math.min(simWorkers(4),todo.length)},()=>new Promise(res=>{
+ await Promise.all(Array.from({length:Math.min(arg('set')==='cost'?1:simWorkers(4),todo.length)},()=>new Promise(res=>{
   const w=new Worker(fileURLToPath(import.meta.url),{workerData:bundles}),next=()=>{const t=todo.shift();if(!t){w.terminate();res();}else w.postMessage(t);};
   w.on('message',m=>{if(m.row.error){failed++;console.error('FAILED',JSON.stringify(m.row));}done++;appendFileSync(path.join(outDir,`${label}.jsonl`),JSON.stringify(m.row)+'\n');next();});
   w.on('error',e=>{failed++;console.error(e);res();});next();
