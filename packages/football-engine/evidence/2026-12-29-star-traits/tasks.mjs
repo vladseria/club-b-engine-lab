@@ -3,15 +3,8 @@
 // <trait>/<name>: the trait with other values (LAB below).
 // --arms a,b,... and --n from-to (k) choose them.
 const CLUBS=['ADJ','FCD','FDD','INT','MAL','MCB','MEN','NEO','RAP','RCS','TRS','UMA'];
-export const LAB={
- goalside:{t8:{far:.8,near:1}},half:{t8:{far:.5,near:.8}},
- front:{t8:{client:'front'}},'front-goalside':{t8:{client:'front',far:.8,near:1}},'front-half':{t8:{client:'front',far:.5,near:.8}},
- own:{t8:{client:'own'}},'own-goalside':{t8:{client:'own',far:.8,near:1}},'own-half':{t8:{client:'own',far:.5,near:.8}},
- a:{t8:{far:.2,near:.5}},b:{t8:{far:.5,near:.8}},c:{t8:{far:.8,near:1}},
- a0:{t8:{far:.2,near:.5,slack:0}},b0:{t8:{far:.5,near:.8,slack:0}},c0:{t8:{far:.8,near:1,slack:0}},off:{t8:{always:false}},
- r:{},nr:{t8:{restarts:false}},rd:{t8:{deep:true}},rdg:{t8:{deep:true,gap:.7,lead:.25,slack:.15}},rf:{t8:{deep:true,far:.5,near:.9}},
- fresh:{t11:{reserve:true}},
-};
+// The pilots' variants (FINDINGS.md) are in the commits they ran on; these are the ones the present engine still knows.
+export const LAB={rdg:{t8:{gap:.7,lead:.25,slack:.15,far:.8,near:1}}};
 export function tasks(arms,from,to){
  const out=[];
  for(let k=from;k<=to;k++)for(const a of arms){

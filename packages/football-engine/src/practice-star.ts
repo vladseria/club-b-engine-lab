@@ -3,7 +3,6 @@ import type {Fixture,Side} from './model.js';
 import type {Vec} from './movement.js';
 import {L,BOX_DEPTH} from './pitch.js';
 import type {PracticePlayer} from './practice.js';
-import {forwardRank} from './practice-headcount.js';
 
 /**
  * Star traits (29 Dec 2026). A trait is only a number here (t1 to t11): this file reaches every browser, so what a trait is
@@ -38,31 +37,25 @@ export function validateStars(value:unknown,fixture:Pick<Fixture,'teams'>):StarI
 }
 
 // ---- t8: one man of theirs is his ---------------------------------------------------------------------------------------------------
-/** What he does (the lab moves these: setTraitLab). `top`/`acceleration`: how much quicker than his man he is, only
- * while he is on him; `onBall`: also when his man has the ball. `gap`: how far off him he stands (m); `lead`: how far ahead he
- * has already read him (s). `far`/`near`: which side of his man, the share of the turn from the ball's side (0: in the pass) to
- * the goal's (1), far from our goal and close to it. `cut`: a pass being prepared for his man, he is on its line this far short
- * of him (m; 0: he doesn't). `client`: whom he takes: their most dangerous man, their most forward one, or whoever is his in
- * the ordinary marking. `always`: he stays by him while his own side has the ball too (possession changes about ninety times a
- * match, and without it he spent most of the first seconds of each on his way), goal-side, `slack` m further off him for every
- * metre the man is past SLACK_FROM m from our goal. `cost`: while he is on him, running costs him at most this share of his own top
- * pace. `restarts`: he goes to him at a throw and a goal kick too; `deep`: he follows him even where nobody would mark him (well
- * behind the ball, far from our goal). */
-export const T8={top:1.04,acceleration:1.12,onBall:true,gap:.9,lead:.15,far:.8,near:1,cut:1.1,client:'danger' as 'danger'|'front'|'own',always:true,slack:.3,cost:.45,restarts:true,deep:false};
+/** One man of theirs is his, all match: where that man goes he goes, whoever has the ball, and even where nobody would mark him
+ * (possession changes about ninety times a match: a marker who only comes to his man when it is lost spends the first seconds
+ * of each on his way). What it costs his side is theirs to live with: he is no outlet, and he leaves his place.
+ *  - `top`/`acceleration`: on his man he is this much quicker than him, whatever his own legs; `cost`: and that running costs
+ *    him at most this share of his own top pace;
+ *  - `gap`: how far off him he stands (m); `lead`: how far ahead he has already read him (s); `far`/`near`: which side of him,
+ *    the share of the turn from the ball's side (0: in the pass) to the goal's (1), far from our goal and close to it;
+ *  - `cut`: a pass being prepared for his man, he is on its line, this far short of him (m);
+ *  - `slack`: his own side on the ball, he stays goal-side of him, this much further off (m) for every metre the man is past
+ *    SLACK_FROM m from our goal. */
+export const T8={top:1.04,acceleration:1.12,cost:.45,gap:.9,lead:.15,far:.5,near:.9,cut:1.1,slack:.3};
 export const T8_TURN={from:9,to:20},SLACK_FROM=26;
-/** t11: his energy never drops. `reserve`: his short sprint reserve doesn't either (the lab). */
-export const T11={reserve:false};
 /** (measurement only, never in a match the app plays) other values for one match; returns what puts them back. */
-export function setTraitLab(o:{t8?:Partial<typeof T8>;t11?:Partial<typeof T11>}):()=>void{
- const was=[{...T8},{...T11}] as const;Object.assign(T8,o.t8);Object.assign(T11,o.t11);
- return ()=>{Object.assign(T8,was[0]);Object.assign(T11,was[1]);};
-}
+export function setTraitLab(o:{t8?:Partial<typeof T8>}):()=>void{const was={...T8};Object.assign(T8,o.t8);return ()=>{Object.assign(T8,was);};}
 
 /** Their most dangerous outfielder on the pitch: the man he takes. */
 export function shadowMan(players:readonly PracticePlayer[],side:Side):PracticePlayer|undefined{
  const worth=(p:PracticePlayer)=>.4*p.skills.pace+.2*p.skills.control+.15*p.skills.finishing+.05*p.skills.strength+1.5*(p.traits.dribble??0);
- const front=(p:PracticePlayer)=>T8.client==='front'?forwardRank(p.role):0;
- return players.filter(p=>p.side!==side&&p.role!=='GK').sort((a,b)=>front(b)-front(a)||worth(b)-worth(a)||a.id.localeCompare(b.id))[0];
+ return players.filter(p=>p.side!==side&&p.role!=='GK').sort((a,b)=>worth(b)-worth(a)||a.id.localeCompare(b.id))[0];
 }
 /** Where he stands: on his man, between him and the ball first, turning goal-side as the man nears our goal. */
 export function shadowSpot(q:Vec,man:Vec&{vx:number;vy:number},ball:Vec,goal:Vec):Vec{
@@ -108,7 +101,6 @@ export class Stars {
   let out:Map<string,string>|undefined;
   for(const p of players){
    if(p.role==='GK'||!this.is(p.id,'t8'))continue;
-   if(T8.client==='own'){(out??=new Map()).set(p.id,'*');continue;}
    const had=this.client.get(p.id);let man=had?players.find(q=>q.id===had):undefined;
    if(!man){
     man=shadowMan(players,p.side);if(!man)continue;

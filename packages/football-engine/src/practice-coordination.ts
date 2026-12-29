@@ -31,7 +31,7 @@ import {runReleaseAllowance} from './practice-awareness.js';
 import {LOSS_SCALE,REST_MARGIN,isRest,lossDanger,lossRead,restDefence} from './practice-rest-defence.js';
 import {eagerness,followsTeam,perceive} from './practice-perception.js';
 import {flightSamples,flightMeeting,expectedPassFlight} from './practice-flight.js';
-import {T8,shadowRest} from './practice-star.js';
+import {shadowRest} from './practice-star.js';
 import {defendOutOfPossession,offGoalLine,REGROUP_BEHIND} from './practice-defending.js';
 import type {DefendMemory} from './practice-defending.js';
 import {WORLD} from './world.js';
@@ -594,7 +594,6 @@ export function coordinateFootball(players:PracticePlayer[],ball:MovingBall,last
  // running clear at our goal, that comes first
  const shadows=context.shadows;
  if(shadows)for(const [id,t] of shadows){
-  if(t==='*')continue;
   const men=previous?.defending?.men[id];
   if(!players.some(p=>p.id===id&&p.side===defending)||unavailable.has(id)||instructed.has(id)||anchored.has(id)||locked.has(id))continue;
   if((men?.pin??-Infinity)>time&&men!.target!==t)continue;
@@ -1087,7 +1086,7 @@ export function coordinateFootball(players:PracticePlayer[],ball:MovingBall,last
   support={owner:receiver.id,side,moves};
  }
  // (star traits: t8) his side has the ball and it isn't his to play or to win: he stays by his man all the same
- if(shadows&&T8.always)for(const [id,t] of shadows){
+ if(shadows)for(const [id,t] of shadows){
   const p=players.find(p=>p.id===id),m=players.find(q=>q.id===t);if(!p||!m||p.side!==attacking||p.id===owner?.id||unavailable.has(id)||instructed.has(id)||flight.hunters.includes(id)||id===flight.receiver)continue;
   jobs[id]={player:id,purpose:'counter-cover',kind:'cover',aim:inside(shadowRest(m,{x:world(p.side,0),y:0})),speed:p.pace,reason:'Rămâne lângă omul lui și când mingea e la ai lui.',target:t,velocity:{x:m.vx,y:m.vy},since:jobs[id]?.target===t?jobs[id].since:time,until:time+2};
  }
