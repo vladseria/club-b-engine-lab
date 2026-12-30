@@ -3,6 +3,7 @@
 // can play one, so the laptop guard sends it to the lab with the app's match suites.
 import {describe, expect, it} from 'vitest';
 import {compact, computeMatch, sideStars, type EngineResult, type FrozenInput} from '../lib/ballers/compute';
+import {PRESETS} from '../lib/ballers/league';
 
 const S = {passing: 5, control: 5, finishing: 4, defending: 5, pace: 5, strength: 5, stamina: 6, reading: 6, aerial: 5, setPieces: 5, keeping: 1};
 const side = (tag: string) => { const players = Array.from({length: 6}, (_, n) => ({id: `${tag}-${n}`, name: `${tag} ${n}`, short: `${tag}${n}`, number: n + 1, roles: n ? ['CM'] : ['GK'], skills: S, traits: {}, energy: 100, archetype: 'x', temperament: 'x', note: 'x', portrait: 'p0010'}));
@@ -41,9 +42,10 @@ describe('the man to follow', () => {
   it('never refuses a match: a man who has left, one of his own, their keeper or nonsense is left out and named', () => {
     for (const [mark, why] of [['gone', 'mark: not in their squad'], ['aa-2', 'mark: not in their squad'], [7, 'mark: not in their squad'], ['bb-0', 'mark: their keeper']]) expect(sideStars(told(mark))).toEqual({stars: [{side: 0, player: 'aa-1', trait: 't8'}], dropped: [why]});
   });
-  it('is the man the replay names, from the first second (two short matches)', () => {
-    const plain = computeMatch(told()), own = plain.compact.chunks[0].e.find(e => e.k === 'client')!, id = (n: number) => plain.compact.header.players.find(p => p.i === n)!.id;
-    const other = ['bb-1', 'bb-2', 'bb-3', 'bb-4'].find(m => m !== id(own.g!))!, c = computeMatch(told(other)), men = c.compact.chunks.flatMap(k => k.e.filter(e => e.k === 'client'));
-    expect(c.dropped).toEqual([]); expect(men.map(e => [e.t, id(e.g!)])[0]).toEqual([0, other]); expect(JSON.stringify(c.compact.header)).not.toMatch(/mark/);
+  it('is the man the replay names, from the kick-off (two short matches)', () => {
+    const real = (mark?: string) => { const i = told(mark); for (const s of i.sides) s.approach = PRESETS.balanced; return i; };
+    const plain = computeMatch(real()), own = plain.compact.chunks[0].e.find(e => e.k === 'client')!, id = (n: number) => plain.compact.header.players.find(p => p.i === n)!.id;
+    const other = ['bb-1', 'bb-2', 'bb-3', 'bb-4'].find(m => m !== id(own.g!))!, c = computeMatch(real(other)), men = c.compact.chunks.flatMap(k => k.e.filter(e => e.k === 'client'));
+    expect(c.dropped).toEqual([]); expect(men.map(e => [e.t, id(e.g!)])[0]).toEqual([own.t, other]); expect(JSON.stringify(c.compact.header)).not.toMatch(/mark/);
   });
 });

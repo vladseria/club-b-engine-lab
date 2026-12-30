@@ -225,8 +225,8 @@ describe('on this engine build, Lab watches classify every start',()=>{
   // the lab; idea code unchanged; packages/football-engine/evidence/2026-12-22-blue-card/RELEASE.md).
   // 50472867 (23 Dec): a foul that injures the man is booked; behind the same key, so the trials are byte-identical again.
   // 258d8e0c (23 Dec): the penalty shootout, after the whistle and behind its own key; practice.ts untouched, the trials byte-identical.
-  // d2fbc915 (29 Dec): star traits, all eleven: 256 of 256 identical without a star
-  expect(ENGINE_BUILD.slice(0,8)).toBe('d2fbc915');
+  // 2d8d20b5 (30 Dec): star traits, all eleven, and a t8 told whom to follow: 256 of 256 identical without a star
+  expect(ENGINE_BUILD.slice(0,8)).toBe('2d8d20b5');
   const side=demoSide(),seen:Record<string,number>={};
   for(const st of STARTERS)for(const seed of [3,11,2026]){
    const fixture=withDefensiveApproach(trialFixture(side.team,seed),1,'original');fixture.seed=seed;
