@@ -28,6 +28,22 @@ test('t8 takes their most dangerous outfielder, keeps him while he is on the pit
  assert.deepEqual(s.records[0].clients,[{player:'1:b',from:0},{player:'1:c',from:20}]);
  assert.equal(s.shadows([{...me,role:'GK'},...men.slice(1)],30),undefined,'a keeper never');
 });
+test('t8 told whom to follow: him whenever he is on the pitch, his own choice until then, while he sits out and after',()=>{
+ const me=man('0:a',0,'CB',3),men=[me,man('1:g',1,'GK',10),man('1:b',1,'W',9),man('1:c',1,'ST',7),man('1:d',1,'CB',5)],later=man('1:e',1,'ST',4);
+ const at=(s,l,t)=>s.shadows(l,t).get('0:a'),told=mark=>new Stars([{side:0,player:'a',trait:'t8',mark}]);
+ const start=told('d');assert.equal(at(start,men,0),'1:d');assert.deepEqual(start.records[0].clients,[{player:'1:d',from:0}],'from the start, and never the other first');
+ assert.equal(at(start,men.filter(p=>p.id!=='1:d'),20),'1:b','gone, or sitting out a blue: he picks');
+ assert.equal(at(start,men,140),'1:d','back again');assert.equal(at(start,men.filter(p=>p.id!=='1:d'),300),'1:b');
+ assert.deepEqual(start.records[0].clients.map(c=>[c.player,c.from]),[['1:d',0],['1:b',20],['1:d',140],['1:b',300]]);
+ const bench=told('e');assert.equal(at(bench,men,0),'1:b');assert.equal(at(bench,[...men.slice(0,4),later],400),'1:e');
+ const goal=told('g');assert.equal(at(goal,men,0),'1:b','never the man in their goal');
+ const never=told('z'),own=new Stars([{side:0,player:'a',trait:'t8'}]);assert.equal(at(never,men,0),at(own,men,0));
+});
+test('the man to follow: only for a t8, only one of theirs; without him the key is what it was',()=>{
+ const t8={side:0,player:him(0,1),trait:'t8'};
+ assert.deepEqual(validateStars([{...t8,mark:him(1,4)}],f),[{...t8,mark:him(1,4)}]);assert.deepEqual(Object.keys(validateStars([{...t8,mark:undefined}],f)[0]),['side','player','trait']);
+ for(const bad of [{...t8,mark:'nobody'},{...t8,mark:4},{...t8,mark:null},{...t8,trait:'t11',mark:him(1,4)}])assert.throws(()=>validateStars([bad],f));
+});
 test('where he stands: a step off his man, never further from the pass than he is; on the line of a pass being prepared',()=>{
  const m={x:20,y:5,vx:0,vy:0},goal={x:0,y:0},ball={x:30,y:-5},spot=shadowSpot({x:20,y:4},m,ball,goal),far=v=>Math.hypot(v.x-m.x,v.y-m.y);
  assert.ok(Math.abs(far(spot)-T8.gap)<1e-9);

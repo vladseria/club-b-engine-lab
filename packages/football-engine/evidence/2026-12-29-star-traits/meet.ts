@@ -19,7 +19,7 @@ export function input(t:any):FrozenInput{
   const five=x.five.map((p:any,i:number)=>man(p,i,false)),bench=x.bench.map((p:any,i:number)=>man(p,i,true));
   const age:Record<string,number>=Object.fromEntries([...a.five.map((v:number,i:number)=>[`${code}${i}`,v]),...a.bench.map((v:number,i:number)=>[`${code}b${i}`,v])]);
   for(const m of men){const p=m.who==='avg'?(DATA as any).average[JOBS[x.formation][m.slot]]:(PROFILES as any)[m.who],q=five[m.slot];q.skills={...p.skills};q.traits={...p.traits};if(p.roles)q.roles=p.roles;if(m.trait)q.star=m.trait;if(m.age)age[q.id]=m.age;}
-  return {side:{club:{id:code,name:code,code,color:s?'#d33f6a':'#3fd38a'},formation:x.formation,style:x.style,approach:{...x.approach},captain:five[1].id,lineup:five.map((p:any)=>p.id),bench:bench.map((p:any)=>p.id),players:[...five,...bench],plans:[],...(x.settings?{settings:x.settings}:{})},age};
+  return {side:{club:{id:code,name:code,code,color:s?'#d33f6a':'#3fd38a'},formation:x.formation,style:x.style,approach:{...x.approach},captain:five[1].id,lineup:five.map((p:any)=>p.id),bench:bench.map((p:any)=>p.id),players:[...five,...bench],plans:[],...(x.settings?{settings:x.settings}:{}),...(!them&&t.mark!==undefined?{mark:`${t.opp}${t.mark}`}:{})},age};
  };
  const us=t.side as 0|1,s=[side(us===0?t.club:t.opp,0,us===1),side(us===0?t.opp:t.club,1,us===0)];
  return {v:1,match:`meet-${t.club}-${t.k}`,seed:t.seed,kickoff:t.kickoff,duration:900,sides:s.map(x=>x.side),
@@ -71,6 +71,10 @@ export function play(t:any){
  const card=(c.chunks.at(-1) as any).cards?.[0]??null;
  return {set:t.set,arm:t.arm,k:t.k,club:t.club,opp:t.opp,side:us,seed:t.seed,build:build.slice(0,8),mode:t.mode??null,power:t.power??null,fired:card?card.status:null,gf:c.score[us],ga:c.score[1-us],xf:r3(xg[0]),xa:r3(xg[1]),us:st(us),them:st(1-us),his,
   /** share of live play in our half; longest spell in theirs (s); share of outfield man-time standing; the longest one man stood in live play (s) */
+  /** (set `mark`) each of their starters: passes to him, passes he took, shots, chances, goals; and whom he followed, from when */
+  each:t.set==='mark'?[1,2,3,4].map(j=>{const id=`${t.opp}${j}`,i=men.find(q=>q.id===id)!.i,l:any=lines.find((x:any)=>x.id===id)??{};let x=0;for(const e of ev)if(e.k==='shot'&&e.a===i)x+=shotChance(e)??0;
+   return [j,ev.filter(e=>e.k==='pass'&&e.g===i&&e.a!==i).length,ev.filter(e=>e.k==='receive'&&e.a===i).length,l.sh??0,r3(x),l.g??0];}):undefined,
+  clients:t.set==='mark'?ev.filter(e=>e.k==='client').map(e=>[men.find(q=>q.i===e.g)!.id,Math.round(e.t/1000)]):undefined,
   where:[r3(inOurs/Math.max(1,live)),Math.round(pinned),r3(still/Math.max(1,manTime)),r3(stood)],
   fastest:[r3(fastest[0]),fastest[1]<0?null:men[fastest[1]].id],least,longest:Math.round(longest/1000),end,
   blues:blues?.map((b:any)=>[b.player,Math.round(b.left??-1),b.back===undefined?null:Math.round(b.back)])??null,states:ev.filter(e=>e.k==='state'&&!e.st.e).map(e=>[men.find(m=>m.i===e.a)?.id,e.st.i]),wrong:[...wrong]};

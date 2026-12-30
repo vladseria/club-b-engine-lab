@@ -17,9 +17,10 @@ import type {PracticePlayer} from './practice.js';
  */
 export type TraitId='t1'|'t2'|'t3'|'t4'|'t5'|'t6'|'t7'|'t8'|'t9'|'t10'|'t11';
 export const TRAITS:readonly TraitId[]=['t1','t2','t3','t4','t5','t6','t7','t8','t9','t10','t11'];
-export interface StarInput {side:Side;player:string;trait:TraitId}
+/** `mark` (t8 only): the squad id of the man of theirs he is told to follow; absent, he picks for himself. */
+export interface StarInput {side:Side;player:string;trait:TraitId;mark?:string}
 /** What the result carries. `clients` (t8): the men he has had, and from which second. */
-export interface StarRecord {side:Side;player:string;trait:TraitId;clients?:{player:string;from:number}[]}
+export interface StarRecord {side:Side;player:string;trait:TraitId;mark?:string;clients?:{player:string;from:number}[]}
 
 const ID=/^[A-Za-z0-9_.:@+-]{1,64}$/;
 /** Throws on an invalid list; returns a normalized deep copy. */
@@ -32,7 +33,10 @@ export function validateStars(value:unknown,fixture:Pick<Fixture,'teams'>):StarI
   if(!TRAITS.includes(o.trait))throw Error('Unknown star trait.');
   if(!fixture.teams[o.side].squad.some(p=>p.id===o.player))throw Error('A star must be in his squad.');
   const key=`${o.side}:${o.player}`;if(seen.has(key))throw Error('One trait a man.');seen.add(key);
-  return {side:o.side,player:o.player,trait:o.trait};
+  if(o.mark===undefined)return {side:o.side,player:o.player,trait:o.trait};
+  if(o.trait!=='t8')throw Error('Only a t8 is told whom to follow.');
+  if(typeof o.mark!=='string'||!fixture.teams[o.side===0?1:0].squad.some(p=>p.id===o.mark))throw Error('The man he is told to follow must be in their squad.');
+  return {side:o.side,player:o.player,trait:o.trait,mark:o.mark};
  });
 }
 
@@ -169,20 +173,25 @@ export class Stars {
  readonly records:StarRecord[];
  private readonly by=new Map<string,TraitId>();
  private readonly client=new Map<string,string>();
+ /** The man each was told to follow, by the engine's ids. */
+ private readonly told=new Map<string,string>();
  constructor(list:readonly StarInput[]){
   this.records=list.map(s=>({...s}));
-  for(const s of list)this.by.set(`${s.side}:${s.player}`,s.trait);
+  for(const s of list){this.by.set(`${s.side}:${s.player}`,s.trait);if(s.mark!==undefined)this.told.set(`${s.side}:${s.player}`,`${s.side===0?1:0}:${s.mark}`);}
  }
  is(id:string,trait:TraitId):boolean{return this.by.get(id)===trait;}
  of(id:string):TraitId|undefined{return this.by.get(id);}
- /** Who shadows whom now (he -> his man). He keeps his man while the man is on the pitch, then takes the next. */
+ /** Who shadows whom now (he -> his man). He keeps his man while the man is on the pitch, then takes the next. The man he
+  * was told to follow comes first whenever he is on the pitch and not in goal: until he comes on, while he sits out and once he is off, he picks for
+  * himself as ever. */
  shadows(players:readonly PracticePlayer[],time:number):ReadonlyMap<string,string>|undefined{
   let out:Map<string,string>|undefined;
   for(const p of players){
    if(p.role==='GK'||!this.is(p.id,'t8'))continue;
-   const had=this.client.get(p.id);let man=had?players.find(q=>q.id===had):undefined;
-   if(!man){
-    man=shadowMan(players,p.side);if(!man)continue;
+   const had=this.client.get(p.id),told=this.told.get(p.id);let man=told!==undefined?players.find(q=>q.id===told&&q.role!=='GK'):undefined;
+   man??=had?players.find(q=>q.id===had):undefined;
+   if(!man||man.id!==had){
+    man??=shadowMan(players,p.side);if(!man)continue;
     this.client.set(p.id,man.id);
     const r=this.records.find(r=>`${r.side}:${r.player}`===p.id)!;(r.clients??=[]).push({player:man.id,from:time});
    }

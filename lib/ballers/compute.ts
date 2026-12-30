@@ -33,7 +33,9 @@ export interface FrozenPlan {idea:string;key:string;name:string;plan:Record<stri
  * the club has one; absent in every input frozen before it, which means 'balanced'. */
 import type {FrozenSwitch} from './switch-input';
 export type {FrozenSwitch};
-export interface FrozenSide {club:{id:string;name:string;code:string;color:string};formation:'1-2-1'|'2-2'|'2-1-1';style:string;approach:StoredApproach;captain:string;lineup:string[];bench:string[];players:FrozenPlayer[];plans:FrozenPlan[];substitutions?:PrepOrder[];settings?:MatchSettings;voice?:Voice;switch?:FrozenSwitch}
+/** `mark` (star traits; deliverables/ballers-transfers/build/MARK.md): the frozen player id of the opponent this side's man with t8 is told to
+ * follow; absent, he picks for himself. */
+export interface FrozenSide {mark?:string;club:{id:string;name:string;code:string;color:string};formation:'1-2-1'|'2-2'|'2-1-1';style:string;approach:StoredApproach;captain:string;lineup:string[];bench:string[];players:FrozenPlayer[];plans:FrozenPlan[];substitutions?:PrepOrder[];settings?:MatchSettings;voice?:Voice;switch?:FrozenSwitch}
 /** The engine's opt-in injury key (private.ballers_showcase_injury_key; deliverables/ballers-showcase/contracts/ENGINE.md
  * §1: on, its own salt, ages per side by squad id). Bebe's showcase always; a league match only when fitness is on for
  * both clubs (deliverables/ballers-fitness/DESIGN.md §3.1), with `scale` (both causes' risk) and `strength` (a tackle's
@@ -203,13 +205,17 @@ export interface Computed {compact:CompactMatch;dropped:string[];engineBuild:str
  /** Ballers fitness: present only when the input carries the `fitness` marker. */ energy?:EnergySpent[]}
 
 /** The men with a star trait, as the engine's `stars` key takes them. A trait this build doesn't know is left out and
- * reported, never a refused match. */
+ * reported, never a refused match; so is a man to follow who isn't in the other squad any more, or keeps their goal. */
 export function sideStars(input:FrozenInput):{stars:StarInput[];dropped:string[]}{
  const stars:StarInput[]=[],dropped:string[]=[];
  input.sides.forEach((s,side)=>{for(const p of s.players){
   if(p.star===undefined||p.star===null)continue;
   const trait=STAR_TRAITS.find(t=>t===p.star);
-  if(trait)stars.push({side:side as 0|1,player:p.id,trait});else dropped.push(`star:${p.star}`);
+  if(!trait){dropped.push(`star:${p.star}`);continue;}
+  const him:StarInput={side:side as 0|1,player:p.id,trait};stars.push(him);
+  if(trait!=='t8'||s.mark===undefined||s.mark===null)continue;
+  const theirs=input.sides[1-side],man=theirs.players.find(q=>q.id===s.mark);
+  if(!man)dropped.push('mark: not in their squad');else if(man.roles[0]==='GK'||theirs.lineup[0]===man.id)dropped.push('mark: their keeper');else him.mark=man.id;
  }});
  return {stars,dropped};
 }

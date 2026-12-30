@@ -7,6 +7,8 @@ const PAIRS=[['p17',[1,4],[7,3]],['p26',[2,2],[6,3]],['p38',[3,0],[8,1]],['p27',
 // a star in every line, and a side of five
 const TEAMS=[['three',[[3,0],[2,3],[7,4]]],['five',[[3,0],[8,1],[2,2],[6,3],[1,4]]]];
 const both=([,[a,x],[b,y]],o={})=>[star(a,x,o),star(b,y,o)];
+// each club's two outfield starters with the most chances a match (rows of g1confirm to t2fresh, no t8), by place
+const RANK={FCD:[4,3],ADJ:[4,2],FDD:[4,2],MAL:[2,4],INT:[4,3],MEN:[4,3],NEO:[3,4],MCB:[4,2],RAP:[4,3],TRS:[3,4],RCS:[4,3],UMA:[4,2]};
 export function tasks(set){
  const out=[];
  // two stars in one side: neither, one, the other, both
@@ -27,6 +29,9 @@ export function tasks(set){
    for(const mode of ['jar','survival','draft'])out.push({set,arm:`${mode}:t${n}`,...at(n*3+j,0x40de),men:[star(n,PLACE[n])],mode});
    out.push({set,arm:`blue:t${n}`,...at(n*3+j,0xb10e),men:[star(n,PLACE[n])],force:[[false,PLACE[n],150+j*250]]});}
   for(let j=0;j<4;j++)out.push({set,arm:`their-blue:t8`,...at(40+j,0xb10e),men:[star(8,1)],force:[[true,1+j,200]]});}
+ // whom a t8 follows: nobody has the trait, his own choice, their man with the most chances, the second, their centre-back
+ if(set==='mark')for(let k=0;k<132;k++){const f=at(k,0x3a4c),r=RANK[f.opp];
+  for(const [arm,o,mark] of [['none',{trait:undefined}],['own',{}],['best',{},r[0]],['second',{},r[1]],['harmless',{},1]]){const s=star(8,1,o);if(!s.trait)delete s.trait;out.push({set,arm,...f,men:[s],...(mark?{mark}:{})});}}
  if(set==='cost')for(let k=0;k<20;k++)out.push({set,arm:'two stars and a card',...at(k,0xc057),men:k%2?both(PAIRS[0]):both(PAIRS[1]),power:k%4<2?'ten-out-of-ten':'the-man-he-will-be',cost:true});
  return out;
 }
