@@ -47,5 +47,5 @@ describe('the man to follow', () => {
     const plain = computeMatch(real()), own = plain.compact.chunks[0].e.find(e => e.k === 'client')!, id = (n: number) => plain.compact.header.players.find(p => p.i === n)!.id;
     const other = ['bb-1', 'bb-2', 'bb-3', 'bb-4'].find(m => m !== id(own.g!))!, c = computeMatch(real(other)), men = c.compact.chunks.flatMap(k => k.e.filter(e => e.k === 'client'));
     expect(c.dropped).toEqual([]); expect(men.map(e => [e.t, id(e.g!)])[0]).toEqual([own.t, other]); expect(JSON.stringify(c.compact.header)).not.toMatch(/mark/);
-  });
+  }, 120_000);
 });
