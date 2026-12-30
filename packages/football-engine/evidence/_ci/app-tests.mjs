@@ -31,7 +31,7 @@ export const SUITES=['ballers-approach','ballers-board-trim','ballers-chances','
  'ballers-match-settings','ballers-orders-squad13','ballers-p5','ballers-pipeline','ballers-practice-tally',
  'ballers-routines','ballers-save','ballers-starters','ballers-stats','ballers-sub-moments','ballers-voice',
  'gp-board-truth','gp-wp2-clips','gp-wp2','gp-wp3','gp-wp4','gp-wp5','ballers-plan-switch-match','ballers-half-time-compact','ballers-practice-opponent',
- 'ballers-fitness-compute','ballers-fitness-own-five','cards-tunnel-rating','ballers-bookings-replay','ballers-shootout','transfers-frozen-input','transfers-match-inputs','transfers-star-replay'];
+ 'ballers-fitness-compute','ballers-fitness-own-five','cards-tunnel-rating','ballers-bookings-replay','ballers-shootout','transfers-frozen-input','transfers-match-inputs','transfers-star-replay','transfers-ready-practice'];
 const SPLIT='gp-board-truth';
 // Tests that cannot run on the lab, by suite: [title substring, why]. Each is reported as "not on the lab".
 export const LAB_SKIPS={

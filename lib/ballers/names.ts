@@ -7,7 +7,15 @@
 
 export interface Named {id: string; short: string; name: string; number?: number | string | null}
 
+/** Men whose name is one thing though it is written in two words (a word game: "Teo Rema" cut in two says nothing): their short name IS the whole of it. The
+ *  database says so in `short`; the league's loader tells it here, for the sentences that hold no more than a man's name (a stored record, a match's line). */
+const WHOLE = new Set<string>();
+export function rememberWhole(men: readonly Pick<Named, 'name' | 'short'>[]): void { for (const m of men) if (m.short === m.name && /\s/.test(m.name)) WHOLE.add(m.name); }
+/** How a man is named the second time, from his whole name alone: his last word, or the whole of a name that can't be cut. */
+export const surname = (name: string): string => { const n = name.trim(); return WHOLE.has(n) ? n : n.split(/\s+/).at(-1) ?? name; };
+
 const initialOf = (m: Named) => {
+  if (m.name === m.short) return null;
   const first = m.name.trim().split(/\s+/)[0] ?? '';
   return first && first.toLowerCase() !== m.short.trim().toLowerCase() ? `${first[0].toUpperCase()}. ${m.short}` : null;
 };

@@ -18,7 +18,7 @@ import {withRules,type GrowthAfter,type GrowthRow,type GrowthRules} from './grow
 import {BROADCAST_MAX_SECONDS} from './league';
 import type {GrowthTick} from './memory';
 import type {RoundGrowth} from './tribuna';
-import {toldApart} from './names';
+import {rememberWhole,toldApart} from './names';
 
 const CLUB_COLUMNS='id,space,name,code,color,crest,motto,anthem,chant,ai,manager,captain,created_at';
 
@@ -107,6 +107,7 @@ export async function loadLeague(space:string):Promise<LeagueData>{
   return {match_id:r.match_id,competition_id:r.competition_id,round_id:r.round_id,home_club:r.home_club,away_club:r.away_club,home_goals:r.home_goals,away_goals:r.away_goals,
    stats:d.stats,duration:r.duration,engine_build:r.engine_build,live_from:r.live_from,visible_from:r.visible_from,player_stats:d.player_stats};});
  const men=must(players) as (Player&{club_id:string|null})[];
+ rememberWhole(men);
  return {clubs:must(clubs) as Club[],players:toldApart(men.filter((p):p is Player=>p.club_id!==null),p=>p.club_id),away:men.filter(p=>p.club_id===null).map(p=>({...p,club_id:''})),rounds:must(rounds) as Round[],matches:must(matches) as Match[],
   results:full,competitions:must(competitions) as Competition[],archive:must(archive) as Archive[]};
 }

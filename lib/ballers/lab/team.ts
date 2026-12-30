@@ -48,9 +48,9 @@ export const inSlot=(side:LabSide,n:number)=>side.players.find(p=>p.id===side.te
 
 /** One side of a practice match, in the official frozen shape (no bench changes, no ideas unless given).
  * `settings` (the prep's match settings) is carried only when not default, as the freeze does. A star brings his trait. */
-export function frozenSide(club:Pick<Club,'id'|'name'|'code'|'color'>,squad:Player[],v:{lineup:string[];formation:Formation;style:Style;approach:StoredApproach;captain:string|null;settings?:unknown},plans:FrozenPlan[]=[]):FrozenSide{
+export function frozenSide(club:Pick<Club,'id'|'name'|'code'|'color'>,squad:Player[],v:{lineup:string[];formation:Formation;style:Style;approach:StoredApproach;captain:string|null;settings?:unknown;/** the opponent his man with t8 is told to follow (build/MARK.md) */ mark?:string|null},plans:FrozenPlan[]=[]):FrozenSide{
  const settings=v.settings?normalizeSettings(v.settings,v.lineup):null;
- return {...(settings&&!isDefault(settings)?{settings}:{}),club:{id:club.id,name:club.name,code:club.code,color:club.color},formation:v.formation,style:v.style,approach:v.approach,
+ return {...(settings&&!isDefault(settings)?{settings}:{}),...(v.mark?{mark:v.mark}:{}),club:{id:club.id,name:club.name,code:club.code,color:club.color},formation:v.formation,style:v.style,approach:v.approach,
   captain:v.captain&&v.lineup.includes(v.captain)?v.captain:v.lineup[1],lineup:[...v.lineup],bench:squad.filter(p=>!v.lineup.includes(p.id)).map(p=>p.id),
   players:squad.map(p=>({id:p.id,name:p.name,short:p.short,number:p.number,roles:[...p.roles],skills:{...p.skills},traits:{...p.traits},energy:p.energy,archetype:p.archetype,temperament:p.temperament,note:p.note,portrait:p.portrait,...(p.star?{star:p.star}:{})})),plans};
 }
