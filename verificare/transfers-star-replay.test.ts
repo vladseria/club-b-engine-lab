@@ -43,7 +43,7 @@ describe('the man to follow', () => {
     for (const [mark, why] of [['gone', 'mark: not in their squad'], ['aa-2', 'mark: not in their squad'], [7, 'mark: not in their squad'], ['bb-0', 'mark: their keeper']]) expect(sideStars(told(mark))).toEqual({stars: [{side: 0, player: 'aa-1', trait: 't8'}], dropped: [why]});
   });
   it('is the man the replay names, from the kick-off (two short matches)', () => {
-    const real = (mark?: string) => { const i = told(mark); for (const s of i.sides) s.approach = PRESETS.balanced; return i; };
+    const real = (mark?: string) => { const i = told(mark); for (const s of i.sides) { s.approach = PRESETS.balanced; for (const p of s.players) p.traits = {risk: .5, dribble: .5, runs: .5, comesShort: .5, engagement: .5, discipline: .7}; } return i; };
     const plain = computeMatch(real()), own = plain.compact.chunks[0].e.find(e => e.k === 'client')!, id = (n: number) => plain.compact.header.players.find(p => p.i === n)!.id;
     const other = ['bb-1', 'bb-2', 'bb-3', 'bb-4'].find(m => m !== id(own.g!))!, c = computeMatch(real(other)), men = c.compact.chunks.flatMap(k => k.e.filter(e => e.k === 'client'));
     expect(c.dropped).toEqual([]); expect(men.map(e => [e.t, id(e.g!)])[0]).toEqual([own.t, other]); expect(JSON.stringify(c.compact.header)).not.toMatch(/mark/);
