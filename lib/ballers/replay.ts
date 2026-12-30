@@ -37,6 +37,9 @@ export interface ReplayPlayer {
   * frozen with the `fitness` marker (and a practice match played with fitness on), so every other header is
   * byte-identical; its presence is how a screen knows fitness was on for that match. Never shown as a number. */
  energy?:number;
+ /** (star traits, 29 Dec; deliverables/ballers-transfers/build/TRAITS.md) a star's trait, by the engine's number only ('t1' to
+  * 't11'): what it is called comes from a door (ballers_tr_man), never from here. Only men in the two squads are in a header, so
+  * nobody who hasn't been on sale is. Absent on everybody else and on every older replay. */ star?:string;
 }
 /** The header with each man's energy at kickoff (ReplayPlayer.energy) from `start`; a man it has no number for keeps
  * none. Compute adds them under the `fitness` marker (lib/ballers/compute.ts compact), practice when fitness is on. */
@@ -177,6 +180,9 @@ export interface ReplayChunk {v:typeof REPLAY_VERSION;i:number;t0:number;t1:numb
   * A shootout's chunks are the ones past the header's count (index `chunks` and on), each CHUNK_SECONDS long from the whistle.
   * The header says nothing about them, so nothing tells early that there will be one, or how long it runs. Absent from every
   * other replay, so the version stays 2. */ more?:1}
+
+/** (star traits) event k 'client' (a = the star, g = the man of theirs he takes from then on, s = his side): when he picks him, so
+ * nothing says before kick-off whom it will be. Nobody without that trait has one. */
 
 /** An idea the engine selected during the match (owner-only names live elsewhere). */
 export interface ReplayIdea {seq:number;side:0|1;t:number;endedAt:number|null;status:string;endReason:string|null;

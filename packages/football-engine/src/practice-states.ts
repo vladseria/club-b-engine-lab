@@ -1,5 +1,6 @@
 import type {Side,Skills,Traits} from './model.js';
 import {WORLD} from './world.js';
+import {T10} from './practice-star.js';
 
 /**
  * Player match-states (1 Nov 2026; deliverables/ballers-showcase/contracts/ENGINE.md §10 and
@@ -38,7 +39,7 @@ import {WORLD} from './world.js';
  *    `form.tireless` where it spends them), so he can sprint flat out for as long as it lasts.
  * A row with none of the effects is a MARK only (the card's men "under a card": the watch's mark and nothing else).
  */
-export type StateId='injured'|'perfect'|'prime'|'hard'|'shaken'|'spot-kick'|'flying'|'camped'|'all-in';
+export type StateId='injured'|'perfect'|'prime'|'hard'|'shaken'|'spot-kick'|'flying'|'camped'|'all-in'|'t10';
 /** How his body works while the state holds: multipliers (1 = as he is). `tireless`: he doesn't tire (above). */
 export interface Form {top:number;acceleration:number;strike:number;reach:number;tireless?:true}
 export type HabitKey='risk'|'dribble'|'runs'|'engagement'|'audacity'|'keeperSweep';
@@ -101,6 +102,10 @@ export const STATE_EFFECTS:Record<StateId,StateEffect>={
  flying:mark('pleacă din poartă și joacă în câmp.','se întoarce în poartă.'),
  camped:mark('se baricadează în fața porții.','iese din baricadă.'),
  'all-in':mark('aruncă totul în atac.','se oprește.'),
+ /** (star traits: t10, practice-star.ts) his side is behind: everything about him rises. */
+ get t10():StateEffect{const s=T10.skill;return {form:{top:T10.top,acceleration:T10.acceleration,strike:T10.strike,reach:1},tireless:true,
+  skills:{passing:s,control:s,finishing:s,defending:s,pace:1,strength:s,stamina:s,reading:s,aerial:s,setPieces:s},habits:{dribble:T10.dare,audacity:T10.dare,runs:T10.dare},
+  begins:name=>`${name} se aprinde: ai lui sunt conduși.`,ends:name=>`${name} se liniștește.`};},
 };
 /** No skill above this (the engine's validated range), no habit above 1. */
 const SKILL_MAX=12;
@@ -153,6 +158,8 @@ export class PlayerStates {
   }
   return {began,ended};
  }
+ /** Is he in it, or about to be? */
+ holds(player:string,id:StateId):boolean{return this.waiting.some(w=>w.p.id===player&&w.r.id===id)||!!this.active.get(player)?.states.some(r=>r.id===id);}
  /** (cards) His state `id` now ends at `at` (a card's window closed early, or its close is known only now): it ends
   * at the first tick from then (only ever moved earlier, or set where it had none: full time). */
  cut(player:string,id:StateId,at:number):void{
@@ -174,7 +181,7 @@ export class PlayerStates {
  /** His skills, habits and form under every state he is in (they multiply); his own back when none is left. */
  private apply(a:Active){
   const p=a.p;
-  if(!a.states.length){p.skills=a.own.skills;p.traits=a.own.traits;delete p.form;a.shown={skills:p.skills,traits:p.traits};return;}
+  if(!a.states.length){p.skills=a.own.skills;p.traits=a.own.traits;p.form=undefined;a.shown={skills:p.skills,traits:p.traits};return;}
   const skills={...a.own.skills},traits={...a.own.traits},form:Form={top:1,acceleration:1,strike:1,reach:1};
   for(const r of a.states){
    const e=STATE_EFFECTS[r.id];
