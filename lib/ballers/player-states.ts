@@ -33,9 +33,8 @@ export interface StateMarkAt {pos:number;id:MarkKind}
 export const MOMENT_MS=4000;
 /** The mark a state draws. */
 export const markOf=(id:StateKind):MarkKind=>id==='injured'?'injured':id==='ghost'?'ghost':'card';
-/** States that hold every man on the pitch (No Whistle's `hard`): never marked, see above. `t10` is a star's own (no card is on him): its mark, if it
- * gets one, is still to be drawn. */
-export const UNMARKED:ReadonlySet<string>=new Set(['hard','t10']);
+/** States that hold every man on the pitch (No Whistle's `hard`): never marked, see above. */
+export const UNMARKED:ReadonlySet<string>=new Set(['hard']);
 /** Which mark wins on one man: a moment's ghost, then the injured cross, then the card. */
 const RANK:Record<MarkKind,number>={ghost:0,injured:1,card:2};
 

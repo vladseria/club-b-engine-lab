@@ -19,7 +19,6 @@ import {turnoverPrice,deliveryLossWeight} from './practice-rest-defence.js';
 import {daring,perceive} from './practice-perception.js';
 import {feltPressure,possessionSafety,readerMargin,readKickHorizon,carrierMeets} from './practice-possession.js';
 import type {PasserRead} from './practice-possession.js';
-import {shotSight} from './practice-star.js';
 import {WORLD} from './world.js';
 import {SPLIT,FAR,reachable} from './practice-split.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
@@ -320,7 +319,7 @@ export function readDelivery(p:PracticePlayer,q:PracticePlayer,aim:Vec,players:P
  const opponents=players.filter(d=>d.side!==p.side&&d.role!=='GK');
  const value=(player:PracticePlayer,context:PracticePlayer[])=>{
   const shot=assessShot(player,context),blocked=laneRisk(player,shot.aim,opponents,(BALL_KICK_SHOT_BASE+player.skills.finishing*BALL_KICK_SHOT_PER)*(player.form?.strike??1));
-  return shotSight(player,shot.distance,shot.quality,shot.keeperCoverage)*(1-blocked)*(.65+clamp(player.skills.finishing/10,0,1)*.35);
+  return shot.quality*(1-blocked)*(.65+clamp(player.skills.finishing/10,0,1)*.35);
  };
  // R3 P2: when the carrier himself has a shot on, a pass that lowers the
  // team's shooting chance is charged for it (shotGain below 0), wherever the
@@ -385,7 +384,7 @@ export function priceGroundPass(p:PracticePlayer,q:PracticePlayer,players:Practi
    const advance=passAdvance(p,p,aim),threat=clamp((depth(p,aim.x)-X(65))/X(32),0,1)*(1-Math.abs(aim.y)/Y(40));
    const delivery=readDelivery(p,q,aim,players,risk,laneRisk,pass.flight,context);
    const next=passProspects(p,from,q,aim,players,pass.flight,own)*(1-risk);
-   const score=-caught+next-(obstruction??teammatePassObstruction(p,q,aim,players,pass.flight))*.75+.25+advance*(.24+p.traits.risk*.15)*(1-risk)+space*.14+threat*.21-(risk+(p.free?0:1-skill(p.skills.passing))*d/ERROR_CHOICE_VALUE_RANGE)*deliveryLossWeight(p,lossCost)-(1-space)*.12-d*.002-(q.id===lastFrom&&held<1.2?.035:0)+(through?.06*p.traits.risk:0)+(pressure*.2*space)
+   const score=-caught+next-(obstruction??teammatePassObstruction(p,q,aim,players,pass.flight))*.75+.25+advance*(.24+p.traits.risk*.15)*(1-risk)+space*.14+threat*.21-(risk+(1-skill(p.skills.passing))*d/ERROR_CHOICE_VALUE_RANGE)*deliveryLossWeight(p,lossCost)-(1-space)*.12-d*.002-(q.id===lastFrom&&held<1.2?.035:0)+(through?.06*p.traits.risk:0)+(pressure*.2*space)
     +delivery.shotGain*(.55+skill(p.skills.reading)*.2)*(delivery.shotGain>0?(1-risk)*space:1)
     +delivery.connectionGain*(.22+skill(p.skills.reading)*.16+p.traits.comesShort*.08)*(1-risk)*(1-pass.controlRisk)*clamp(1+pass.reachMargin,0,1)-pass.controlRisk*.45-Math.max(0,-pass.reachMargin)*.18;
    const reason=delivery.shotGain>.1&&delivery.kind==='cutback'?'Întoarce mingea din lateral spre un coleg cu un unghi de șut mai bun.'
