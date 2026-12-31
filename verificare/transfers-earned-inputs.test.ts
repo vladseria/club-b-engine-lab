@@ -29,7 +29,7 @@ describe('four frozen matches', () => {
     const his = new Map(input.sides.flatMap(s => s.players).map(p => [p.id, (p.earned ?? []).filter(e => !ALWAYS.has(e.t as never))]));
     for (const p of header.players) expect(p.earned ?? [], p.id).toEqual(his.get(p.id) ?? []);
     const tl = timeline(header, chunks), spans = earnedSpans(tl.events), clk = matchClock(tl.header, tl.events), sec = (t: number) => { const x = shownTime(t / 1000, clk); return Math.max(1, Math.round(x.main + x.added)); };
-    expect(spans.length).toBeGreaterThan(0); for (const s of spans) expect(his.get(header.players[s.player].id)).toContainEqual({t: s.trait, s: s.strength}); if (k.what === 'scorer') expect(spans.some(s => s.trait === 'e10' && s.from === 0)).toBe(true);
+    expect(spans.length).toBeGreaterThan(0); for (const s of spans) expect(his.get(header.players[s.player].id)).toContainEqual({t: s.trait, s: s.strength}); if (k.what === 'scorer') expect(spans.some(s => s.trait === 'e10' && s.from < 1000 && !s.shown)).toBe(true);
     // the lines: every goal at its second, the last of them the match's last goal, who came on and when, who went off hurt
     const lines = readPlayerStats(body.players)!, subs = tl.events.filter(e => e.k === 'substitution'), all = lines.flatMap(l => [...(l.gs ?? []), ...(l.os ?? [])]);
     expect(lines).toEqual(body.players); expect(JSON.stringify(body.players).length).toBeLessThan(16000); expect(all).toHaveLength(body.score[0] + body.score[1]);
