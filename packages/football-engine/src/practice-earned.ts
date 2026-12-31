@@ -42,9 +42,9 @@ export const E={
  e6:{minutes:[3,4,5],quicker:1.25},
  e7:{points:[2,3,4]},
  /** behind, until level */
- e8:{points:[1,2,3]},
+ e8:{points:[1,2,3],lift:1},
  /** two behind, until level */
- e9:{points:[2,3,4]},
+ e9:{points:[2,3,4],lift:1},
  /** the top scorer isn't on the pitch */
  e10:{points:[2,4,6]},
 };
@@ -125,6 +125,7 @@ export function earnedBody(traits:readonly EarnedTrait[]):{top:number;accelerati
  for(const {id,strength} of traits){
   const f=id==='e1'?E.e1.faster[strength-1]:id==='e2'?E.e2.faster:1;
   out.top=Math.max(out.top,f);out.acceleration=Math.max(out.acceleration,id==='e6'?E.e6.quicker:f);
+  if(id==='e8'||id==='e9'){const l=E[id].lift;if(l>1){out.top=Math.max(out.top,l);out.acceleration=Math.max(out.acceleration,l);out.tireless=true;}}
   if(id==='e1'||id==='e2'||id==='e6')out.tireless=true;
   if(id==='e5')out.gift={react:E.e5.react,reach:E.e5.reach,dive:E.e5.dive};
  }

@@ -1,12 +1,7 @@
 // The match list of the earned traits: pairs of the same match without and with a man's trait. Neutral ids only (C01 to C13).
 // An arm: <trait>:<strength>[/<other sizes, LAB>] ; two for one man: e1:2+e2:2. Match k of an arm: another host, opponent, end, kick-off and seed.
-export const LAB={
- e1half:{e1:{faster:[1,1.15,1.2]}},e1ctl:{e1:{faster:[1,1.15,1.2],control:[1,2,3]}},
- e2x:{e2:{minutes:[4,6,8]}},
- e5x:{e5:{react:.1,reach:.5,dive:1.5}},e5m:{e5:{react:.08,reach:.4,dive:1.4}},
- e6x:{e6:{minutes:[4,6,8]}},
- e8x:{e8:{points:[2,3,4]}},
-};
+// `lift`: the same minutes also quicken his legs and he doesn't tire (only the engine of the commit the rows ran on knows it, FINDINGS.md).
+export const LAB={more:{e8:{points:[3,4,5]}},lift8:{e8:{lift:1.1}},lift9:{e9:{lift:1.1}}};
 const HOSTS=Array.from({length:13},(_,i)=>`C${String(i+1).padStart(2,'0')}`);
 export function tasks(arms,from,to){
  const out=[];

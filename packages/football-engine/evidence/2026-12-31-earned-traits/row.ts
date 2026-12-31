@@ -87,7 +87,8 @@ function costOf(t:any){
 }
 export function play(t:any){
  if(t.cost)return costOf(t);
- const base=read(t,false),head={arm:t.arm,k:t.k,us:t.us,them:t.them};
+ const head={arm:t.arm,k:t.k,us:t.us,them:t.them};if(t.only)return {...head,with:read(t,true)};
+ const base=read(t,false);
  if(!base.wins.length)return {...head,same:true,base};
  return {...head,base,with:read(t,true)};
 }
