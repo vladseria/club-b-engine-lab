@@ -39,9 +39,9 @@ import type {FrozenSwitch} from './switch-input';
 export type {FrozenSwitch};
 /** `mark` (star traits; deliverables/ballers-transfers/build/MARK.md): the frozen player id of the opponent this side's man with t8 is told to
  * follow; absent, he picks for himself. */
-/** `scorer` (earned traits, e10 only): the frozen player id of this club's top scorer, in `players` or not (hurt, suspended, at Bebe's, sold);
- * absent, it has none, and e10 never begins. */
-export interface FrozenSide {mark?:string;scorer?:string;club:{id:string;name:string;code:string;color:string};formation:'1-2-1'|'2-2'|'2-1-1';style:string;approach:StoredApproach;captain:string;lineup:string[];bench:string[];players:FrozenPlayer[];plans:FrozenPlan[];substitutions?:PrepOrder[];settings?:MatchSettings;voice?:Voice;switch?:FrozenSwitch}
+/** `scorer` (earned traits, e10 only): the frozen player ids of this club's best scorers, best first (two are enough: a man with e10 waits for the
+ * first who isn't himself), in `players` or not (hurt, suspended, at Bebe's, sold); one id alone is a list of one. Absent, it has none, and e10 never begins. */
+export interface FrozenSide {mark?:string;scorer?:string|readonly string[];club:{id:string;name:string;code:string;color:string};formation:'1-2-1'|'2-2'|'2-1-1';style:string;approach:StoredApproach;captain:string;lineup:string[];bench:string[];players:FrozenPlayer[];plans:FrozenPlan[];substitutions?:PrepOrder[];settings?:MatchSettings;voice?:Voice;switch?:FrozenSwitch}
 /** The engine's opt-in injury key (private.ballers_showcase_injury_key; deliverables/ballers-showcase/contracts/ENGINE.md
  * §1: on, its own salt, ages per side by squad id). Bebe's showcase always; a league match only when fitness is on for
  * both clubs (deliverables/ballers-fitness/DESIGN.md §3.1), with `scale` (both causes' risk) and `strength` (a tackle's
@@ -241,7 +241,8 @@ export function sideEarned(input:FrozenInput):{earned:EarnedInput|undefined;drop
   if(his.size)men.push({side:side as 0|1,player:p.id,traits:[...his].map(([id,strength])=>({id,strength}))});
  }});
  if(!men.length)return {earned:undefined,dropped};
- const scorer=input.sides.map((s,side)=>typeof s.scorer==='string'&&s.scorer&&men.some(m=>m.side===side&&m.traits.some(t=>t.id==='e10'))?s.scorer:null) as [string|null,string|null];
+ const best=(s:FrozenSide):string[]=>(Array.isArray(s.scorer)?s.scorer:[s.scorer]).filter((x):x is string=>typeof x==='string'&&!!x);
+ const scorer=input.sides.map((s,side)=>best(s).length&&men.some(m=>m.side===side&&m.traits.some(t=>t.id==='e10'))?best(s):null) as [string[]|null,string[]|null];
  return {earned:{men,...(scorer.some(x=>x!==null)?{scorer}:{})},dropped};
 }
 

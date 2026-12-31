@@ -24,9 +24,11 @@ export const EARNED:readonly EarnedId[]=['e1','e2','e3','e4','e5','e6','e7','e8'
 export const ALWAYS:ReadonlySet<EarnedId>=new Set<EarnedId>(['e3','e4','e7']);
 export interface EarnedTrait {id:EarnedId;strength:Strength}
 export interface EarnedMan {side:Side;player:string;traits:EarnedTrait[]}
-/** `scorer` (read by e10 only): each side's top scorer by id, in the squad or not (hurt, sold: then never on the pitch); null or absent,
- * nobody is, and e10 never begins. */
-export interface EarnedInput {men:EarnedMan[];scorer?:[string|null,string|null]}
+/** `scorer` (read by e10 only): each side's best scorers by id, best first, in the squad or not (hurt, sold: then never on the pitch). A
+ * man with e10 waits for the first who isn't himself, so two are enough. One id alone is taken as a list of one; null, empty or absent,
+ * there is nobody, and e10 never begins. */
+export interface EarnedInput {men:EarnedMan[];scorer?:[Scorers,Scorers]}
+export type Scorers=string|readonly string[]|null;
 
 /** Every size, by strength (1, 2, 3). Minutes are match minutes. */
 export const E={
@@ -41,11 +43,11 @@ export const E={
  /** a starter, the first minutes: his push off the mark (his top speed is his own), doesn't tire */
  e6:{minutes:[3,4,5],quicker:1.25},
  e7:{points:[2,3,4]},
- /** behind, until level */
- e8:{points:[1,2,3]},
- /** two behind, until level */
- e9:{points:[2,3,4]},
- /** the top scorer isn't on the pitch */
+ /** behind, until level: also quicker, and doesn't tire */
+ e8:{points:[1,2,3],faster:1.1},
+ /** two behind, until level: the same */
+ e9:{points:[2,3,4],faster:1.1},
+ /** his side's best scorer besides himself isn't on the pitch */
  e10:{points:[2,4,6]},
 };
 
@@ -119,13 +121,17 @@ export function withAlways(teams:[Team,Team],input:EarnedInput):[Team,Team]{
 // ---- his legs, his hands, his breath ---------------------------------------------------------------------------------------
 /** A keeper's quicker hands (practice-star.ts keeperGift). */
 export interface Gift {react:number;reach:number;dive:number}
+/** How many times as quick a trait makes him while it holds, top speed and push off the mark (1: it doesn't). */
+export const fasterOf=(id:EarnedId,strength:Strength):number=>id==='e1'?E.e1.faster[strength-1]:id==='e2'||id==='e8'||id==='e9'?E[id].faster:1;
+/** He doesn't tire while one of these holds. */
+export const TIRELESS:ReadonlySet<EarnedId>=new Set<EarnedId>(['e1','e2','e6','e8','e9']);
 /** What the traits holding now do beside points. Of two that quicken his legs the stronger counts. */
 export function earnedBody(traits:readonly EarnedTrait[]):{top:number;acceleration:number;tireless:boolean;gift?:Gift}{
  const out:{top:number;acceleration:number;tireless:boolean;gift?:Gift}={top:1,acceleration:1,tireless:false};
  for(const {id,strength} of traits){
-  const f=id==='e1'?E.e1.faster[strength-1]:id==='e2'?E.e2.faster:1;
+  const f=fasterOf(id,strength);
   out.top=Math.max(out.top,f);out.acceleration=Math.max(out.acceleration,id==='e6'?E.e6.quicker:f);
-  if(id==='e1'||id==='e2'||id==='e6')out.tireless=true;
+  if(TIRELESS.has(id))out.tireless=true;
   if(id==='e5')out.gift={react:E.e5.react,reach:E.e5.reach,dive:E.e5.dive};
  }
  return out;
@@ -153,8 +159,13 @@ export function validateEarned(value:unknown,fixture:{teams:readonly Pick<Team,'
   return {side:m.side,player:m.player,traits};
  });
  if(v.scorer===undefined)return {men};
- if(!Array.isArray(v.scorer)||v.scorer.length!==2||!v.scorer.every(s=>s===null||typeof s==='string'&&ID.test(s)))throw Error('earned.scorer must name each side\'s top scorer, or null.');
- return {men,scorer:[v.scorer[0],v.scorer[1]]};
+ const list=(s:unknown):string[]|null=>{
+  if(s===null)return null;const l=typeof s==='string'?[s]:s;
+  if(!Array.isArray(l)||l.length>10||!l.every(x=>typeof x==='string'&&ID.test(x)))throw Error('earned.scorer must name each side\'s best scorers, best first, or null.');
+  return l.length?[...l]:null;
+ };
+ if(!Array.isArray(v.scorer)||v.scorer.length!==2)throw Error('earned.scorer must name each side\'s best scorers, or null.');
+ return {men,scorer:[list(v.scorer[0]),list(v.scorer[1])]};
 }
 
 // ---- when they hold -----------------------------------------------------------------------------------------------------------
@@ -163,7 +174,8 @@ interface OnPitch {id:string;side:Side;role:Role}
 export class Earned {
  private readonly by=new Map<string,EarnedTrait[]>();
  private readonly started=new Set<string>();
- private readonly scorer:[string|null,string|null];
+ /** The man each one with e10 waits for: his side's best scorer besides himself. */
+ private readonly waits=new Map<string,string>();
  private readonly was:[number,number]=[0,0];
  /** Two behind, and not level since. */
  private readonly deep:[boolean,boolean]=[false,false];
@@ -172,7 +184,7 @@ export class Earned {
  constructor(input:EarnedInput,teams:readonly Pick<Team,'lineup'>[],private readonly duration:number){
   for(const m of input.men){const his=m.traits.filter(t=>!ALWAYS.has(t.id));if(his.length)this.by.set(`${m.side}:${m.player}`,his);}
   teams.forEach((t,side)=>t.lineup.forEach(id=>this.started.add(`${side}:${id}`)));
-  const s=input.scorer??[null,null];this.scorer=[s[0]===null?null:`0:${s[0]}`,s[1]===null?null:`1:${s[1]}`];
+  for(const m of input.men)if(m.traits.some(t=>t.id==='e10')){const s=input.scorer?.[m.side]??[],who=(typeof s==='string'?[s]:s).find(x=>x!==m.player);if(who!==undefined)this.waits.set(`${m.side}:${m.player}`,`${m.side}:${who}`);}
  }
  get any():boolean{return this.by.size>0;}
  of(id:string):readonly EarnedTrait[]|undefined{return this.by.get(id);}
@@ -195,7 +207,7 @@ export class Earned {
    case 'e6':return this.started.has(p.id)&&shown<60*E.e6.minutes[n]-1e-9;
    case 'e8':return score[p.side]<score[p.side===0?1:0];
    case 'e9':return this.deep[p.side];
-   case 'e10':{const s=this.scorer[p.side];return s!==null&&s!==p.id&&!players.some(q=>q.id===s);}
+   case 'e10':{const s=this.waits.get(p.id);return s!==undefined&&!players.some(q=>q.id===s);}
    default:return false;
   }
  }

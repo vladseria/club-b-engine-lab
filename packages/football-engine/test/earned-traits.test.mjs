@@ -71,8 +71,9 @@ test('always and for a while: the first are in his skills, a note counts from th
 const men=()=>practicePlayers(withBench(5)),fixture=()=>withBench(5);
 test('the input: what is refused',()=>{
  const f=fixture(),id=f.teams[0].lineup[4],ok={men:[{side:0,player:id,traits:[t('e9',2),t('e2',1)]}],scorer:['sold-last-week',null]};
- assert.deepEqual(validateEarned(ok,f),{men:[{side:0,player:id,traits:[t('e2',1),t('e9',2)]}],scorer:['sold-last-week',null]});
- for(const bad of [null,[],{men:[{side:0,player:'nobody',traits:[t('e1',1)]}]},{men:[{side:0,player:id,traits:[]}]},{men:[{side:0,player:id,traits:[t('e11',1)]}]},{men:[{side:0,player:id,traits:[t('e1',4)]}]},{men:[{side:0,player:id,traits:[t('e1',1),t('e1',2)]}]},{men:[ok.men[0],ok.men[0]]},{...ok,scorer:['a']}])assert.throws(()=>validateEarned(bad,f),undefined,JSON.stringify(bad));
+ assert.deepEqual(validateEarned(ok,f),{men:[{side:0,player:id,traits:[t('e2',1),t('e9',2)]}],scorer:[['sold-last-week'],null]});
+ assert.deepEqual(validateEarned({men:ok.men,scorer:[['a','b'],[]]},f).scorer,[['a','b'],null]);
+ for(const bad of [null,[],{men:[{side:0,player:'nobody',traits:[t('e1',1)]}]},{men:[{side:0,player:id,traits:[]}]},{men:[{side:0,player:id,traits:[t('e11',1)]}]},{men:[{side:0,player:id,traits:[t('e1',4)]}]},{men:[{side:0,player:id,traits:[t('e1',1),t('e1',2)]}]},{men:[ok.men[0],ok.men[0]]},{...ok,scorer:['a']},{...ok,scorer:[[1],null]},{...ok,scorer:[{},null]}])assert.throws(()=>validateEarned(bad,f),undefined,JSON.stringify(bad));
  assert(!('earned' in createSimulationRequest({kind:'match',fixture:f}).input));assert(!('earned' in createSimulationRequest({kind:'match',fixture:f,earned:{men:[]}}).input));
  assert.deepEqual(createSimulationRequest({kind:'match',fixture:f,earned:ok,stars:[{side:0,player:id,trait:'t4'}]}).input.stars.length,1,'a star may have some too');
 });
@@ -109,7 +110,11 @@ test('e9: from two behind until level, a man who comes on then too; again when t
 });
 test('e10: whenever the top scorer is not on the pitch; never himself, never when nobody is named',()=>{
  const h=book('a','e10',1,['d',null]);assert.equal(h(1),false);assert.equal(h(2,[0,0],swap('d','s')),true);assert.equal(h(3),false,'back on');
- assert.equal(book('a','e10',1,['sold',null])(0),true);assert.equal(book('a','e10',1,['a',null])(0),false);assert.equal(book('a','e10',1)(0),false);assert.equal(book('a','e10',1,[null,'v'])(0),false,'theirs is not ours');
+ assert.equal(book('a','e10',1,['sold',null])(0),true);assert.equal(book('a','e10',1,['a',null])(0),false);assert.equal(book('a','e10',1)(0),false);
+ // best first: he waits for the first who isn't himself
+ const first=book('a','e10',1,[['a','d'],null]);assert.equal(first(0),false);assert.equal(first(1,[0,0],swap('d','s')),true);assert.equal(first(2,[0,0],swap('b','s')),false);
+ const second=book('a','e10',1,[['d','b'],null]);assert.equal(second(0,[0,0],swap('b','s')),false,'only the best counts');assert.equal(second(1,[0,0],swap('d','s')),true);
+assert.equal(book('a','e10',1,[null,'v'])(0),false,'theirs is not ours');
 });
 
 // ---- what a man is while they hold
@@ -126,10 +131,12 @@ test('of two that quicken him the stronger counts; different kinds add up',()=>{
  const p=body();under(p,['e1',3],['e2',1]);near(p.form.top,1.25);near(p.form.acceleration,1.25);assert.equal(p.form.tireless,true);assert.equal(p.skills.control,7);
  const q=body();under(q,['e6',1]);near(q.form.top,1);near(q.form.acceleration,1.25);
  const r=body({finishing:9,control:9,pace:5});under(r,['e2',1],['e10',2]);near(r.form.top,1.25*top(9)/top(5));
- assert.deepEqual(earnedBody([t('e9',3)]),{top:1,acceleration:1,tireless:false});
+ for(const id of ['e8','e9'])for(const s of [1,2,3])assert.deepEqual(earnedBody([t(id,s)]),{top:1.1,acceleration:1.1,tireless:true});
+ assert.deepEqual(earnedBody([t('e10',3)]),{top:1,acceleration:1,tireless:false});
+ const two=body();under(two,['e8',1],['e9',1]);near(two.form.top,1.1*top(two.skills.pace)/top(5));
 });
 test('with a star\'s own trait: skills on top of the points, never two quickenings',()=>{
- const p=body();under(p,['t10'],['e8',2]);near(p.skills.strength,7*1.25);near(p.form.top,1.07);
+ const p=body();under(p,['t10'],['e8',2]);near(p.skills.strength,7*1.25);near(p.form.top,1.1);
  const q=body();under(q,['t10'],['e2',1]);near(q.form.top,1.25);near(q.form.strike,1.08);
  assert.equal(overBoost(T4.top,undefined),T4.top);assert.equal(overBoost(T4.top,1.25),1);near(overBoost(T4.acceleration,1.25)*1.25,T4.acceleration);
 });
