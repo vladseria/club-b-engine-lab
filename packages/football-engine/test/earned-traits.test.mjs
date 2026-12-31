@@ -7,6 +7,7 @@ import {createSimulationRequest,runMatch} from '../dist/index.js';
 import {E,EARNED,SKILL_ORDER,Earned,alwaysSkills,earnedBody,setEarnedLab,validateEarned,weakestTwo,whileSkills,withAlways,withPoints} from '../dist/practice-earned.js';
 import {PlayerStates} from '../dist/practice-states.js';
 import {keeperReach} from '../dist/practice-football.js';
+import {shootoutMen} from '../dist/practice-shootout.js';
 import {T3,T4,keeperGift,overBoost} from '../dist/practice-star.js';
 import {WORLD} from '../dist/world.js';
 import {withBench} from './constructed-scenes.mjs';
@@ -147,6 +148,12 @@ test('e5: his hands are there sooner and further, less than a star\'s; a star ke
  assert.equal(keeperGift({...k,star:'t3'}),T3);s.cut(k.id,'e5',1);s.tick(1,()=>true);assert.equal(keeperGift(k).reach,0);
 });
 test('a keeper\'s pace points give a keeper\'s legs',()=>{const k=men()[0],L=WORLD.motion.legs;k.roles=['GK'];k.skills=S({keeping:9,reading:9,aerial:9,passing:9,pace:4,strength:4});under(k,['e9',2]);near(k.form.top,(L.keeperPaceBase.v+7*L.keeperPacePer.v)/(L.keeperPaceBase.v+4*L.keeperPacePer.v));});
+test('a shootout: what still holds at the whistle holds there, what has ended doesn\'t',()=>{
+ const players=men(),p=players[4];p.skills=S({finishing:6,control:8,pace:8});p.roles=['ST'];
+ const of=states=>shootoutMen({players,frames:[{players:players.map(()=>({x:24,y:0,angle:0,energy:60}))}],states}).find(m=>m.id===p.id),row={player:p.id,side:0,id:'e10',from:700,strength:2};
+ assert.deepEqual(diff(p.skills,of([row]).skills),{finishing:9,control:9});assert.deepEqual(of([{...row,until:800}]).skills,p.skills);assert.equal(p.skills.finishing,6);
+ const k=players[0];assert(shootoutMen({players,frames:[{players:players.map(()=>({x:24,y:0,angle:0,energy:60}))}],states:[{player:k.id,side:0,id:'e5',from:880,strength:1}]}).find(m=>m.id===k.id).form.gift.reach>0);
+});
 test('the lab\'s other sizes are put back',()=>{const back=setEarnedLab({e2:{faster:1.5}});assert.equal(E.e2.faster,1.5);back();assert.equal(E.e2.faster,1.25);assert.throws(()=>setEarnedLab({e2:{slower:1}}));});
 
 const lab={skip:!process.env.CARDS_MATCHES&&'plays a match: CARDS_MATCHES=1'};
