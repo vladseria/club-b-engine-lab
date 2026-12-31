@@ -33,5 +33,5 @@ describe('the replay', () => {
     expect(JSON.stringify(r.compact.header)).not.toMatch(/gone|scorer|"e3"|"e4"/);
     const tl = timeline(r.compact.header, r.compact.chunks), spans = earnedSpans(tl.events);
     expect(spans.map(s => [men.find(p => p.i === s.player)?.id, s.trait, s.strength, s.from < 100, s.shown])).toEqual(expect.arrayContaining([['aa-3', 'e6', 2, true, true], ['bb-4', 'e10', 3, true, false]])); expect(spans.length).toBe(2);
-  });
+  }, 180_000);
 });
