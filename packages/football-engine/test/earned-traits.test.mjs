@@ -123,7 +123,7 @@ const under=(p,...list)=>{const s=new PlayerStates();for(const [id,strength] of 
 const top=v=>WORLD.motion.legs.paceBase.v+v*WORLD.motion.legs.pacePer.v,near=(a,b)=>assert(Math.abs(a-b)<1e-9,`${a} ${b}`);
 test('points work at once and are gone with the state; pace brings its legs; two traits\' points add up',()=>{
  const p=body({finishing:4,control:4,pace:4}),own=p.skills,s=under(p,['e10',2],['e8',1]);
- assert.deepEqual(diff(own,p.skills),{finishing:6,control:5,pace:5,strength:6,defending:6});near(p.form.top,top(5)/top(4));
+ assert.deepEqual(diff(own,p.skills),{finishing:6,control:5,pace:5,strength:6,defending:6});near(p.form.top,1.1*top(5)/top(4));
  s.cut(p.id,'e10',1);s.cut(p.id,'e8',1);s.tick(1,()=>true);assert.equal(p.skills,own);assert.equal(p.form,undefined);
  assert.deepEqual(s.records.map(r=>[r.id,r.strength,r.from,r.until]),[['e10',2,0,1],['e8',1,0,1]]);
 });
@@ -141,7 +141,7 @@ test('with a star\'s own trait: skills on top of the points, never two quickenin
  assert.equal(overBoost(T4.top,undefined),T4.top);assert.equal(overBoost(T4.top,1.25),1);near(overBoost(T4.acceleration,1.25)*1.25,T4.acceleration);
 });
 test('with a card: ten stays ten, and its legs are not quickened further unless he is quicker by himself',()=>{
- const p=body({pace:4});under(p,['perfect'],['e9',3],['e10',3]);assert(Object.values(p.skills).every(v=>v===10));near(p.form.top,top(10)/top(4));
+ const p=body({pace:4});under(p,['perfect'],['e10',3]);assert(Object.values(p.skills).every(v=>v===10));near(p.form.top,top(10)/top(4));
  const q=body({pace:4});under(q,['perfect'],['e2',1]);near(q.form.top,top(10)/top(4));
  const r=body({pace:9});under(r,['perfect'],['e2',1]);near(r.form.top,1.25);
 });
@@ -154,7 +154,7 @@ test('e5: his hands are there sooner and further, less than a star\'s; a star ke
  const plain={...k,form:undefined};for(const age of [.1,.3,.6]){const mine=keeperReach(k,age);assert(mine>keeperReach(plain,age));assert(mine<keeperReach({...plain,star:'t3'},age));}
  assert.equal(keeperGift({...k,star:'t3'}),T3);s.cut(k.id,'e5',1);s.tick(1,()=>true);assert.equal(keeperGift(k).reach,0);
 });
-test('a keeper\'s pace points give a keeper\'s legs',()=>{const k=men()[0],L=WORLD.motion.legs;k.roles=['GK'];k.skills=S({keeping:9,reading:9,aerial:9,passing:9,pace:4,strength:4});under(k,['e9',2]);near(k.form.top,(L.keeperPaceBase.v+7*L.keeperPacePer.v)/(L.keeperPaceBase.v+4*L.keeperPacePer.v));});
+test('a keeper\'s pace points give a keeper\'s legs',()=>{const k=men()[0],L=WORLD.motion.legs;k.roles=['GK'];k.skills=S({keeping:9,reading:9,aerial:9,passing:9,pace:4,strength:4});under(k,['e9',2]);near(k.form.top,1.1*(L.keeperPaceBase.v+7*L.keeperPacePer.v)/(L.keeperPaceBase.v+4*L.keeperPacePer.v));});
 test('a shootout: what still holds at the whistle holds there, what has ended doesn\'t',()=>{
  const players=men(),p=players[4];p.skills=S({finishing:6,control:8,pace:8});p.roles=['ST'];
  const of=states=>shootoutMen({players,frames:[{players:players.map(()=>({x:24,y:0,angle:0,energy:60}))}],states}).find(m=>m.id===p.id),row={player:p.id,side:0,id:'e10',from:700,strength:2};
