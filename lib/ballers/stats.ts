@@ -51,6 +51,8 @@ export interface PlayerLine extends Partial<LineDetail> {
  /** The match's last goal was credited to him: its second on the clock the match shows (main + added, at least 1). */ lg?:number;
  /** That last goal went in off him into his own net. */ lo?:1;
  /** He went off on one of his manager's "when he's tired" orders. */ ot?:1;
+ /** (31 Dec 2026; absent on older lines) his goals, and his own goals, each at its second on the shown clock as `lg`: the order of a match's goals. */ gs?:number[];os?:number[];
+ /** The second on the shown clock he came on (450: at half-time), and the one he went off hurt. */ on?:number;hu?:number;
 }
 /** 3 (21 Oct 2026): lines stored at submission carry `mk` and `rl` (match-lines.ts markedLines). */
 export const PLAYER_STATS_VERSION=3;
@@ -74,9 +76,9 @@ export function matchPlayerStats(header:Pick<ReplayHeader,'players'|'duration'|'
   return l;
  };
  for(const p of header.players)if(p.slot>=0&&!p.bench)line(p.i);
- const tiredOff=new Set<number>();
+ const tiredOff=new Set<number>(),cameOn=new Map<number,number>(),hurtOff=new Map<number,number>(),scored:{i:number;own:boolean;t:number}[]=[];
  for(const e of events){
-  if(e.k==='substitution'){line(e.a);if(e.sb?.k==='tired'&&e.g!==undefined)tiredOff.add(e.g);}
+  if(e.k==='substitution'){line(e.a);if(e.sb?.k==='tired'&&e.g!==undefined)tiredOff.add(e.g);if(e.a!==undefined&&!cameOn.has(e.a))cameOn.set(e.a,e.t);if(e.sb?.k==='injury'&&e.g!==undefined)hurtOff.set(e.g,e.t);}
   else if(e.k==='shot'){const l=line(e.a);if(l)l.sh++;}
   else if(e.k==='save'){const l=line(e.a);if(l)l.sv++;}
  }
@@ -87,6 +89,7 @@ export function matchPlayerStats(header:Pick<ReplayHeader,'players'|'duration'|'
   if(x.kind==='goal'){const l=line(x.actors[0]);if(l)l.g++;const a=line(x.facts.assist);if(a)a.a++;}
   else if(x.kind==='own_goal'){const l=line(x.actors[0]);if(l)l.og++;}
   if(x.kind==='goal'||x.kind==='own_goal')last=x.actors[0]===undefined?null:{i:x.actors[0],own:x.kind==='own_goal',t:x.t};
+  if((x.kind==='goal'||x.kind==='own_goal')&&x.actors[0]!==undefined)scored.push({i:x.actors[0],own:x.kind==='own_goal',t:x.t});
  }
  const detail=matchDetail(header,events,frames);
  for(const [i,l] of lines)Object.assign(l,detail.get(i)??emptyDetail());
@@ -98,6 +101,12 @@ export function matchPlayerStats(header:Pick<ReplayHeader,'players'|'duration'|'
  try{if(last){const l=lines.get(last.i);if(l){const x=shownTime(last.t/1000,matchClock(header,events)),lg=Math.max(1,Math.round(x.main+x.added));
   if(Number.isFinite(lg)){l.lg=lg;if(last.own)l.lo=1;}}}}catch{/* no last goal */}
  try{for(const i of tiredOff){const l=lines.get(i);if(l)l.ot=1;}}catch{/* no "tired" change */}
+ // (31 Dec) when each goal fell, when he came on, when he went off hurt: what a man's story is told from without the replay
+ try{const clock=matchClock(header,events),at=(t:number)=>{const x=shownTime(t/1000,clock);return Math.max(1,Math.round(x.main+x.added));};
+  for(const x of scored){const l=lines.get(x.i),s=at(x.t);if(l&&Number.isFinite(s))(x.own?l.os??=[]:l.gs??=[]).push(s);}
+  for(const [i,t] of cameOn){const l=lines.get(i),s=Math.round(shownTime(t/1000,clock).main);if(l&&!l.st&&Number.isFinite(s))l.on=s;}
+  for(const [i,t] of hurtOff){const l=lines.get(i),s=at(t);if(l&&Number.isFinite(s))l.hu=s;}
+ }catch{/* none of the four */}
  return [...lines.entries()].sort((a,b)=>a[0]-b[0]).map(([,l])=>l);
 }
 
@@ -281,6 +290,8 @@ export function readPlayerStats(v:unknown):PlayerLine[]|null{
   if(typeof o.ds==='number'&&Number.isInteger(o.ds)&&o.ds>0&&o.ds<100000)l.ds=o.ds;
   if(typeof o.lg==='number'&&Number.isInteger(o.lg)&&o.lg>0&&o.lg<10000){l.lg=o.lg;if(o.lo===1)l.lo=1;}
   if(o.ot===1)l.ot=1;
+  const seconds=(x:unknown)=>Array.isArray(x)&&x.length>0&&x.length<100&&x.every(n=>Number.isInteger(n)&&n>0&&n<10000)?x as number[]:undefined,gs=seconds(o.gs),os=seconds(o.os);
+  if(gs)l.gs=gs;if(os)l.os=os;if(typeof o.on==='number')l.on=count(o.on,10000);if(typeof o.hu==='number')l.hu=count(o.hu,10000);
   out.push(l);
  }
  return out;
