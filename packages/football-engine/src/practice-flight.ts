@@ -3,6 +3,7 @@ import {clamp} from './model.js';
 import {contact,STEP} from './movement.js';
 import type {MovingBall,MovingPlayer,Vec} from './movement.js';
 import {goalBoundFlight,keeperReach} from './practice-football.js';
+import type {Gift} from './practice-earned.js';
 import {WORLD} from './world.js';
 import {WALLS,offTheGlass} from './practice-walls.js';
 import {SPLIT,reachable} from './practice-split.js';
@@ -50,7 +51,7 @@ export function expectedPassFlight(length:number):number{
 export const expectedPassSpeed=(length:number)=>length>0?length/expectedPassFlight(length):PASS_DRAG;
 export interface FlightSample extends Vec {time:number;z:number;vx:number;vy:number;vz:number}
 export interface FlightMeeting {aim:Vec;time:number;reachable:boolean;gap:number}
-export type FlightPlayer=Omit<MovingPlayer,'side'|'role'> & Partial<Pick<MovingPlayer,'side'|'role'>> & {skills?:{reading:number;keeping:number};/** (player match-states) a keeper's reach factor while a state holds. */form?:{reach:number}};
+export type FlightPlayer=Omit<MovingPlayer,'side'|'role'> & Partial<Pick<MovingPlayer,'side'|'role'>> & {skills?:{reading:number;keeping:number};/** (player match-states) a keeper's reach factor while a state holds. */form?:{reach:number;gift?:Gift}};
 
 /** Mutates one free-ball tick; forecasts and the live ball share this integrator. */
 export function advanceFlight(ball:MovingBall,dt=STEP):MovingBall {

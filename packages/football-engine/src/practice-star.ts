@@ -68,6 +68,11 @@ export const T2={fool:.92,tackle:.2,out:1.3,run:2.5,away:1.1,stray:.05,post:.2,w
 /** He reacts `react` s sooner, his hands reach `reach` m further, and he throws himself at a shot `dive` times as hard. The
  * shooter sees him for what he is (keeperReach is the shooter's read of him too), so he is shot at with better chances only. */
 export const T3={react:.1,reach:.5,dive:1.5};
+const NO_GIFT={react:0,reach:0,dive:1};
+/** A keeper's quicker hands: a t3's, or an earned trait's while it holds (practice-earned.ts e5, on his form); of the two the stronger. */
+export const keeperGift=(p:{star?:TraitId;form?:{gift?:typeof NO_GIFT}}):typeof NO_GIFT=>p.star==='t3'?T3:p.form?.gift??NO_GIFT;
+/** A trait's quickening of his legs (`by`), when an earned trait already quickens them (`form.boost`): of the two the stronger counts. */
+export const overBoost=(by:number,boost:number|undefined):number=>boost===undefined?by:Math.max(1,by/boost);
 // ---- t4: his first metres -----------------------------------------------------------------------------------------
 /** Setting off from a jog or slower, for his first `metres` he is `top` as fast and gets there `acceleration` as quickly. It costs
  * him what `cost` of his own top pace would, and no breath: it is there again the next time. */

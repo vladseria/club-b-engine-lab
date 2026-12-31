@@ -2,13 +2,14 @@
 // the compact replay v2. No Node APIs here, so the official compute route
 // (through lib/ballers/simulation.ts) and the browser practice worker
 // (lib/ballers/engine.worker.ts) run exactly the same code path.
-import {runMatch,ENGINE_BUILD,BLUE_SECONDS,STAR_TRAITS,type StarInput,validatePlans,playbookProgress,type PlaybookConfig,type PlaybookPlan} from '../../packages/football-engine/src/index';
+import {runMatch,ENGINE_BUILD,BLUE_SECONDS,STAR_TRAITS,type StarInput,EARNED,type EarnedInput,type EarnedMan,type EarnedStrength,validatePlans,playbookProgress,type PlaybookConfig,type PlaybookPlan} from '../../packages/football-engine/src/index';
 import type {Player as EnginePlayer,Team,Tactics} from '../../packages/football-engine/src/model';
 import {engineApproach,engineStyle,playedApproach,type StoredApproach} from './approach';
 import {styleMoments,styleTallies} from './style-moments';
 import {validateSubstitutionOrders,type SubstitutionNote,type SubstitutionOrder,type SubstitutionTrigger} from '../../packages/football-engine/src/practice-substitutions';
 import {validateTacticsSwitches,type TacticsSwitch,type SwitchTrigger,type SwitchNote} from '../../packages/football-engine/src/practice-switch';
 import {BREAK_SECONDS,CHUNK_SECONDS,FRAME_STEP,REPLAY_VERSION,cm,mrad,ms,withStarts,type CompactMatch,type ReplayChunk,type ReplayEvent,type ReplayFrame,type ReplayHeader,type ReplayIdea,type ReplayPlayer,type TeamStats} from './replay';
+import {ALWAYS} from '../../packages/football-engine/src/practice-earned';
 import {resolveIdea} from './ideas';
 import {classifyIdeaRun,routineUnkicked,type IdeaRun} from './idea-run';
 import type {LessonSpec} from '../../packages/football-engine/src/practice-lesson';
@@ -22,7 +23,10 @@ import {frozenCards,type FrozenCard} from './friendlies/cards';
 
 export interface FrozenPlayer {id:string;name:string;short:string;number:number;roles:EnginePlayer['roles'];skills:EnginePlayer['skills'];traits:EnginePlayer['traits'];energy:number;archetype:string;temperament:string;note:string;portrait:string;
  /** (star traits, 29 Dec; an opaque id, never its name) his trait: the
-  *  engine's trait id. Absent on every ordinary man, whose match therefore computes exactly as before. */ star?:string}
+  *  engine's trait id. Absent on every ordinary man, whose match therefore computes exactly as before. */ star?:string;
+ /** (earned traits, 31 Dec; deliverables/ballers-transfers/build/EARNED-ENGINE.md) his earned traits: the engine's id ('e1' to 'e10') and the
+  *  strength, 1 to 3. `skills` above stay his own: the engine adds the points. Absent when he has none. */ earned?:FrozenEarned[]}
+export interface FrozenEarned {t:string;s:number}
 /** `lineup`: the five the idea was drawn for (slot n = lineup[n-1]); `assign`:
  * slot -> who takes over a part whose player isn't in this five (P5, prep). */
 export interface FrozenPlan {idea:string;key:string;name:string;plan:Record<string,unknown>;lineup:string[];accent:number;assign?:Record<string,string>}
@@ -35,7 +39,9 @@ import type {FrozenSwitch} from './switch-input';
 export type {FrozenSwitch};
 /** `mark` (star traits; deliverables/ballers-transfers/build/MARK.md): the frozen player id of the opponent this side's man with t8 is told to
  * follow; absent, he picks for himself. */
-export interface FrozenSide {mark?:string;club:{id:string;name:string;code:string;color:string};formation:'1-2-1'|'2-2'|'2-1-1';style:string;approach:StoredApproach;captain:string;lineup:string[];bench:string[];players:FrozenPlayer[];plans:FrozenPlan[];substitutions?:PrepOrder[];settings?:MatchSettings;voice?:Voice;switch?:FrozenSwitch}
+/** `scorer` (earned traits, e10 only): the frozen player id of this club's top scorer, in `players` or not (hurt, suspended, at Bebe's, sold);
+ * absent, it has none, and e10 never begins. */
+export interface FrozenSide {mark?:string;scorer?:string;club:{id:string;name:string;code:string;color:string};formation:'1-2-1'|'2-2'|'2-1-1';style:string;approach:StoredApproach;captain:string;lineup:string[];bench:string[];players:FrozenPlayer[];plans:FrozenPlan[];substitutions?:PrepOrder[];settings?:MatchSettings;voice?:Voice;switch?:FrozenSwitch}
 /** The engine's opt-in injury key (private.ballers_showcase_injury_key; deliverables/ballers-showcase/contracts/ENGINE.md
  * §1: on, its own salt, ages per side by squad id). Bebe's showcase always; a league match only when fitness is on for
  * both clubs (deliverables/ballers-fitness/DESIGN.md §3.1), with `scale` (both causes' risk) and `strength` (a tackle's
@@ -220,6 +226,25 @@ export function sideStars(input:FrozenInput):{stars:StarInput[];dropped:string[]
  return {stars,dropped};
 }
 
+/** The men with earned traits, as the engine's `earned` key takes them. A trait or a strength this build doesn't know is left out and
+ * reported, never a refused match; one twice on a man counts once, at its stronger. `scorer` only when somebody has a use for it. */
+export function sideEarned(input:FrozenInput):{earned:EarnedInput|undefined;dropped:string[]}{
+ const men:EarnedMan[]=[],dropped:string[]=[];
+ input.sides.forEach((s,side)=>{for(const p of s.players){
+  if(!Array.isArray(p.earned))continue;
+  const his=new Map<EarnedMan['traits'][number]['id'],EarnedStrength>();
+  for(const e of p.earned){
+   const id=EARNED.find(t=>t===e?.t);
+   if(!id||e.s!==1&&e.s!==2&&e.s!==3){dropped.push(`earned:${e?.t}/${e?.s}`);continue;}
+   his.set(id,Math.max(his.get(id)??1,e.s) as EarnedStrength);
+  }
+  if(his.size)men.push({side:side as 0|1,player:p.id,traits:[...his].map(([id,strength])=>({id,strength}))});
+ }});
+ if(!men.length)return {earned:undefined,dropped};
+ const scorer=input.sides.map((s,side)=>typeof s.scorer==='string'&&s.scorer&&men.some(m=>m.side===side&&m.traits.some(t=>t.id==='e10'))?s.scorer:null) as [string|null,string|null];
+ return {earned:{men,...(scorer.some(x=>x!==null)?{scorer}:{})},dropped};
+}
+
 /** Runs the whole match once. Deterministic for (input, ENGINE_BUILD, o.league). */
 export function computeMatch(input:FrozenInput,progress?:(t:number)=>void,o:ComputeOptions={}):Computed{
  const teams=input.sides.map(engineTeam) as [Team,Team];
@@ -234,8 +259,10 @@ export function computeMatch(input:FrozenInput,progress?:(t:number)=>void,o:Comp
  const sw=sideSwitches(input,teams);
  // No star = the key is omitted: the engine input is byte-identical.
  const st=sideStars(input);
+ // Nobody with an earned trait = the key is omitted: the engine input is byte-identical.
+ const er=sideEarned(input);
  // Showcase only: the opt-in injury key; absent (every league input) = the engine input is byte-identical.
- const run=runMatch({fixture:{teams,seed:input.seed,kickoff:input.kickoff},durationSeconds:input.duration,policy:'coordinated',substitutions:'none',record:true,...(playbooks.length?{playbooks}:{}),...(subs.orders.length?{substitutionOrders:subs.orders}:{}),...(sw.switches.length?{tacticsSwitches:sw.switches}:{}),...(input.injuries?{injuries:input.injuries}:{}),...(input.bookings?{bookings:{v:1}}:{}),...(st.stars.length?{stars:st.stars}:{}),...(input.shootout?{shootout:input.shootout}:{}),...(mode?{mode}:{}),...(mode==='jar'&&input.glass?{glass:{keep:input.glass.keep,slide:input.glass.slide}}:{}),...(mode==='jar'&&input.sight?{sight:{from:input.sight.from,to:input.sight.to}}:{}),
+ const run=runMatch({fixture:{teams,seed:input.seed,kickoff:input.kickoff},durationSeconds:input.duration,policy:'coordinated',substitutions:'none',record:true,...(playbooks.length?{playbooks}:{}),...(subs.orders.length?{substitutionOrders:subs.orders}:{}),...(sw.switches.length?{tacticsSwitches:sw.switches}:{}),...(input.injuries?{injuries:input.injuries}:{}),...(input.bookings?{bookings:{v:1}}:{}),...(st.stars.length?{stars:st.stars}:{}),...(er.earned?{earned:er.earned}:{}),...(input.shootout?{shootout:input.shootout}:{}),...(mode?{mode}:{}),...(mode==='jar'&&input.glass?{glass:{keep:input.glass.keep,slide:input.glass.slide}}:{}),...(mode==='jar'&&input.sight?{sight:{from:input.sight.from,to:input.sight.to}}:{}),
   // (cards in friendlies) the engine's `cards` key as frozen: [{id, side, power, age?}] (`age`: The Man He'll Be's side's squad,
   // squad id -> years); no cards = the key is omitted, the engine input byte-identical. The engine reads each power's printed
   // rule from its POWERS catalogue (football-engine practice-cards.ts)
@@ -247,7 +274,7 @@ export function computeMatch(input:FrozenInput,progress?:(t:number)=>void,o:Comp
  const cm=compact(input,run.result as unknown as EngineResult,o);
  // each injury's type as compact picked it for the replay (the same id in the payload, so the row names what the match did)
  const typed=injuries.length?withTypes(injuries,cm):injuries;
- return {compact:cm,dropped:[...plans.flatMap(p=>p.dropped),...modeDropped,...subs.dropped,...sw.dropped,...st.dropped],engineBuild:run.engineBuild,...(typed.length?{injuries:typed}:{}),...(energy?{energy}:{})};
+ return {compact:cm,dropped:[...plans.flatMap(p=>p.dropped),...modeDropped,...subs.dropped,...sw.dropped,...st.dropped,...er.dropped],engineBuild:run.engineBuild,...(typed.length?{injuries:typed}:{}),...(energy?{energy}:{})};
 }
 
 /** The computed injuries with the type compact put on each one's replay event (`ij.t`, by his side and squad id: a man
@@ -338,7 +365,7 @@ interface EngineEvent {time:number;kind:string;text:string;actor?:string;target?
  injury?:{cause:'tackle'|'fatigue';hard?:boolean;matches:number;energy?:number};
  /** A player match-state begins or ends (football-engine practice-states.ts; contracts/ENGINE.md §10): 'injured', or (cards)
   * a state a card puts a man in. */
- state?:{id:string;on:boolean};
+ state?:{id:string;on:boolean;/** (earned traits) */strength?:1|2|3};
  /** (cards in friendlies; CARDS-BUILD-BRIEF.md "the contract") on a `card` event: a card comes into play (its window opens,
   * `until` its close when known) or its window closes. */
  card?:{id:string;power:string;on:boolean;until?:number};
@@ -388,6 +415,8 @@ export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):Co
  players.sort((a,b)=>a.i-b.i);
  // (star traits) who has one, by its number; no star = no key: the header is byte-identical
  for(const s of r.stars??[]){const p=players.find(q=>q.i===idx(`${s.side}:${s.player}`));if(p)p.star=s.trait;}
+ // (earned traits) those that come and go in a match, and how strong; the ones that are only points on his skills are never said here
+ for(const m of sideEarned(input).earned?.men??[]){const p=players.find(q=>q.i===idx(`${m.side}:${m.player}`)),his=m.traits.filter(t=>!ALWAYS.has(t.id));if(p&&his.length)p.earned=his.map(t=>({t:t.id,s:t.strength}));}
  // Full time can come a few seconds past the match length, when the last attack
  // plays out (engine practice-match.ts attackAtFullTime): the header's duration
  // is when the whistle went (the watch screens' timeline); the chunk count stays
@@ -465,7 +494,7 @@ export function compact(input:FrozenInput,r:EngineResult,o:ComputeOptions={}):Co
    if(e.kind==='substitution'&&!e.substitution)out.sb={k:'injury'};}
   // A player match-state (today: a hurt man playing on, under the injuries key as above): which, and whether it ends. A
   // match without the key never carries `state`, so its compact is byte-identical.
-  if(e.state)out.st={i:e.state.id,...(e.state.on?{}:{e:1 as const})};
+  if(e.state)out.st={i:e.state.id,...(e.state.strength?{n:e.state.strength}:{}),...(e.state.on?{}:{e:1 as const})};
   // (headcount windows, friendly modes) a man comes on or goes off (the trial's proposed payload, HEADCOUNT.md §2), g: for
   // good (Survival's scorer). Only matches with those keys carry a `headcount` event, so every other compact is as before.
   // (Inside the Jar) a pass off the glass on purpose (p: to a team-mate, s: to himself past his man); only the Jar has them

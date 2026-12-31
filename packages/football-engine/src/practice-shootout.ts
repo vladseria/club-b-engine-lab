@@ -13,7 +13,7 @@ import type {PenaltyDive} from './practice-penalty.js';
 import {choosePenaltyTaker} from './practice-set-pieces.js';
 import {energyTop,legs} from './practice-match.js';
 import {forwardRank} from './practice-headcount.js';
-import {STATE_EFFECTS} from './practice-states.js';
+import {STATE_EFFECTS,earnedAmong,underEarned} from './practice-states.js';
 import type {Form} from './practice-states.js';
 import type {PracticePlayer,PracticeResult} from './practice.js';
 import {WORLD} from './world.js';
@@ -104,10 +104,12 @@ export function shootoutMen(r:Pick<PracticeResult,'players'|'frames'|'states'|'b
   const s=on.map(i=>r.players[i]).filter(q=>q.side===b.side&&q.role!=='GK'&&!serving.has(q.id)).sort((x,y)=>forwardRank(y.role)-forwardRank(x.role)||y.number-x.number)[0];if(s)serving.add(s.id);
  }
  const add=(index:number,pose:{x:number;y:number;angle:number;energy:number})=>{
-  const p=r.players[index],states=(r.states??[]).filter(s=>s.player===p.id&&s.until===undefined).map(s=>s.id);
+  const p=r.players[index],still=(r.states??[]).filter(s=>s.player===p.id&&s.until===undefined),states=still.map(s=>s.id);
   if(hurt.has(p.id)&&!states.includes('injured'))states.push('injured');
   const man:ShootoutMan={id:p.id,name:p.name,side:p.side,role:p.role,skills:{...p.skills},traits:{...p.traits},energy:pose.energy,basePace:p.basePace,acceleration:p.acceleration,x:pose.x,y:pose.y,angle:pose.angle,index};
   if(states.includes('injured')||serving.has(p.id))man.out=true;
+  // (earned traits) those still holding at the whistle: their points and, for a keeper, his hands
+  const earned=earnedAmong(still);if(earned.length){const up=underEarned(man.skills,p.role,(p as {roles?:Role[]}).roles?.[0]??p.role,earned);man.skills=up.skills;man.form=up.form({top:1,acceleration:1,strike:1,reach:1},{top:1,acceleration:1},{top:1,acceleration:1});}
   for(const id of states){const e=STATE_EFFECTS[id],f=man.form??{top:1,acceleration:1,strike:1,reach:1};
    for(const [k,m] of Object.entries(e.skills) as [keyof Skills,number][])man.skills[k]*=m;
    for(const [k,m] of Object.entries(e.habits) as [keyof Traits,number][]){const v=man.traits[k];if(typeof v==='number')(man.traits as unknown as Record<string,number>)[k]=Math.min(1,v*m);}

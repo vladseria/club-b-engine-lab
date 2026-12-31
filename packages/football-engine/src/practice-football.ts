@@ -4,8 +4,9 @@ import {clamp} from './model.js';
 import type {PracticePlayer} from './practice.js';
 import type {Vec,MovingBall} from './movement.js';
 import {WORLD} from './world.js';
-import {T1,T2,T3,T7,t1At,t7At,shotPower} from './practice-star.js';
+import {T1,T2,T7,t1At,t7At,shotPower,keeperGift} from './practice-star.js';
 import type {TraitId} from './practice-star.js';
+import type {Gift} from './practice-earned.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const BALL_FLIGHT_HALF_GRAVITY=WORLD.ball.flight.halfGravity.v;
 const BALL_FLIGHT_PASS_DRAG=WORLD.ball.flight.PASS_DRAG.v;
@@ -121,11 +122,11 @@ export function strikeShot(p:PracticePlayer,ball:Vec,assessment:ShotAssessment,r
 /** Hands and a timed extension; no teleporting to the destination of a shot. A keeper's edge for this shot
  * (keeperEdge) shortens his reaction and adds reach that is there at once (his stance and spread), not only at full
  * extension. */
-export function keeperReach(p:{skills:Pick<PracticePlayer['skills'],'reading'|'keeping'>;form?:{reach:number};star?:TraitId},shotAge:number,edge:KeeperEdge=NO_EDGE):number{
- const quick=p.star==='t3',reaction=REACTION_KEEPER_BASE+(10-p.skills.reading)*REACTION_KEEPER_PER-edge.reactionCut-(quick?T3.react:0);
+export function keeperReach(p:{skills:Pick<PracticePlayer['skills'],'reading'|'keeping'>;form?:{reach:number;gift?:Gift};star?:TraitId},shotAge:number,edge:KeeperEdge=NO_EDGE):number{
+ const gift=keeperGift(p),reaction=REACTION_KEEPER_BASE+(10-p.skills.reading)*REACTION_KEEPER_PER-edge.reactionCut-gift.react;
  const extension=clamp((shotAge-reaction)/KEEPER_REACH_EXTENSION_TIME,0,1);
  // (player match-states, practice-states.ts) a state's reach (form.reach; absent = 1)
- return (KEEPER_REACH_BASE+edge.reachAdd+(quick?T3.reach:0)+extension*(KEEPER_REACH_EXTENSION+p.skills.keeping*KEEPER_REACH_EXTENSION_KEEPING))*(p.form?.reach??1);
+ return (KEEPER_REACH_BASE+edge.reachAdd+gift.reach+extension*(KEEPER_REACH_EXTENSION+p.skills.keeping*KEEPER_REACH_EXTENSION_KEEPING))*(p.form?.reach??1);
 }
 /** (keeper upgrade, 2026-10-13) A keeper's edge against one shot: a shorter reaction (s) and reach there at once (m).
  * Every keeper gets EDGE_BASE; one SET at the strike (still, facing the ball, at his ready spot) gets up to EDGE_SET

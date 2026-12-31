@@ -38,7 +38,9 @@ export interface Player {id:string;club_id:string;space:string;name:string;short
  /** Every club he has been at (lib/ballers/spells.ts), null for a man who never changed clubs. Absent on rows read before the migration. */
  spells?:Spell[]|null;
  /** A star's trait, by its number only (the engine's); null for everybody else. Absent on rows read before the migration. */
- star?:string|null}
+ star?:string|null;
+ /** His earned traits, by the engine's number and strength (1 to 3). Absent on rows read before the migration. */
+ earned?:{t:string;s:number}[]|null}
 export interface Round {id:string;competition_id:string;space:string;number:number;kickoff_at:string;locks_at:string;status:'open'|'frozen'|'done'}
 export interface Match {id:string;space:string;competition_id:string|null;round_id:string|null;kind:'league'|'friendly';home_club:string;away_club:string;kickoff_at:string;status:'scheduled'|'frozen'|'computing'|'done'|'failed'|'postponed';
  /** When the broadcast starts (kickoff, a delayed kickoff, or the postponed slot); set once a result exists. */

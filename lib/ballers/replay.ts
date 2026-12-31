@@ -40,6 +40,9 @@ export interface ReplayPlayer {
  /** (star traits, 29 Dec; deliverables/ballers-transfers/build/TRAITS.md) a star's trait, by the engine's number only ('t1' to
   * 't11'): what it is called comes from a door (ballers_tr_man), never from here. Only men in the two squads are in a header, so
   * nobody who hasn't been on sale is. Absent on everybody else and on every older replay. */ star?:string;
+ /** (earned traits, 31 Dec; deliverables/ballers-transfers/build/EARNED-ENGINE.md) his earned traits that come and go in a match, by the engine's
+  * number only, and how strong (1 to 3): what he had when the match was made. The ones that are only points on his skills are not here.
+  * Absent on everybody else and on every older replay. */ earned?:{t:string;s:1|2|3}[];
 }
 /** The header with each man's energy at kickoff (ReplayPlayer.energy) from `start`; a man it has no number for keeps
  * none. Compute adds them under the `fitness` marker (lib/ballers/compute.ts compact), practice when fitness is on. */
@@ -132,7 +135,7 @@ export interface ReplayInjury {c:'tackle'|'fatigue';n:number;h?:1;e?:number;t?:s
  * (k 'state', a = the man, s = his side): i = which state, e = it ends (absent: it begins). It holds from that event until
  * its end, or to full time. Today only 'injured' (a hurt man with no change left playing on, from the moment he gets up;
  * Bebe's showcase, and a league match played with fitness on): absent from every other replay, so the version stays 2. */
-export interface ReplayState {i:'injured'|ReplayCardState;e?:1}
+export interface ReplayState {i:'injured'|ReplayCardState;e?:1;/** (earned traits) how strong it is in him; on no other state. */n?:1|2|3}
 /** (cards in friendlies) a state a card puts a man in (the engine's own ids for them: anything but 'injured'); the pitch marks
  * every such state with the one "under a card" mark (lib/ballers/player-states.ts). */
 export type ReplayCardState=string&{};

@@ -1,6 +1,8 @@
-import type {Side,Skills,Traits} from './model.js';
+import type {Role,Side,Skills,Traits} from './model.js';
 import {WORLD} from './world.js';
 import {T10} from './practice-star.js';
+import {earnedBody,withPoints} from './practice-earned.js';
+import type {EarnedId,EarnedTrait,Gift,Strength} from './practice-earned.js';
 
 /**
  * Player match-states (1 Nov 2026; deliverables/ballers-showcase/contracts/ENGINE.md §10 and
@@ -39,9 +41,11 @@ import {T10} from './practice-star.js';
  *    `form.tireless` where it spends them), so he can sprint flat out for as long as it lasts.
  * A row with none of the effects is a MARK only (the card's men "under a card": the watch's mark and nothing else).
  */
-export type StateId='injured'|'perfect'|'prime'|'hard'|'shaken'|'spot-kick'|'flying'|'camped'|'all-in'|'t10';
+export type StateId='injured'|'perfect'|'prime'|'hard'|'shaken'|'spot-kick'|'flying'|'camped'|'all-in'|'t10'|EarnedId;
 /** How his body works while the state holds: multipliers (1 = as he is). `tireless`: he doesn't tire (above). */
-export interface Form {top:number;acceleration:number;strike:number;reach:number;tireless?:true}
+export interface Form {top:number;acceleration:number;strike:number;reach:number;tireless?:true;
+ /** (earned traits) how much of `top` and `acceleration` is an earned trait's quickening: a star's own burst counts only past it. */ boost?:{top:number;acceleration:number};
+ /** (earned traits) a keeper's quicker hands while it holds. */ gift?:Gift}
 export type HabitKey='risk'|'dribble'|'runs'|'engagement'|'audacity'|'keeperSweep';
 export interface StateEffect {
  form:Form;
@@ -106,6 +110,18 @@ export const STATE_EFFECTS:Record<StateId,StateEffect>={
  get t10():StateEffect{const s=T10.skill;return {form:{top:T10.top,acceleration:T10.acceleration,strike:T10.strike,reach:1},tireless:true,
   skills:{passing:s,control:s,finishing:s,defending:s,pace:1,strength:s,stamina:s,reading:s,aerial:s,setPieces:s},habits:{dribble:T10.dare,audacity:T10.dare,runs:T10.dare},
   begins:name=>`${name} se aprinde: ai lui sunt conduși.`,ends:name=>`${name} se liniștește.`};},
+ /** (earned traits, practice-earned.ts) What they do depends on their strength and on the man, so it is worked out in `apply` below
+  * (`underEarned`), not by these rows. e3, e4 and e7 are never states: their points are in his skills from the start. */
+ e1:mark('intră odihnit și pus pe fapte.','revine la ritmul lui.'),
+ e2:mark('mai are ceva în picioare pentru final.','revine la ritmul lui.'),
+ e3:mark('joacă mai bine.','revine la notele lui.'),
+ e4:mark('joacă mai bine.','revine la notele lui.'),
+ e5:mark('e mai atent ca oricând după golul primit.','revine la ritmul lui.'),
+ e6:mark('pornește tare.','revine la ritmul lui.'),
+ e7:mark('joacă mai bine.','revine la notele lui.'),
+ e8:mark('se ambiționează: ai lui sunt conduși.','se liniștește.'),
+ e9:mark('trage echipa după el: ai lui sunt conduși la două goluri.','se liniștește.'),
+ e10:mark('ia totul pe umerii lui.','revine la rolul lui.'),
 };
 /** No skill above this (the engine's validated range), no habit above 1. */
 const SKILL_MAX=12;
@@ -114,11 +130,33 @@ const LEGS=WORLD.motion.legs;
 const topAt=(pace:number)=>LEGS.paceBase.v+pace*LEGS.pacePer.v,accelerationAt=(pace:number)=>LEGS.accelBase.v+pace*LEGS.accelPer.v;
 
 /** One state as it happened: who, which, from when (match seconds), and until when when it ended before full time. */
-export interface StateRecord {player:string;side:Side;id:StateId;from:number;until?:number}
+export interface StateRecord {player:string;side:Side;id:StateId;from:number;until?:number;/** (earned traits) how strong it is in him */strength?:Strength}
 /** What a `state` event carries: which state, and whether it begins (true) or ends. */
-export interface StateMark {id:StateId;on:boolean}
+export interface StateMark {id:StateId;on:boolean;/** (earned traits) */strength?:Strength}
 
-type Body={id:string;name:string;side:Side;skills:Skills;traits:Traits;form?:Form};
+const KEEPER_LEGS={top:(pace:number)=>LEGS.keeperPaceBase.v+pace*LEGS.keeperPacePer.v,acceleration:(pace:number)=>LEGS.keeperAccelBase.v+pace*LEGS.keeperAccelPer.v};
+/** (earned traits) The earned traits among a man's states. */
+export const earnedAmong=(states:readonly {id:StateId;strength?:Strength}[]):EarnedTrait[]=>states.flatMap(r=>r.strength?[{id:r.id as EarnedId,strength:r.strength}]:[]);
+/** (earned traits) What the ones holding make of a man: his skills with their points (every other state then works on those), and
+ * his form, given what his other states (`others`) made of it.
+ *  - Points for pace give him that pace's legs.
+ *  - Two things that quicken him don't add up: of an earned quickening and another state's (a star's t10, a card's legs) the stronger counts.
+ *    What slows him (hurt, shaken) slows him all the same. */
+export function underEarned(own:Skills,role:Role,position:Role,traits:readonly EarnedTrait[]):{skills:Skills;form:(others:Form,quick:{top:number;acceleration:number},legs:{top:number;acceleration:number})=>Form}{
+ const skills=withPoints(own,position,traits),body=earnedBody(traits),keeper=role==='GK',top=keeper?KEEPER_LEGS.top:topAt,acceleration=keeper?KEEPER_LEGS.acceleration:accelerationAt;
+ const pace={top:top(skills.pace)/top(own.pace),acceleration:acceleration(skills.pace)/acceleration(own.pace)};
+ // `others` already holds quick x legs: taken out, then the stronger of each put back
+ const one=(all:number,quick:number,legs:number,mine:number,his:number)=>all/(quick*legs)*Math.max(quick*legs,his*Math.max(quick,mine));
+ return {skills,form:(o,quick,legs)=>{
+  const f:Form={...o,top:one(o.top,quick.top,legs.top,body.top,pace.top),acceleration:one(o.acceleration,quick.acceleration,legs.acceleration,body.acceleration,pace.acceleration)};
+  if(body.tireless)f.tireless=true;
+  if(body.top>1||body.acceleration>1)f.boost={top:body.top,acceleration:body.acceleration};
+  if(body.gift)f.gift=body.gift;
+  return f;
+ }};
+}
+
+type Body={id:string;name:string;side:Side;role:Role;roles?:Role[];skills:Skills;traits:Traits;form?:Form};
 interface Active {p:Body;states:StateRecord[];own:{skills:Skills;traits:Traits};shown:{skills:Skills;traits:Traits}}
 
 /** The states of one match: those waiting to begin, those holding, and every one that began (`records`). */
@@ -128,8 +166,8 @@ export class PlayerStates {
  private active=new Map<string,Active>();
  /** A state for `p` from `from` (match seconds; it begins at the first tick at or after it) until `until` (absent =
   * full time). */
- begin(p:Body,id:StateId,from:number,until?:number):void{
-  this.waiting.push({p,r:{player:p.id,side:p.side,id,from,...(until!==undefined?{until}:{})}});
+ begin(p:Body,id:StateId,from:number,until?:number,strength?:Strength):void{
+  this.waiting.push({p,r:{player:p.id,side:p.side,id,from,...(until!==undefined?{until}:{}),...(strength!==undefined?{strength}:{})}});
  }
  /** Once a tick, before anything else is said: the states due begin, and those due end (a man no longer on the pitch
   * ends his). Returns them, in order, for the caller's `state` events. */
@@ -182,14 +220,19 @@ export class PlayerStates {
  private apply(a:Active){
   const p=a.p;
   if(!a.states.length){p.skills=a.own.skills;p.traits=a.own.traits;p.form=undefined;a.shown={skills:p.skills,traits:p.traits};return;}
-  const skills={...a.own.skills},traits={...a.own.traits},form:Form={top:1,acceleration:1,strike:1,reach:1};
+  // (earned traits) their points first: every other state works on the skills he has with them
+  const earned=earnedAmong(a.states),up=earned.length?underEarned(a.own.skills,p.role,p.roles?.[0]??p.role,earned):null;
+  const quick={top:1,acceleration:1},faster={top:1,acceleration:1};
+  const skills={...(up?up.skills:a.own.skills)},traits={...a.own.traits},form:Form={top:1,acceleration:1,strike:1,reach:1};
   for(const r of a.states){
    const e=STATE_EFFECTS[r.id];
    for(const [k,m] of Object.entries(e.skills) as [keyof Skills,number][])skills[k]=Math.min(SKILL_MAX,skills[k]*m);
    for(const [k,m] of Object.entries(e.habits) as [HabitKey,number][]){const v=traits[k];if(v!==undefined)traits[k]=Math.min(1,v*m);}
    form.top*=e.form.top;form.acceleration*=e.form.acceleration;form.strike*=e.form.strike;form.reach*=e.form.reach;
+   if(up){quick.top*=Math.max(1,e.form.top);quick.acceleration*=Math.max(1,e.form.acceleration);}
    // (cards) legs of a faster man: relative to his own listed pace, never slower than his own
-   if(e.legsOf!==undefined){const own=a.own.skills.pace;form.top*=Math.max(1,topAt(e.legsOf)/topAt(own));form.acceleration*=Math.max(1,accelerationAt(e.legsOf)/accelerationAt(own));}
+   if(e.legsOf!==undefined){const own=a.own.skills.pace;form.top*=Math.max(1,topAt(e.legsOf)/topAt(own));form.acceleration*=Math.max(1,accelerationAt(e.legsOf)/accelerationAt(own));
+    if(up){faster.top*=Math.max(1,topAt(e.legsOf)/topAt(own));faster.acceleration*=Math.max(1,accelerationAt(e.legsOf)/accelerationAt(own));}}
    if(e.tireless)form.tireless=true;
   }
   // (cards) set to: after every multiplier, never lowering a higher value (unless the row says so)
@@ -198,6 +241,6 @@ export class PlayerStates {
    for(const [k,v] of Object.entries(set.skills??{}) as [keyof Skills,number][])skills[k]=set.lower?v:Math.max(skills[k],v);
    for(const [k,v] of Object.entries(set.habits??{}) as [HabitKey,number][])traits[k]=set.lower?v:Math.max(traits[k]??0,v);
   }
-  p.skills=skills;p.traits=traits;p.form=form;a.shown={skills,traits};
+  p.skills=skills;p.traits=traits;p.form=up?up.form(form,quick,faster):form;a.shown={skills,traits};
  }
 }

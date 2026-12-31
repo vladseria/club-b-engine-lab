@@ -8,7 +8,7 @@ import type {KeeperEdge} from './practice-football.js';
 import {acuity,perceive} from './practice-perception.js';
 import type {Reader} from './practice-perception.js';
 import {WORLD} from './world.js';
-import {T3} from './practice-star.js';
+import {keeperGift} from './practice-star.js';
 import type {TraitId} from './practice-star.js';
 /** Hot-path aliases (engine as data W9b): world reads used inside this file's functions, read once at load. */
 const BODY_REACH_HAND_REACH_HEIGHT=WORLD.body.reach.handReach.height.v;
@@ -210,7 +210,7 @@ export function readKeeperFlight(p:KeeperState,ball:MovingBall,shotAge:number,ed
  if(dx*ball.vx<=0||Math.abs(ball.vx)<.1||speed<1)return null;
  const goalY=ball.y+dx*ball.vy/ball.vx;
  if(Math.abs(goalY)>GH+.4)return null;
- const remaining=Math.max(0,reactionTime(p,edge)-(p.star==='t3'?T3.react:0)-shotAge),state={...ball};
+ const remaining=Math.max(0,reactionTime(p,edge)-keeperGift(p).react-shotAge),state={...ball};
  const candidates:{point:Vec;time:number;gap:number;reachable:boolean}[]=[];
  let goalTime=0,goalHeight=Infinity;
  // Five seconds covers slow threatening deliveries too. A stopped ball is not a shot.
