@@ -12,7 +12,7 @@ if(!isMainThread){
 }else{
  const argv=process.argv.slice(2),arg=(k,d)=>{const i=argv.indexOf(`--${k}`);return i>=0?argv[i+1]:d;};
  const {tasks}=await import('./tasks.mjs'),label=arg('label','run'),outDir=path.join(here,'results');mkdirSync(outDir,{recursive:true});
- const local=!process.env.SHARD_TOTAL,todo=shardTasks(tasks(arg('set'),Number(arg('per',20))));
+ const local=!process.env.SHARD_TOTAL,todo=shardTasks(tasks(arg('set'),Number(arg('per',20)),arg('field','old')));
  if(local)throw Error(`${todo.length} matches: the public lab only`);
  const {eng}=await bundleRevs({entry:path.join(here,'row.ts'),revs:{eng:'working'},outDir});
  const workers=simWorkers(4),t0=Date.now();let failed=0,done=0;console.log(`${label}${shardNote()}: ${todo.length} matches, ${workers} workers`);
